@@ -6,6 +6,9 @@ export const OBRAS = {
   cabana: ['Cabaña', 850, 4, 2], casita: ['Casita de ladrillos', 950, 4, 2], mansion: ['Mansión', 2200, 4, 2.6], castillo: ['Castillo', 2600, 4, 2.4], iglu: ['Iglú', 420, 4, 1.7], molino: ['Molino', 720, 4, 1.4], torrecita: ['Torre mirador', 680, 4, 1.3],
   glorieta: ['Glorieta', 540, 4, 1.7], quincho: ['Quincho', 620, 4, 2], invernad: ['Invernadero', 560, 4, 1.8], escenario: ['Escenario', 640, 4, 2], cancha: ['Canchita', 430, 4, 2.4], trampolin: ['Cama elástica', 360, 4, 1.5], calesita: ['Calesita', 880, 4, 1.7], puentecito: ['Puentecito', 260, 4, 1.6], pajar: ['Pajarera', 210, 4, .7]
 };
+/* las casas nunca dan la espalda: solo se giran entre los tres lados en los que se ve la puerta (0, 1 y 2 octavos de vuelta) */
+export const DE_FRENTE = new Set(['casaarbol', 'cabana', 'casita', 'mansion', 'castillo', 'iglu', 'molino', 'torrecita', 'glorieta', 'quincho', 'invernad', 'escenario']);
+export const frente = (k, r) => { r = ((r | 0) % 8 + 8) % 8; return DE_FRENTE.has(k) ? [0, 1, 2, 2, 0, 1, 2, 0][r] : r; };
 const M = '#a4633a', MC = '#cf9150';
 const copa = (k, x, y, z, s, c, d) => { for (const [a, b, e, r] of [[0, 0, 0, 1], [.8, -.25, .2, .72], [-.8, -.2, .1, .75], [.1, -.2, .8, .72], [-.15, .6, -.05, .75], [.15, -.15, -.75, .7]]) k.sph(r * s, a > .5 || b > .5 ? d : c, [x + a * s, y + b * s, z + e * s]); };
 const puerta = (k, x, z, c, q = 1) => { k.box(.7 * q, 1.15 * q, .1, M, [x, .58 * q, z], undefined, .03); k.box(.54 * q, 1.05 * q, .14, c, [x, .53 * q, z], undefined, .03); k.sph(.04, '#ffc93c', [x + .17 * q, .55 * q, z + .09]); }, ventana = (k, x, y, z, w = .6, h = .55) => { k.box(w + .14, h + .14, .08, M, [x, y, z], undefined, .02); k.box(w, h, .1, '#aee3f5', [x, y, z + .02], undefined, .02); k.box(.04, h, .13, M, [x, y, z + .02], undefined, .01); k.box(w, .04, .13, M, [x, y, z + .02], undefined, .01); };

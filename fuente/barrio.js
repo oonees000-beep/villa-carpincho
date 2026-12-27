@@ -2,6 +2,7 @@
 import {T, Kit, kit, toon, tex, VC, INK2, INK1, rnd, lamp, BUILD, furniture} from './escena.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {planta, flor} from './mundo.js';
+import {frente as deFrente} from './construcciones.js';
 
 export const BARRIOS = 99, PASO = 10.4, LARGO = 67, HONDO = 11.6, MX = 3.4, MZ = 2.6;
 export const ZONAB = [['Prado', 1, 33, '#62b23c'], ['Playa', 34, 66, '#ffb02e'], ['Nieve', 67, 99, '#5aa9dc']], zonaB = n => n < 34 ? 0 : n < 67 ? 1 : 2;
@@ -58,6 +59,6 @@ const armar = (s, n) => {
   const M2 = Array(25).fill(null); s.muebles = M2; s.tapan = []; s.suelta = () => s.propio.forEach(o => o.dispose());
   s.lote = (l, casa, mia) => { cerco.color(l, casa ? CERCOS[casa[2]] || '#fff' : '#cfe8b4'); caja.color(l, mia ? '#ffc93c' : casa ? c : '#e9e2dc');
     const B = cama(l, casa); nidos.mueve(l, B[0], B[1], B[2] * Math.PI / 4); (M2[l] || []).forEach(o => o.removeFromParent()); s.tapan = s.tapan.filter(t => t.l !== l);
-    const [cx, cz] = LOTES[l]; M2[l] = (casa ? casa[1].filter(q => q[0] !== 'nido') : []).map(([k, x, z, g]) => { const o = furniture(k); if (!o) return null; o.scale.setScalar(.8); o.rotation.y = (g || 0) * Math.PI / 4; o.position.set(cx + Math.max(-MX, Math.min(MX, x)), 0, cz + Math.max(-MZ, Math.min(MZ, z))); s.add(o); return o; }).filter(Boolean); };
+    const [cx, cz] = LOTES[l]; M2[l] = (casa ? casa[1].filter(q => q[0] !== 'nido') : []).map(([k, x, z, g]) => { const o = furniture(k); if (!o) return null; o.scale.setScalar(.8); o.rotation.y = deFrente(k, g) * Math.PI / 4; o.position.set(cx + Math.max(-MX, Math.min(MX, x)), 0, cz + Math.max(-MZ, Math.min(MZ, z))); s.add(o); return o; }).filter(Boolean); };
 };
 for (let n = 1; n <= BARRIOS; n++) BUILD['b' + n] = s => armar(s, n);

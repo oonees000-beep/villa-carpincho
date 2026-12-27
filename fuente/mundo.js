@@ -91,7 +91,7 @@ export const flor = () => dos(k => { k.cyl(.012, .012, .26, '#4b9c38', [0, .13, 
 /* ---------- lo que no se atraviesa ---------- círculo [x, z, radio] o caja [x, z, medio ancho, medio fondo] */
 const CX0 = -27, CX1 = -17, CZ0 = 14, CZ1 = 18.6, PUERTA_CAMPO = [-23, -21];
 const SOMBRILLAS = [[-9, 20.6, '#ff5d73'], [7, 20.8, '#3fa9e0'], [12.4, 20.2, '#ffc93c'], [-16, 20.4, '#9a78d8'], [-26, 20.8, '#3fa9e0']];
-const FARDOS = [[-20.4, 9.2], [-22.2, 9.6], [-15.4, 13.6]], NARANJOS = [[9.3, -3.4, 1], [12.5, -3.6, 1.05], [10.9, -4.1, 1.05]], FAROLES = [[-10.6, -4.2], [-13.9, -4.3], [-4.9, -7.2], [-11.4, 4], [7.4, -2.2], [16, 2.6], [3.3, 7.2], [8.1, 13.4], [-3.4, 9.6]], BANCOS = [[-5.7, -4.25], [.9, -4.75], [-9.7, .3], [5.9, -.6]];
+const FARDOS = [[-20.4, 9.2], [-22.2, 9.6], [-15.4, 13.6]], NARANJOS = [[9.3, -3.4, 1], [12.5, -3.6, 1.05], [10.9, -4.1, 1.05]], FAROLES = [[-9.8, -5.5], [-13.9, -4.3], [-4.9, -7.2], [-11.4, 4], [7.4, -2.2], [16, 2.6], [3.3, 7.2], [8.1, 13.4], [-3.4, 9.6]], BANCOS = [[-5.7, -4.25], [.9, -4.75], [-9.7, .3], [5.9, -.6]];
 /* negocios del lado de la pradera: x, z, techo, borde, puerta */
 const LOCALES = [[-11.9, -8.5, '#8a6ad8', '#6a4fb0', '#ff8f9d', 'Mascotas'], [3.6, -9.2, '#f0932e', '#c46f14', '#2f8fdc', 'Mueblería'], [9, -8.9, '#3f7fd0', '#2b5fa4', '#ffc93c', 'Construcciones']];
 /* lugares que todavía se están construyendo: x, z, medio ancho, medio fondo, qué asoma */

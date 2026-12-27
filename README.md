@@ -52,3 +52,5 @@ Un solo pozo de 12 capas y un solo portal para toda la villa. `fuente/capas.js` 
 El pozo se adapta a la gente: cuantos más cavan por día, más cristales pide cada pieza y más veces se derrumba y se rellena la capa antes de que la pieza aparezca (a más tardar, a las 36 horas de abierta).
 
 `fuente/plaza.js` arma el centro (baldosas, fuente, canteros y los puestos de los juegos). `fuente/ajustes.js` guarda la configuración de cada aparato: resolución, controles en pantalla (flechas o joystick), sombras y velocidad. Los minijuegos están todos en `fuente/juegos.js`.
+
+Bichoblock (el juego de bloques) usa `public/bloques.webp`: los ocho animalitos se modelan en 3D en `fuente/animalitos.js` y se fotografían una sola vez en un navegador; el juego solo copia esas imágenes. Tiene tres dificultades (`NIVELES` en `fuente/juegos.js`), cada una con su premio y su récord.
