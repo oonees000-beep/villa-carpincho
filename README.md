@@ -58,3 +58,5 @@ Bichoblock (el juego de bloques) usa `public/bloques.webp`: los ocho animalitos 
 El suelo se pinta de a baldosas en un ayudante aparte (`fuente/suelo.js`) y las sombras se rehacen repartidas en varios cuadros (`View.sombrea` en `fuente/escena.js`): así se ve nítido y no se traba al caminar. En los barrios hay dos calles y todos los terrenos miran hacia adelante; el número de terreno guardado no cambió.
 
 Intercambios: `servidor/cambios.js` (la mesa y el cierre, que se guarda para los dos en una sola operación) y `fuente/cambio.js` (pantalla). Música: `fuente/musica.py` compone y sintetiza los temas originales de `public/musica`. Chat: `servidor/filtro.js`. Pasar la partida a otro aparato: `servidor/paso.js`.
+
+Cuentas con Google: `servidor/cuentas.js` y `fuente/cuenta.js`. Se activan con la variable `GOOGLE_CLIENT_ID` en Vercel (es un dato público; no se usa clave secreta). Sin esa variable, el botón no aparece y el juego anda igual.

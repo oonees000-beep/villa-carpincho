@@ -9,6 +9,7 @@ import * as amigos from '../servidor/amigos.js';
 import * as pozo from '../servidor/pozo.js';
 import { cambios } from '../servidor/cambios.js';
 import * as paso from '../servidor/paso.js';
+import { cuentas } from '../servidor/cuentas.js';
 import { filtrar } from '../servidor/filtro.js';
 
 const LUGARES = new Set(['mundo', 'tienda', 'club', 'pozo', ...Array.from({ length: casas.BARRIOS }, (_, i) => 'b' + (i + 1))]);
@@ -19,7 +20,7 @@ const server = http.createServer(async (req, res) => {
   let casasOcupadas = null; try { casasOcupadas = await casas.habitantes(); } catch { } let excavacion = null; try { excavacion = await pozo.salud(); } catch { }
   res.setHeader('content-type', 'application/json'); res.setHeader('cache-control', 'no-store'); res.end(JSON.stringify({ sala: 'villa-carpincho', jugadores: gente.size, casasGuardadas: casas.guardado, casasOcupadas, excavacion }));
 });
-const wss = new WebSocketServer({ server, maxPayload: 40960 });
+const wss = new WebSocketServer({ server, maxPayload: 65536 });
 const gente = new Map(); // id público -> {ws, p, ip, fichas, t, adios}
 let sucios = new Set(), idos = new Set(), reloj = null, pulso = null;
 
@@ -41,7 +42,7 @@ const limpiar = (p, q, fijo) => { // si eligió un nombre propio, manda ese
 const texto = filtrar;
 const hablar = (j, t) => { const n = Date.now(); if (!Array.isArray(t) || typeof t[0] !== 'string' || !ent(t[1], 0, 1e9)) return; if (j.mudo > n) return enviar(j.ws, { t: 'mudo', m: Math.ceil((j.mudo - n) / 6e4) }); j.ch = Math.min(4, (j.ch ?? 4) + (n - (j.ct || n)) / 2500); j.ct = n; if (j.ch < 1) return; j.ch--; const x = texto(t[0]); if (x) j.p.t = [x, t[1]]; };
 const enviar = (ws, o) => { if (ws && ws.readyState === 1 && ws.bufferedAmount < 262144) ws.send(typeof o === 'string' ? o : JSON.stringify(o)); };
-const trueque = cambios(gente, enviar);
+const trueque = cambios(gente, enviar), cuenta = cuentas(gente, enviar);
 /* a cada uno le llega solo lo que cambió, y las posiciones, solo de quienes están en su mismo lugar */
 const cambio = j => { const d = {}, p = j.p, v = j.env ??= {}; for (const k in p) { const q = k === 'x' || k === 'z' || k === 's' || k === 'q' ? p[k] : JSON.stringify(p[k]); if (v[k] !== q) { v[k] = q; d[k] = p[k]; } } if ('s' in d) for (const k of ['x', 'z', 'q']) if (k in p) d[k] = p[k]; return d; };
 const presentar = j => { const s = j.p.s, u = [...gente].filter(([, q]) => q !== j && q.p.s === s).map(([i, q]) => [i, { s, x: q.p.x, z: q.p.z, q: q.p.q }]); if (u.length) enviar(j.ws, { t: 'c', u, x: [] }); };
@@ -96,7 +97,7 @@ wss.on('connection', (ws, req) => {
   ws.on('error', () => {});
   ws.on('pong', () => { const j = yo && gente.get(yo); if (j) j.vivo = true; });
   ws.on('message', d => {
-    if (d.length > 6144 && !(yo && String(d.subarray(0, 12)).startsWith('{"pasar"'))) return ws.close(1009, 'largo'); let o; try { o = JSON.parse(d); } catch { return; } if (!o || typeof o !== 'object') return;
+    if (d.length > 6144 && !(yo && /^\{"(pasar|cta)"/.test(String(d.subarray(0, 12))))) return ws.close(1009, 'largo'); let o; try { o = JSON.parse(d); } catch { return; } if (!o || typeof o !== 'object') return;
     if (!yo) {
       if (typeof o.k !== 'string' || !/^[a-f0-9]{32}$/.test(o.k)) return ws.close(4001, 'saludo');
       const id = createHash('sha256').update(o.k).digest('hex').slice(0, 12), viejo = gente.get(id); // la clave no se comparte con nadie
@@ -105,10 +106,11 @@ wss.on('connection', (ws, req) => {
       if (antes && antes !== ws) antes.close(4004, 'otra pestaña');
       if (o.p && typeof o.p === 'object') limpiar(j.p, o.p, j.fijo); pulso ??= setInterval(latir, 25000); vigilar();
       enviar(ws, { t: 'h', yo: id, u: [...gente].filter(([i]) => i !== id).map(([i, q]) => [i, q.p]) }); sucios.add(id); avisar();
-      mudar(j, o); if (j.p.f && viejo) trueque.pendiente(j).catch(() => { });
+      cuenta.saluda(j); mudar(j, o); if (j.p.f && viejo) trueque.pendiente(j).catch(() => { });
       return;
     }
     const j = gente.get(yo); if (!j || j.ws !== ws) return; const n = Date.now(); j.fichas = Math.min(40, j.fichas + (n - j.t) / 50); j.t = n; if (j.fichas < 1) return; j.fichas--; j.vivo = true;
+    if (typeof o.cta === 'string') return void cuenta.recibe(j, o).catch(() => enviar(ws, { t: 'cta', q: 'error' }));
     if (o.pasar) { if (n - (j.ps || 0) < 5000) return enviar(ws, { t: 'paso', no: 1 }); j.ps = n; return void paso.guardar(o.pasar).then(c => enviar(ws, { t: 'paso', c })).catch(() => enviar(ws, { t: 'paso', no: 1 })); }
     if (typeof o.traer === 'string') return void paso.traer(o.traer, ip).then(q => enviar(ws, { t: 'paso', d: q === 'muchos' ? null : q, no: q === 'muchos' ? 2 : undefined })).catch(() => enviar(ws, { t: 'paso', no: 1 }));
     /* si tres personas distintas denuncian a alguien en diez minutos, no puede escribir por un rato */
