@@ -72,9 +72,9 @@ const capy=(x,y,s,look,o={})=>{const L1=cleanLook(look);if(L1.disfraz)g.canvas.t
 /* ---------- lugares ---------- b: límites x0,x1,z0,z1 */
 const SC={
 mundo:{n:'Plaza',ab:1,ex:1,b:LIM,st:[-2,4],wet,deck,cerca:cercaDe,ob:[],doors:PUERTAS},
-tienda:{n:'Tienda',in:1,b:[-6,6,-2.4,3.6],st:[-2,2.300],mx:0,out:[-3.1,-5.1],ob:[[4.9,1.6,1.4,.5]],doors:[{x:-2,z:3.500,l:[-2,2.450,4.200],h:[-3.300,0,3.500,-.700,2.800,4.400],t:'Salida',u:[-2,3.500],sal:1},{x:-4.5,z:-2.2,l:[-4.5,3.75,-3.6],h:[-6.2,0,-4.2,-2.6,3.4,-3],t:'Ropa',shop:'cuerpo'},{x:0,z:-2.2,l:[0,5,-3.6],h:[-2.4,0,-4.2,2.4,4.8,-3.4],t:'Sombreros y accesorios',shop:'cabeza'},{x:4.3,z:-2.2,l:[4.6,2.7,-3.6],h:[2.9,0,-4.2,6.3,2.4,-2.9],t:'Disfraces',panel:'disfraces'}]},
+tienda:{n:'Tienda',in:1,b:[-6,6,-2.4,3.6],st:[-2,2.300],mx:0,out:[-8,-5.9],ob:[[4.9,1.6,1.4,.5]],doors:[{x:-2,z:3.500,l:[-2,2.450,4.200],h:[-3.300,0,3.500,-.700,2.800,4.400],t:'Salida',u:[-2,3.500],sal:1},{x:-4.5,z:-2.2,l:[-4.5,3.75,-3.6],h:[-6.2,0,-4.2,-2.6,3.4,-3],t:'Ropa',shop:'cuerpo'},{x:0,z:-2.2,l:[0,5,-3.6],h:[-2.4,0,-4.2,2.4,4.8,-3.4],t:'Sombreros y accesorios',shop:'cabeza'},{x:4.3,z:-2.2,l:[4.6,2.7,-3.6],h:[2.9,0,-4.2,6.3,2.4,-2.9],t:'Disfraces',panel:'disfraces'}]},
 pozo:{n:'la excavación',b:[0,48,-2,260],st:[23,0],ob:[],doors:[]}};
-for(let n=1;n<=BARRIOS;n++)SC['b'+n]={n:'Barrio '+n,ba:n,ex:1,b:[-LARGO,LARGO,-HONDO,HONDO],st:[2.600,4.200],out:[-9.3,-4],agua:[],wet(x,z){return aguaEn(this,x,z)>0},ob:[...FAROLES.map(([x,z])=>[x,z,.12]),[-.2,7.55,1.25,.35],[-1.7,9.2,.16],[1.7,9.2,.16],[1.75,6.8,.08]],doors:[]};
+for(let n=1;n<=BARRIOS;n++)SC['b'+n]={n:'Barrio '+n,ba:n,ex:1,b:[-LARGO,LARGO,-HONDO,HONDO],st:[2.600,4.200],out:[-15.2,1.9],agua:[],wet(x,z){return aguaEn(this,x,z)>0},ob:[...FAROLES.map(([x,z])=>[x,z,.12]),[-.2,7.55,1.25,.35],[-1.7,9.2,.16],[1.7,9.2,.16],[1.75,6.8,.08]],doors:[]};
 const aguaEn=(s,x,z)=>{for(const[a,b,w,d,c,n,h]of s.agua){const X=x-a,Z=z-b;if(Math.abs(X*c-Z*n)<w&&Math.abs(X*n+Z*c)<d)return h}return 0};
 const SCN={};
 const scene=id=>{if(!SCN[id]){SCN[id]=makeScene(id,{flag:'#ffc62e'});if(!AJ.sombras)SCN[id].sun.castShadow=false}return SCN[id]};
@@ -101,7 +101,7 @@ const cv=$('c'),top2=$('c2'),wx=top2.getContext('2d');let view,W=0,H=0,D=1,T0=0,
 const me={x:-2,z:4,tx:-2,tz:4,then:null,sit:0};
 const r2=v=>Math.round(v*100)/100;
 const mk=(n,look,s,x,z,quieto)=>({name:n,look,s,x,z,tx:x,tz:z,home:quieto,wait:rnd(1,5),npc:1,ph:rnd(0,9),sit:0});
-const bots=[mk('Yuyo',{cabeza:'paja',mano:'mate',cuello:'projo'},'mundo',-6,1.6),mk('Totora',{cabeza:'flor',cuerpo:'rayas'},'mundo',3,.6),mk('Bizcocho',{cuello:'mono',cara:'redondos'},'mundo',9.6,5.8,1),mk('Pastito',{cuerpo:'poncho',cabeza:'gorra'},'mundo',12.9,-5.2,1),
+const bots=[mk('Yuyo',{cabeza:'paja',mano:'mate',cuello:'projo'},'mundo',-6,1.6),mk('Totora',{cabeza:'flor',cuerpo:'rayas'},'mundo',3,.6),mk('Bizcocho',{cuello:'mono',cara:'redondos'},'mundo',9.6,5.8,1),mk('Pastito',{cuerpo:'poncho',cabeza:'gorra'},'mundo',9.4,-1.5,1),
 mk('Irupé',{cuerpo:'salva',cara:'sol'},'mundo',22.8,4),mk('Ceibo',{cabeza:'gorra',mano:'pelota'},'mundo',4.4,20.4),mk('Camalote',{mano:'paraguas',cara:'sol'},'mundo',-7,20.6),mk('Bruma',{cabeza:'lana',cuello:'pteal'},'mundo',.2,-14.4),mk('Copito',{cabeza:'lana',cuerpo:'campera'},'mundo',-4,-21,1),
 mk('Hongo',{cuerpo:'campera',cara:'redondos'},'mundo',-22.4,-11.4),mk('Tereré',{mano:'mate',cabeza:'paja'},'mundo',-17,10.6),mk('Adobe',{cuerpo:'poncho',cabeza:'paja'},'mundo',26.6,-12),
 mk('Doña Chipá',{cabeza:'lana',cuello:'flores'},'tienda',4.6,.5,1)];
