@@ -2,6 +2,7 @@
 import {T, Kit, kit, GEO, toon, VC, INK2, INK1, tex, rnd, waterT, lamp, dock, house, tower, bird, prism, BUILD} from './escena.js';
 import {furniture} from './escena.js';
 import {mascota, traer} from './mascotas.js';
+import {PORTAL, POZO, armarPortal, armarPozo, pintarPozo} from './portal.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const LIM = [-34, 34, -25, 27];
@@ -16,6 +17,7 @@ const SENDAS = [
   [1.8, curva([[-1, 8.6], [-9, 11], [-18, 12.4], [-28, 12], [-50, 13]], 40)],
   [1.8, curva([[1.6, -8], [9, -11.6], [17.4, -13], [26, -14.6], [31, -16.6]], 40)],
   [1.8, curva([[0, 13.8], [8, 15.4], [16.4, 16.4], [24, 17.6], [25, 24]], 40)],
+  [1.7, curva([[-9.2, 11.1], [-9.5, 13]], 4)],
   [1.7, curva([[27, .4], [28, -7], [26, -14.6]], 24)], [1.6, curva([[22.4, 1], [21.6, 7]], 10)], [1.5, curva([[-12, 3], [-13, 5.6]], 6)]
 ];
 const cerca = (P, x, z) => { let m = 1e9; for (let i = 1; i < P.length; i++) { const [ax, az] = P[i - 1], [bx, bz] = P[i], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))), d = Math.hypot(x - ax - t * dx, z - az - t * dz); if (d < m) m = d; } return m; };
@@ -57,6 +59,7 @@ export const piso = (g, x0, z0, x1, z1, agua) => {
   { // paseo de los juegos: baldosas de colores
     g.save(); g.beginPath(); g.ellipse(8, 1, 6.5, 2.55, 0, 0, 7); g.clip(); g.fillStyle = '#e8d3f2'; g.fillRect(1, -2, 14, 6); const C = ['#f6e3fb', '#dcc0ec', '#ffe9b8']; for (let i = 0; i < 16; i++) for (let j = 0; j < 7; j++) { g.fillStyle = C[(i * 2 + j * 5) % 7 % 3]; g.beginPath(); g.roundRect(1.3 + i * .9 + (j & 1) * .45, -1.7 + j * .8, .82, .72, .14); g.fill(); } g.restore(); }
   g.fillStyle = '#bfe4f2'; g.beginPath(); g.ellipse(7.6, -20.6, 4.3, 2.7, 0, 0, 7); g.fill(); g.fillStyle = '#d9f3fb'; g.beginPath(); g.ellipse(7.6, -20.6, 4.05, 2.45, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = .1; for (const [a, b, c, d] of [[5, -21.2, 7, -20.6], [7.6, -22, 9.8, -21.3], [7, -19.4, 9.6, -19.1]]) { g.beginPath(); g.moveTo(a, b); g.quadraticCurveTo((a + c) / 2, b - .5, c, d); g.stroke(); }
+  pintarPozo(g);
   // orillas y agua
   linea(g, RIO, ANCHO * 2 + 1.1, '#d9a566'); linea(g, RIO, ANCHO * 2 + .8, '#f0cb8c'); for (const [k, c] of [[.42, '#d9a566'], [.3, '#f0cb8c']]) { g.fillStyle = c; for (const l of LAGOS) { g.beginPath(); g.ellipse(l[0], l[1], l[2] + k, l[3] + k, 0, 0, 7); g.fill(); } }
   const tapa = f => { if (agua) f('#4db6ea'); else { g.globalCompositeOperation = 'destination-out'; f('#000'); g.globalCompositeOperation = 'source-over'; } };
@@ -84,12 +87,13 @@ export const flor = () => dos(k => { k.cyl(.012, .012, .26, '#4b9c38', [0, .13, 
 /* ---------- lo que no se atraviesa ---------- círculo [x, z, radio] o caja [x, z, medio ancho, medio fondo] */
 const CX0 = -27, CX1 = -17, CZ0 = 14, CZ1 = 18.6, PUERTA_CAMPO = [-23, -21];
 const SOMBRILLAS = [[-9, 20.6, '#ff5d73'], [7, 20.8, '#3fa9e0'], [12.4, 20.2, '#ffc93c'], [-16, 20.4, '#9a78d8'], [-26, 20.8, '#3fa9e0']];
-const FARDOS = [[-20.4, 9.2], [-22.2, 9.6], [-15.4, 13.6]], NARANJOS = [[8.9, -5.6, 1.05], [12.6, -5.4, 1.05], [10.8, -7, 1.15]], FAROLES = [[-11.4, -1.6], [2.2, -1.1], [-10.9, 1.4], [7.9, -2.2], [13.6, 2.7], [-4.6, 5.3]], BANCOS = [[-6.4, 5], [1.4, 4.4]];
+const FARDOS = [[-20.4, 9.2], [-22.2, 9.6], [-15.4, 13.6]], NARANJOS = [[8.9, -5.6, 1.05], [12.6, -5.4, 1.05], [10.8, -7, 1.15]], FAROLES = [[-11.4, -1.6], [2.2, -1.1], [-10.9, 1.4], [14.2, -.8], [13.6, 2.7], [-4.6, 5.3]], BANCOS = [[-6.4, 5], [1.4, 4.4]];
 /* negocios del lado de la pradera: x, z, techo, borde, puerta */
 const LOCALES = [[-5.6, 7.7, '#8a6ad8', '#6a4fb0', '#ff8f9d', 'Mascotas'], [4.3, 11.9, '#f0932e', '#c46f14', '#2f8fdc', 'Mueblería'], [10.4, 12.5, '#3f7fd0', '#2b5fa4', '#ffc93c', 'Construcciones']];
 /* lugares que todavía se están construyendo: x, z, medio ancho, medio fondo, qué asoma */
 export const CORRALES = [[-31.7, 3.4, 1.9, 2.1, 0], [31.7, -.4, 1.9, 2, 1], [.9, -23.3, 1.6, 1.3, 2], [-31.4, 16.4, 2, 2, 3], [32, -14.4, 1.7, 1.8, 4]];
 const FIJOS = [
+  [...PORTAL, 2.05], [...POZO, 2.7, 2.1], [POZO[0] + 3.1, POZO[1] + 1, .8],
   ...LOCALES.map(([x, z]) => [x, z, 1.9, 1.4]), ...CORRALES.map(([x, z, a, b]) => [x, z, a + .1, b + .1]), [-3.1, 8.6, .4], [-2.9, 7.2, .3], [7, 12.9, .75, .4], [13.1, 13.2, .6],
   [-7.6, -4.5, 2.75, .75], [-7.8, -3.05, 2.05, .75], // terminal y colectivo
   [-1.2, -4.4, 1.9, 1.4], [5, -5, 1.25], [2.7, -4.7, .1], [12.9, -2.9, .85, .5], // tienda, torre, puesto de naranjas
@@ -106,6 +110,8 @@ const CERROS = [[24.6, -20.6, 2.5], [31.6, -20, 2.1], [31.4, -9.4, 1.7]]; for (c
 for (let i = 0; i < 12; i++) { const a = i * .5236; if (i !== 3) FIJOS.push([-4 + Math.cos(a) * 3.1, -21 + Math.sin(a) * 2, .34]); }
 
 export const PUERTAS = [
+  {x: POZO[0], z: POZO[1] - 2.9, l: [POZO[0], 3.3, POZO[1] - .9], h: [POZO[0] - 2.6, 0, POZO[1] - 2.1, POZO[0] + 2.6, 2.9, POZO[1] + 2], t: 'La Gran Excavación', pozo: 1, k: 'juegos'},
+  {x: PORTAL[0] - .4, z: PORTAL[1] + 2.9, l: [PORTAL[0], 4.9, PORTAL[1]], h: [PORTAL[0] - 1.9, 0, PORTAL[1] - 1.4, PORTAL[0] + 1.9, 4.4, PORTAL[1] + 1.4], t: 'El portal', portal: 1, k: 'lugares'},
   {x: -6.5, z: 9.9, l: [-5.6, 3.95, 9.2], h: [-7.6, 0, 6.2, -3.6, 4.6, 9.9], t: 'Mascotas', u: [-6.55, 9.10], panel: 'mascotas', k: 'tiendas'},
   {x: 3.4, z: 14.1, l: [4.3, 3.95, 13.4], h: [2.3, 0, 10.4, 6.3, 4.6, 14.1], t: 'Mueblería', u: [3.35, 13.30], panel: 'muebles', k: 'tiendas'},
   {x: 9.5, z: 14.7, l: [10.4, 3.95, 14], h: [8.4, 0, 11, 12.4, 4.6, 14.7], t: 'Construcciones', u: [9.45, 13.90], panel: 'casas', k: 'tiendas'},
@@ -124,7 +130,7 @@ const lejosDe = (o, x, z) => o.length === 4 ? Math.hypot(Math.max(0, Math.abs(x 
 export const ARBOLES = []; // tipo, x, z, tamaño, giro, color
 let listo = false;
 const sembrar = () => {
-  if (listo) return; listo = true; const r = rnd(77), pon = (t, x, z, q, c, rad) => { ARBOLES.push([t, x, z, q, r() * 6.28, c]); if (rad) poner([x, z, rad]); };
+  if (listo) return; listo = true; const r = rnd(77), pon = (t, x, z, q, c, rad) => { if (Math.hypot(x - PORTAL[0], z - PORTAL[1]) < 3.4 || Math.hypot(x - POZO[0], z - POZO[1]) < 4.8) { r(); return; } ARBOLES.push([t, x, z, q, r() * 6.28, c]); if (rad) poner([x, z, rad]); };
   FIJOS.forEach(poner);
   const libre = (x, z, m) => !(x > 2.5 && x < 14.5 && z > 1 && z < 10.5) && !orilla(x, z, m) && !enSenda(x, z, .5 + m * .5) && !FIJOS.some(f => lejosDe(f, x, z) < .9 + m) && !TABLAS.some(t => Math.abs(x - t[0]) < t[2] + 1.5 && Math.abs(z - t[1]) < t[3] + 1) && !(x > CX0 - 1 && x < CX1 + 1 && z > CZ0 - 1 && z < CZ1 + 1) && !(Math.hypot((x - 7.6) / 5, (z + 20.6) / 3.4) < 1) && !PUERTAS.some(p => Math.hypot(x - p.x, z - p.z) < 2.4) && !MONEDAS.some(p => Math.hypot(x - p[0], z - p[1]) < 1.2);
   for (let i = -58; i < 60; i += 2.5) for (let j = -52; j < 44; j += 2.5) {
@@ -185,6 +191,7 @@ BUILD.mundo = (s, o) => {
     for (const a of [-1.5, 1]) { k.cyl(.33, .33, .2, '#2b2b3a', [x + a, .46, z + 1], [Math.PI / 2, 0, 0], 20); k.cyl(.33, .33, .2, '#2b2b3a', [x + a, .46, z - .3], [Math.PI / 2, 0, 0], 20); k.cyl(.15, .15, .22, '#e9edf2', [x + a, .46, z + 1.01], [Math.PI / 2, 0, 0], 14); } for (const a of [-.1, .8]) k.sph(.09, '#ffe9a8', [x + 1.78, .85, z + a]);
   }), -7.6, -3.4, 2.8, 5);
   pieza(k => { for (const [x, z] of FAROLES) lamp(k, x, z); for (const [x, z] of BANCOS) { k.box(1.5, .1, .5, '#c98d50', [x, .5, z]); k.box(1.5, .45, .09, '#c98d50', [x, .78, z - .26], [-.12, 0, 0]); for (const q of [-.6, .6]) { k.box(.1, .5, .4, '#5b4650', [x + q, .25, z]); k.box(.1, .5, .08, '#5b4650', [x + q, .62, z - .24]); } } });
+  s.portal = armarPortal(s); tapa(s.portal.o, ...PORTAL, 2, 5); armarPozo(s);
   // pajaritos de la torre
   s.birds = [[3.9, -3.3, '#ffc93c'], [6.2, -3.4, '#6fc0ff'], [6.7, -4, '#ff8f9d']].map(([x, z, c]) => { const b = bird(c); b.position.set(x, 0, z); s.add(b); return b; });
   // naranjal

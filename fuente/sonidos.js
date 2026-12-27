@@ -10,6 +10,7 @@ const S = {
   abrir() { tono(360, 640, .08, .26); tono(560, 980, .09, .22, 'sine', .06); }, cerrar() { tono(760, 340, .1, .24); },
   comprar() { [660, 880, 1175, 1568].forEach((f, i) => tono(f, f, .13, .16, 'triangle', i * .06)); }, error() { tono(230, 170, .13, .2, 'triangle'); tono(200, 130, .16, .2, 'triangle', .11); },
   moneda() { tono(988, 988, .07, .13, 'square'); tono(1319, 1319, .26, .12, 'square', .07); }, premio() { [523, 659, 784, 1047, 1319].forEach((f, i) => tono(f, f, .2, .15, 'triangle', i * .08)); },
+  pica() { ruido(.05, r(900, 1500), 400, .16, 1.1); tono(r(150, 210), 80, .06, .16, 'triangle'); }, rompe() { ruido(.2, 700, 160, .3, .7); ruido(.12, 2200, 900, .08, 1, .04); tono(150, 60, .12, .18, 'triangle'); },
   salto() { tono(250, 610, .17, .22); }, caer() { ruido(.09, 260, 110, .3, .8); }, chapuzon() { ruido(.34, 1500, 380, .3, .7); tono(300, 110, .2, .16); }, sacudir() { ruido(.3, 2400, 1300, .1, 2); },
   paso(q) { if (q === 'agua') ruido(.13, r(700, 950), 420, .09, 1.2); else if (q === 'madera') { tono(r(170, 205), 95, .06, .15, 'triangle'); ruido(.03, 900, 500, .05); } else if (q === 'nieve') ruido(.1, r(2300, 2900), 1500, .055, .8); else if (q === 'arena') ruido(.09, r(1300, 1600), 800, .05, .6); else ruido(.06, r(480, 640), 260, .1, .9); },
   enviar() { tono(520, 940, .08, .2); }, mensaje() { tono(740, 780, .06, .15, 'triangle'); tono(1040, 1080, .09, .15, 'triangle', .07); },

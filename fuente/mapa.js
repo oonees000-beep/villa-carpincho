@@ -3,6 +3,7 @@ import {MAPA, enMapa, ZONAS, PUERTAS} from './mundo.js';
 const K = '#3a2219', $ = i => document.getElementById(i), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const ICO = {
   todo: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', tiendas: 'M5 8h14l1.500 13h-17zM8.500 8V6.500a3.500 3.500 0 0 1 7 0V8h-2V6.500a1.500 1.500 0 0 0-3 0V8z', juegos: 'M7 7h10a5.500 5.500 0 0 1 5 7.500c-1 3-4 3.500-5.500 1L16 15H8l-.5.500c-1.500 2.500-4.500 2-5.500-1A5.500 5.500 0 0 1 7 7zM7 9v2H5v2h2v2h2v-2h2v-2H9V9zM16 10a1.300 1.300 0 1 0 .01 0zM18.500 12a1.300 1.300 0 1 0 .01 0z',
+  pico: 'M3 9C7 3 15 2 21 6l-1.500 2.500c-2-1-4-1.400-5.800-1.200L16 9.500 7 20.500 4 18l8.500-10.300C9.500 7.800 6.500 9 4.500 11z', portal: 'M12 2a10 10 0 0 1 7 17h-4.500a7 7 0 1 0-5 0H5A10 10 0 0 1 12 2zM12 7.500l2.500 4.500-2.500 4.500L9.500 12zM3 20h18v2H3z',
   barrios: 'M12 3l10 9h-3v8h-5v-5h-4v5H5v-8H2z', lugares: 'M12 2l6 8h-3l5 7h-6.500v5h-3v-5H4l5-7H6z', amigos: 'M8.500 4a3.700 3.700 0 1 1-.01 0zM1.500 20c0-5 3-7.500 7-7.500s7 2.500 7 7.500zM16.500 6a3 3 0 1 1-.01 6 5.500 5.500 0 0 0 0-6zM17 20c0-2.700-.7-5-2-6.600 4.500-.9 7.500 1.600 7.500 6.600z' };
 export const FILTROS = [['todo', 'Todo'], ['tiendas', 'Tiendas'], ['juegos', 'Minijuegos'], ['barrios', 'Barrios'], ['lugares', 'Lugares'], ['amigos', 'Amigos']];
 const COL = { tiendas: '#ff8f9d', juegos: '#ffc93c', barrios: '#6fc0ff', lugares: '#9bdc5c', amigos: '#d9a4f7' };

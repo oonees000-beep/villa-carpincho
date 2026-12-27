@@ -1,0 +1,58 @@
+// La Gran Excavación: un solo pozo y un solo portal para toda la villa. Lo cavado se guarda como bits, una clave por capa.
+// Dónde está cada pieza y qué hay adentro de los bloques sale de una semilla secreta que vive en Redis, no en el código.
+import { createHash, randomBytes } from 'node:crypto';
+import { redis, guardado } from './casas.js';
+import { ANCHO, ALTO, CAPAS, ENERGIA, PALAS, capaDe, tubo, mena, golpes } from '../fuente/capas.js';
+const N = CAPAS.length, H = 'villa:pozo', J = 'villa:pozo:gente', DIA = 864e5, ART = 3 * 36e5, BYTES = ANCHO * ALTO / 8, llave = (k, g) => `${H}:b:${k}:${g}`;
+const URL_R = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL, CLAVE = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+/* sin Redis, lo mismo en memoria */
+const mh = new Map(), mj = new Map(), mb = new Map();
+const uno = async (c, v) => guardado ? await redis('HSETNX', H, c, v) === 1 : !mh.has(c) && !!mh.set(c, String(v));
+const suma = async (c, n) => guardado ? Number(await redis('HINCRBY', H, c, n)) : (mh.set(c, String(Number(mh.get(c) || 0) + n)), Number(mh.get(c)));
+const todo = async () => { if (!guardado) return new Map(mh); const a = await redis('HGETALL', H), m = new Map(); for (let i = 0; i < a.length; i += 2) m.set(a[i], a[i + 1]); return m; };
+const marca = async (k, g, i) => { if (guardado) return await redis('SETBIT', llave(k, g), i, 1) === 0; const c = llave(k, g); if (!mb.has(c)) mb.set(c, Buffer.alloc(BYTES)); const b = mb.get(c), v = 128 >> (i & 7); if (b[i >> 3] & v) return false; b[i >> 3] |= v; return true; };
+const bajar = async L => { if (!guardado) return L.map(c => Buffer.from(mb.get(c) || Buffer.alloc(BYTES))); const r = await fetch(URL_R, { method: 'POST', headers: { authorization: `Bearer ${CLAVE}`, 'Upstash-Encoding': 'base64' }, body: JSON.stringify(['MGET', ...L]), signal: AbortSignal.timeout(4000) }), j = await r.json(); if (!r.ok || j.error) throw Error(j.error || r.status); return j.result.map(s => { const b = Buffer.alloc(BYTES); if (s) Buffer.from(s, 'base64').copy(b); return b; }); };
+
+let E = null, B = [], t1 = 0, t2 = 0, va = null, vb = null; // E: estado, B: bits de cada capa
+/* cada capa abre a las 18 (hora argentina), dos días después de la anterior y solo si la pieza ya está prendida */
+const seis = t => Math.floor((t - ART) / DIA) * DIA + ART + 2 * DIA + 18 * 36e5;
+const calcular = m => { const p = [], g = [], ab = [Number(m.get('inicio'))]; let sig = 0;
+  for (let k = 0; k < N; k++) { let q = null; try { q = JSON.parse(m.get('p' + k) || 'null'); } catch { } const l = Number(m.get('l' + k) || 0); p.push([q ? q.n : null, q ? q.t : 0, Math.min(CAPAS[k][7], Number(m.get('c' + k) || 0)), l]); g.push(Number(m.get('g' + k) || 0)); if (l && ab.length === k + 1 && k < N - 1) ab.push(Math.max(l, seis(ab[k]))); }
+  const n = Date.now(), abiertas = ab.filter(t => t <= n).length; if (ab.length > abiertas) sig = ab[abiertas]; return { p, g, ab: abiertas, sig, fin: p[N - 1][3] ? p[N - 1][3] + DIA : 0, s: m.get('semilla') }; };
+let oir = () => { }; export const alCambiar = f => { oir = f; };
+const poner = e => { const a = E; E = e; if (!a) return; for (let k = 0; k < N; k++) { if (a.g[k] !== e.g[k]) { B[k] = null; oir('derrumbe', k); } if (!a.p[k][0] && e.p[k][0]) oir('pieza', k); if (!a.p[k][3] && e.p[k][3]) oir('prendida', k); } if (a.ab < e.ab) oir('capa', e.ab - 1); };
+export const estado = async fuerza => { if (E && !fuerza && Date.now() - t1 < 25000) { if (E.sig && E.sig <= Date.now()) { E.ab++; E.sig = 0; oir('capa', E.ab - 1); } return E; } return va ??= (async () => { try { let m = await todo(); if (!m.has('semilla') || !m.has('inicio')) { await uno('semilla', randomBytes(16).toString('hex')); await uno('inicio', String(Date.now())); await marca(0, 0, 11); m = await todo(); } poner(calcular(m)); t1 = Date.now(); return E; } finally { va = null; } })(); };
+export const bits = async fuerza => { await estado(); if (!fuerza && Date.now() - t2 < 8000 && B.filter(Boolean).length >= E.ab) return B; return vb ??= (async () => { try { const n = E.ab, g = E.g.slice(), L = await bajar(Array.from({ length: n }, (_, k) => llave(k, g[k]))); L.forEach((b, k) => { if (g[k] === E.g[k]) B[k] = b; }); t2 = Date.now(); return B; } finally { vb = null; } })(); };
+const abierto = (c, r) => { if (c < 0 || c >= ANCHO || r >= E.ab * ALTO) return false; if (r < 0) return true; if (tubo(c)) return true; const k = capaDe(r), i = (r % ALTO) * ANCHO + c, b = B[k]; return !!b && !!(b[i >> 3] & 128 >> (i & 7)); };
+export const publico = () => ({ ab: E.ab, sig: E.sig, fin: E.fin, p: E.p, g: E.g });
+export const mapa = () => B.slice(0, E.ab).map(b => (b || Buffer.alloc(BYTES)).toString('base64'));
+
+const num = (...a) => { const h = createHash('sha256').update([E.s, ...a].join(':')).digest(); return [h.readUInt32BE(0) / 2 ** 32, h.readUInt32BE(4) / 2 ** 32, h.readUInt32BE(8) / 2 ** 32]; };
+/* la pieza queda siempre lejos del tubo del medio y no pegada al borde de arriba */
+export const lugar = k => { const [a, b] = num('pieza', k), c = Math.floor(a * 16); return [c < 8 ? c : c + 8, k * ALTO + 3 + Math.floor(b * (ALTO - 3))]; };
+/* qué sale de un bloque: o naranjas, c cristales, t tesoro, h huevo */
+const premio = (c, r, g) => { const k = capaDe(r), m = mena(c, r, g), [a, b, d] = num(g, c, r), o = {}; if (m === 1) o.o = 8 + Math.floor(b * 8) + k * 2; else if (m === 2) o.c = 1 + Math.floor(b * 3); else if (m === 3) { o.o = 40 + Math.floor(b * 40) + k * 8; if (d < .5) o.t = tesoro(k, a); else o.c = 3; } else if (a < .024) o.t = tesoro(k, b); else if (a < .034) o.h = 1; else if (a < .07) o.c = 1; else if (a < .37) o.o = 3 + Math.floor(b * 5) + k; return o; };
+const tesoro = (k, v) => Math.floor(k / 2) * 2 + (v * 97 % 1 < .7 ? 0 : 1);
+
+/* cada jugador: día, energía usada, cristales, bloques rotos. Se escribe de a poco */
+const gente = new Map(), pend = new Map(), hoy = () => Math.floor((Date.now() - ART) / DIA);
+const escribir = f => { if (pend.has(f)) return; pend.set(f, setTimeout(() => volcar(f), 1500)); };
+export const volcar = f => { if (!pend.has(f)) return; clearTimeout(pend.get(f)); pend.delete(f); const v = gente.get(f); if (!v) return; const t = JSON.stringify([v.d, v.e, v.c, v.n]); if (guardado) redis('HSET', J, f, t).catch(() => { }); else mj.set(f, t); };
+export const soltar = f => { volcar(f); gente.delete(f); };
+const dia = v => { const h = hoy(); if (v.d === h) return 0; v.d = h; v.e = 0; v.c += 2; return 2; }; // cada día: energía llena y dos cristales de regalo
+export const ficha = async f => { let v = gente.get(f); if (!v) { let a = null; try { a = JSON.parse(guardado ? await redis('HGET', J, f) : mj.get(f) || 'null'); } catch (e) { if (!(e instanceof SyntaxError)) throw e; } v = gente.get(f) || (Array.isArray(a) ? { d: a[0], e: a[1], c: a[2], n: a[3] } : { d: 0, e: 0, c: 0, n: 0 }); gente.set(f, v); } const r = dia(v); if (r) escribir(f); return [ENERGIA - v.e, v.c, v.n, r]; };
+
+/* un bloque roto. Devuelve lo que salió, o por qué no se pudo */
+export const cavar = async (f, n, c, r, pala) => {
+  if (![c, r, pala].every(Number.isInteger) || c < 0 || c >= ANCHO || r < 0 || r >= N * ALTO || !PALAS[pala]) return { no: 'mal' }; await bits(); await ficha(f); const v = gente.get(f);
+  const k = capaDe(r); if (k >= E.ab) return { no: 'cerrada' }; if (abierto(c, r)) return { no: 'roto' }; if (![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => r + b >= 0 && abierto(c + a, r + b))) return { no: 'lejos' };
+  const g = E.g[k], e = golpes(c, r, g, pala); if (v.e + e > ENERGIA) return { no: 'energia' }; const i = (r % ALTO) * ANCHO + c; v.e += e;
+  let nuevo; try { nuevo = await marca(k, g, i); } catch (x) { v.e -= e; throw x; } if (g === E.g[k]) { B[k] ??= Buffer.alloc(BYTES); B[k][i >> 3] |= 128 >> (i & 7); } if (!nuevo) { v.e -= e; return { no: 'roto' }; }
+  const q = premio(c, r, g), falta = !E.p[k][0]; v.n++; if (q.c) v.c += q.c; escribir(f); let calor = 0;
+  if (falta) { const [a, b] = lugar(k), d = Math.hypot(a - c, b - r); calor = d <= 2.3 ? 3 : d <= 4.5 ? 2 : d <= 7.5 ? 1 : 0; if (d === 0 && await uno('p' + k, JSON.stringify({ n, t: Date.now() }))) { q.p = k; await estado(true); } }
+  if (!falta) { let s = 0; for (const x of B[k]) for (let y = x; y; y &= y - 1) s++; if (s > ANCHO * ALTO * .68) { if (await uno(`d${k}-${g + 1}`, '1')) { await suma('g' + k, 1); if (guardado) redis('DEL', llave(k, g)).catch(() => { }); else mb.delete(llave(k, g)); } await estado(true); } }
+  return { q, w: calor };
+};
+/* cristales para prender la pieza que está esperando */
+export const aportar = async (f, n) => { await estado(true); await ficha(f); const v = gente.get(f), k = E.p.findIndex(p => p[0] && !p[3]); if (k < 0) return { no: 'nada' }; const x = Math.min(Number.isInteger(n) ? n : 0, v.c, CAPAS[k][7] - E.p[k][2]); if (x < 1) return { no: 'pocos' }; v.c -= x; const s = await suma('c' + k, x); const sobra = Math.min(x, Math.max(0, s - CAPAS[k][7])); v.c += sobra; escribir(f); if (s >= CAPAS[k][7]) await uno('l' + k, String(Date.now())); await estado(true); return { x: x - sobra, k }; };
+export const salud = async () => { await bits(); return { capas: E.ab, piezas: E.p.filter(p => p[0]).length, bits: !!(B[0] && B[0][1] & 16) }; };
