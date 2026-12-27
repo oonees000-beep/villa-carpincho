@@ -32,4 +32,12 @@ Los archivos van en `public/sonidos/` y se anotan en `lista.json` (`{"pop": ["po
 
 ## Minijuegos
 
-Están guardados y sin puerta. Para que vuelvan: sumar `JUEGOS` a `PUERTAS` en `fuente/mundo.js`.
+En `fuente/juegos.js`, dibujados en 2D. Los carpinchos son figuritas sacadas del propio personaje (`cuadros` en `fuente/escena.js`), así llevan la ropa del jugador.
+
+## Amigos
+
+`servidor/amigos.js`: pedidos, lista y código de 8 letras. Usa la misma base que las casas.
+
+## Clanes
+
+Sacados por ahora. La última versión con clanes está en la rama `con-clanes`.

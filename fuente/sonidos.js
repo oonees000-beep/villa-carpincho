@@ -15,7 +15,7 @@ const S = {
   enviar() { tono(520, 940, .08, .2); }, mensaje() { tono(740, 780, .06, .15, 'triangle'); tono(1040, 1080, .09, .15, 'triangle', .07); },
   puerta() { tono(180, 90, .07, .28, 'triangle'); tono(392, 392, .1, .13, 'triangle', .08); tono(587, 587, .16, .13, 'triangle', .16); }, viajar() { tono(300, 1200, .28, .14); ruido(.28, 600, 3200, .06, 1.2); },
   poner() { tono(190, 85, .09, .3, 'triangle'); ruido(.05, 500, 220, .12); }, sentar() { tono(420, 230, .12, .18); }, parar() { tono(250, 470, .11, .18); }, gesto() { tono(520, 720, .07, .2, 'triangle'); tono(720, 960, .08, .18, 'triangle', .07); },
-  punto() { const k = r(.98, 1.03); tono(880 * k, 1320 * k, .08, .16, 'triangle'); }, golpe() { ruido(.16, 420, 90, .34, .8); tono(200, 70, .18, .22, 'triangle'); }, fin() { [784, 659, 523, 784, 1047].forEach((f, i) => tono(f, f, .16, .14, 'triangle', i * .1)); }
+  cuenta() { tono(520, 520, .14, .22, 'triangle'); }, ya() { [784, 1047].forEach((f, i) => tono(f, f, .22, .2, 'triangle', i * .07)); }, puntazo() { [784, 988, 1319].forEach((f, i) => tono(f, f, .14, .16, 'triangle', i * .055)); }, pio() { tono(1500, 2300, .07, .13); tono(2100, 1700, .08, .11, 'sine', .08); }, punto() { const k = r(.98, 1.03); tono(880 * k, 1320 * k, .08, .16, 'triangle'); }, golpe() { ruido(.16, 420, 90, .34, .8); tono(200, 70, .18, .22, 'triangle'); }, fin() { [784, 659, 523, 784, 1047].forEach((f, i) => tono(f, f, .16, .14, 'triangle', i * .1)); }
 };
 const VOL = { tic: .7 }, FONDO = .5, IGUAL = { tic: 'pop', parar: 'sentar', punto: 'moneda', fin: 'premio' };
 const B = {}; let pedidos = null, amb = null, quiero = null;

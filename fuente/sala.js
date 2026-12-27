@@ -10,7 +10,7 @@ export const sala = (duenio, casa) => {
     s.onmessage = e => {
       let o; try { o = JSON.parse(e.data); } catch { return; }
       if (o.t === 'h') { tarda = 400; clearTimeout(olvido); const v = new Set(o.u.map(u => u[0])), j = [], u = [], x = []; for (const i of [...otros.keys()]) if (!v.has(i)) { otros.delete(i); x.push(peer(i, {})); } for (const [i, q] of o.u) { (otros.has(i) ? u : j).push(peer(i, q)); otros.set(i, q); } s.yo = o.yo; oir && oir({ left: x, joined: j, updated: u }); estado && estado(true); if (Object.keys(sucio).length) { s.send(JSON.stringify({ p: sucio })); sucio = {}; } }
-      if (o.t === 'mia' || o.t === 'b' || o.t === 'c1' || o.t === 'n') vecinos && vecinos(o);
+      if (o.t === 'mia' || o.t === 'b' || o.t === 'c1' || o.t === 'n' || o.t === 'am' || o.t === 'amr' || o.t === 'amn') vecinos && vecinos(o);
       if (o.t === 'c') { const j = [], u = []; for (const [i, q] of o.u) { if (i === s.yo) continue; (otros.has(i) ? u : j).push(peer(i, q)); otros.set(i, q); } const x = o.x.filter(i => otros.delete(i)).map(i => peer(i, {})); if (oir && (x.length || j.length || u.length)) oir({ left: x, joined: j, updated: u }); }
     };
     s.onerror = () => {};
