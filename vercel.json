@@ -37,7 +37,7 @@
       ]
     },
     {
-      "source": "/(juego\\.js|carpincho\\.json|ropa\\.json|(?:corre|villa|memes|fotos|bloques)\\.webp)",
+      "source": "/(juego\\.js|carpincho\\.json|ropa\\.json|(?:corre|villa|memes|fotos|bloques|pio)\\.webp)",
       "has": [
         {
           "type": "query",
