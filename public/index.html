@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Villa Carpincho</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Un mundo virtual de carpinchos: paseá, nadá, jugá minijuegos, vestite y armá tu casa.">
+<meta property="og:title" content="Villa Carpincho"><meta property="og:description" content="Un mundo virtual de carpinchos para jugar gratis en el navegador."><meta property="og:image" content="/portada.jpg"><meta name="theme-color" content="#7fd8ea">
+<link rel="icon" href="icono.png"><link rel="apple-touch-icon" href="icono.png">
+<style>
+@font-face{font-family:'Lilita One';font-weight:400;font-display:swap;src:url(letras/lilita-one-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Nunito';font-weight:700;font-display:swap;src:url(letras/nunito-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Nunito';font-weight:900;font-display:swap;src:url(letras/nunito-latin-900-normal.woff2) format('woff2')}
+:root{color-scheme:light;--k:#3a2219;--y:#ffc93c;--w:#fff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#7fd8ea;color:var(--k);font:700 16px/1.4 Nunito,system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+h1,h2{font:400 30px/1.05 'Lilita One',Nunito,sans-serif;margin:0}
+button{font:900 16px/1.1 Nunito,sans-serif;color:var(--k);background:#fff;border:3px solid var(--k);border-radius:14px;min-height:44px;padding:8px 14px;cursor:pointer;box-shadow:0 4px 0 var(--k)}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--k)}
+button:disabled{background:#e9e2dc;cursor:default}
+button.go{background:var(--y)}
+button[aria-pressed=true]{background:#14a3a0;color:#fff}
+:focus-visible{outline:4px solid #1767d1;outline-offset:2px}
+.coin{display:inline-block;width:17px;height:17px;border-radius:50%;background:var(--y);border:3px solid var(--k);vertical-align:-3px;margin-right:5px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#load{position:fixed;inset:0;margin:0;display:grid;place-items:center;padding:24px;text-align:center;font:400 26px/1.2 "Lilita One",Nunito,sans-serif}
+#c,#c2{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline-offset:-6px}
+#top{position:fixed;left:12px;right:12px;top:12px;display:flex;justify-content:space-between;align-items:start;gap:8px;pointer-events:none}
+#top>*{background:#fff;border:3px solid var(--k);border-radius:14px;padding:6px 13px;font-weight:900}
+#where{font:400 22px/1.15 'Lilita One',Nunito,sans-serif}
+#on{font:700 13px/1.2 Nunito,sans-serif;display:block}
+#bar{position:fixed;left:0;right:0;bottom:14px;display:flex;justify-content:center;flex-wrap:wrap;gap:8px;padding:0 10px;pointer-events:none}
+#bar button{pointer-events:auto}@media(max-width:480px){#bar{gap:6px;padding:0 6px}#bar button{padding:8px 11px;font-size:15px}}
+#toast{position:fixed;left:50%;top:84px;transform:translateX(-50%);background:var(--k);color:#fff;border-radius:14px;padding:9px 16px;opacity:0;transition:opacity .2s;pointer-events:none;width:max-content;max-width:88vw;text-align:center}
+#toast.s{opacity:1}
+</style>
+<canvas id="c" aria-hidden="true"></canvas><canvas id="c2" tabindex="0" aria-label="Mundo del juego. Tocá para caminar o usá las flechas. Barra espaciadora para entrar o saltar, C para sentarte o pararte."></canvas><p id="load" role="status">Cargando el mundo…</p>
+<div id="top"><div><span id="where">Plaza</span><span id="on"></span></div><div><i class="coin"></i><span id="coins">0</span></div></div>
+<div id="bar"><button id="b-exit" hidden>Salir</button><button id="b-map" class="go">Mapa</button><button id="b-sit">Sentarse</button><button id="b-say">Hablar</button><button id="b-look">Ropa</button><button id="b-furn" hidden>Muebles</button><button id="b-edit" hidden aria-pressed="false">Acomodar</button></div>
+<div id="toast" role="status"></div>
+<style>
+dialog{border:4px solid var(--k);border-radius:24px;padding:18px;width:min(560px,calc(100vw - 20px));max-height:min(86dvh,760px);color:var(--k);background:#fff;overflow:auto;box-shadow:0 6px 0 var(--k)}
+dialog::backdrop{background:rgba(20,40,60,.45)}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:10px}
+.it{border:3px solid var(--k);border-radius:18px;padding:8px;background:#e4f7fb;display:flex;flex-direction:column;gap:6px;text-align:center;align-items:stretch}
+.it canvas{width:100%;height:112px;object-fit:contain}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+#intro{text-align:center;background:#9bdc5c}
+#intro canvas{width:190px;height:200px;display:block;margin:6px auto}
+#nm{font:400 25px/1.2 'Lilita One',Nunito,sans-serif;background:#fff;border:3px solid var(--k);border-radius:14px;padding:8px;margin:0 0 12px}
+#intro .row{justify-content:center}
+#game{padding:12px;width:min(420px,calc(100vw - 16px));max-height:96dvh;overflow:hidden}
+#gc{display:block;width:auto;height:auto;max-width:100%;max-height:calc(96dvh - 150px);margin:0 auto;border:3px solid var(--k);border-radius:16px;touch-action:none}
+#game p{margin:8px 0;min-height:44px}
+</style>
+<dialog id="intro"><h1>Villa Carpincho</h1><canvas id="ic" width="380" height="400"></canvas><p id="nm"></p><div class="row"><button id="i-n">Otro nombre</button><button id="i-go" class="go">Entrar al mundo</button></div></dialog>
+<dialog id="pn" aria-labelledby="pt"><div class="hd"><h2 id="pt"></h2><button id="px">Cerrar</button></div><div id="pb"></div></dialog>
+<dialog id="game" aria-labelledby="gt"><div class="hd"><h2 id="gt"></h2><button id="gx">Salir</button></div><canvas id="gc" width="720" height="960"></canvas><p id="gp"></p><button id="gr" class="go" hidden>Jugar otra vez</button></dialog>
+
+<script type="module" src="juego.js"></script>
+</body>
+</html>
