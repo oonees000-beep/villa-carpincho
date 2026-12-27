@@ -46,7 +46,6 @@ const repartir = () => {
   sucios = new Set(); idos = new Set(); for (const j of gente.values()) enviar(j.ws, m);
 };
 const novedad = ([b, l]) => { const m = JSON.stringify({ t: 'c1', b, l, d: casas.una(b, l) }); for (const j of gente.values()) if (j.p.s === 'b' + b) enviar(j.ws, m); };
-const renovar = b => casas.barrio(b).then(l => { const m = JSON.stringify({ t: 'b', b, l }); for (const j of gente.values()) if (j.p.s === 'b' + b) enviar(j.ws, m); }).catch(() => { });
 const marcar = j => { for (const [i, q] of gente) if (q === j) { sucios.add(i); avisar(); } };
 // ficha pública para la lista de amigos; se guarda de a poco
 const perfil = j => { if (!j.p.f || j.pf) return; j.pf = setTimeout(() => { j.pf = null; amigos.guardarPerfil(j.p.f, { n: j.p.n || [0, 0, 1], l: j.p.l || {}, h: j.p.h || null, t: Date.now() }).catch(() => { }); }, 600); };
@@ -58,14 +57,13 @@ const amistad = async (j, o) => {
   enviar(j.ws, { t: 'amr', r }); listar(j); if (r === 'nuevo' || r === 'amigos' || r === 'fuera') for (const q of conCodigo(f)) { if (r !== 'fuera') enviar(q.ws, { t: 'amn', r, n: j.p.n }); listar(q); }
 };
 // terreno propio: la llave del dueño no se comparte ni se guarda, solo su huella
-const casaA = (j, c) => { if (c) j.p.h = c.k; enviar(j.ws, { t: 'mia', k: c && c.k, p: c && c.p, g: casas.guardado }); };
+const casaA = (j, k) => { if (k) j.p.h = k; enviar(j.ws, { t: 'mia', k, g: casas.guardado }); };
 const mudar = (j, o) => {
   if (typeof o.d !== 'string' || !/^[a-f0-9]{32}$/.test(o.d) || j.duenio) return void (j.duenio && casas.ocupar(j.duenio, j.p.n, j.ip).then(c => c && casaA(j, c)).catch(() => { }));
   const cod = j.p.f = amigos.codigo(o.d), d = j.duenio = createHash('sha256').update('casa:' + o.d).digest('hex').slice(0, 20); if (deFabrica(o.n)) j.p.n = o.n.slice(0, 3);
   nombres.mio(cod).then(async q => { if (q) j.p.n = q.n; else j.p.n = await nombres.asignar(cod, deFabrica(j.p.n) ? j.p.n : [0, 0, 1]); j.fijo = true; enviar(j.ws, { t: 'nom', r: 'es', ...(q || { a: j.p.n }) }); return casas.ocupar(d, j.p.n, j.ip, o.casa); })
-    .then(c => { casaA(j, c); perfil(j); listar(j); if (c) novedad(c.k); marcar(j); }).catch(() => { j.duenio = null; enviar(j.ws, { t: 'mia', k: null, err: 1 }); });
+    .then(c => { casaA(j, c); perfil(j); listar(j); if (c) novedad(c); marcar(j); }).catch(() => { j.duenio = null; enviar(j.ws, { t: 'mia', k: null, err: 1 }); });
 };
-const ampliar = (j, n) => casas.ampliar(j.duenio, n).then(c => { if (c.r === 'ok') { j.p.h = c.k; perfil(j); marcar(j); renovar(c.k[0]); if (c.antes) renovar(c.antes); } enviar(j.ws, { t: 'amp', r: c.r, k: c.k, p: c.p, n }); }).catch(() => enviar(j.ws, { t: 'amp', r: 'error' }));
 const avisar = () => { reloj ??= setTimeout(repartir, RITMO); };
 const sacar = id => { const j = gente.get(id); if (!j) return; clearTimeout(j.adios); gente.delete(id); sucios.delete(id); idos.add(id); avisar(); if (!gente.size) { clearInterval(pulso); pulso = null; } };
 const latir = () => { for (const [id, j] of gente) { if (!j.ws) continue; if (!j.vivo) { j.ws.terminate(); continue; } j.vivo = false; j.ws.ping(); } };
@@ -98,7 +96,6 @@ wss.on('connection', (ws, req) => {
       return void nombres.cambiar(j.p.f, o.nombre).then(q => { enviar(ws, { t: 'nom', ...q }); if (q.r !== 'listo') return; j.p.n = q.n; marcar(j); perfil(j); const k = casas.cambiar(j.duenio, { n: q.n }); if (k) novedad(k); }).catch(() => enviar(ws, { t: 'nom', r: 'error' }));
     }
     if (typeof o.am === 'string') { if (!j.p.f || n - (j.at || 0) < 250) return; j.at = n; return void amistad(j, o); }
-    if (ent(o.ampliar, 2, casas.MAYOR)) { if (!j.duenio || n - (j.mt || 0) < 1500) return enviar(ws, { t: 'amp', r: 'error' }); j.mt = n; return void ampliar(j, o.ampliar); }
     if (o.censo) return void casas.censo().then(c => enviar(ws, { t: 'n', n: c })).catch(() => { });
     if (o.casa && typeof o.casa === 'object' && j.duenio) { const k = casas.cambiar(j.duenio, { f: o.casa.f, c: o.casa.c, n: j.p.n }); if (k) novedad(k); return; }
     if (o.p && typeof o.p === 'object') { limpiar(j.p, o.p, j.fijo); if (o.p.t) hablar(j, o.p.t); if (o.p.n || o.p.l) perfil(j); sucios.add(yo); avisar(); }
