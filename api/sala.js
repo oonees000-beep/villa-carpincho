@@ -30,7 +30,7 @@ const limpiar = (p, q, fijo) => { // si eligió un nombre propio, manda ese
   // ficha del carpincho: día en que llegó, récords, prendas y estado de ánimo
   if (Array.isArray(q.i) && q.i.length === 6 && q.i.every(v => ent(v, 0, 99999))) p.i = q.i.slice();
   if (LUGARES.has(q.s)) p.s = q.s;
-  for (const k of ['x', 'z']) if (Number.isFinite(q[k])) p[k] = Math.max(-70, Math.min(p.s === 'pozo' ? 200 : 70, q[k]));
+  for (const k of ['x', 'z']) if (Number.isFinite(q[k])) p[k] = Math.max(-70, Math.min(p.s === 'pozo' ? 260 : 70, q[k]));
   if (q.q === 0 || q.q === 1) p.q = q.q;
   if (Array.isArray(q.e) && ent(q.e[0], 0, 7) && ent(q.e[1], 0, 1e9)) p.e = q.e.slice(0, 2);
 };

@@ -72,7 +72,7 @@ const capy=(x,y,s,look,o={})=>{const L1=cleanLook(look);if(L1.disfraz)g.canvas.t
 const SC={
 mundo:{n:'Plaza',ab:1,ex:1,b:LIM,st:[-2,2.2],wet,deck,cerca:cercaDe,ob:[],doors:PUERTAS},
 tienda:{n:'Tienda',in:1,b:[-6,6,-2.4,3.6],st:[-2,2.300],mx:0,out:[-2.1,-1.6],ob:[[4.9,1.6,1.4,.5]],doors:[{x:-2,z:3.500,l:[-2,2.450,4.200],h:[-3.300,0,3.500,-.700,2.800,4.400],t:'Salida',u:[-2,3.500],sal:1},{x:-4.5,z:-2.2,l:[-4.5,3.75,-3.6],h:[-6.2,0,-4.2,-2.6,3.4,-3],t:'Ropa',shop:'cuerpo'},{x:0,z:-2.2,l:[0,5,-3.6],h:[-2.4,0,-4.2,2.4,4.8,-3.4],t:'Sombreros y accesorios',shop:'cabeza'},{x:4.3,z:-2.2,l:[4.6,2.7,-3.6],h:[2.9,0,-4.2,6.3,2.4,-2.9],t:'Disfraces',panel:'disfraces'}]},
-pozo:{n:'la excavación',b:[0,24,-2,150],st:[11,0],ob:[],doors:[]}};
+pozo:{n:'la excavación',b:[0,48,-2,260],st:[23,0],ob:[],doors:[]}};
 for(let n=1;n<=BARRIOS;n++)SC['b'+n]={n:'Barrio '+n,ba:n,ex:1,b:[-LARGO,LARGO,-HONDO,HONDO],st:[2.600,4.200],out:[-7.4,-.2],agua:[],wet(x,z){return aguaEn(this,x,z)>0},ob:[...FAROLES.map(([x,z])=>[x,z,.12]),[-.2,7.55,1.25,.35],[-1.7,9.2,.16],[1.7,9.2,.16],[1.75,6.8,.08]],doors:[]};
 const aguaEn=(s,x,z)=>{for(const[a,b,w,d,c,n,h]of s.agua){const X=x-a,Z=z-b;if(Math.abs(X*c-Z*n)<w&&Math.abs(X*n+Z*c)<d)return h}return 0};
 const SCN={};
