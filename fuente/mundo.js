@@ -1,5 +1,7 @@
 // El mundo abierto: 68 × 52 pasos, con la plaza en el medio. Los datos de acá sirven para dibujar, chocar, nadar y para el mapa.
 import {T, Kit, kit, GEO, toon, VC, INK2, INK1, rnd, waterT, lamp, dock, house, tower, bird, prism, BUILD} from './escena.js';
+import {furniture} from './escena.js';
+import {mascota} from './mascotas.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const LIM = [-34, 34, -25, 27];
@@ -83,7 +85,12 @@ export const flor = () => dos(k => { k.cyl(.012, .012, .26, '#4b9c38', [0, .13, 
 const CX0 = -27, CX1 = -17, CZ0 = 14, CZ1 = 18.6, PUERTA_CAMPO = [-23, -21];
 const SOMBRILLAS = [[-9, 20.6, '#ff5d73'], [7, 20.8, '#3fa9e0'], [12.4, 20.2, '#ffc93c'], [-16, 20.4, '#9a78d8'], [-26, 20.8, '#3fa9e0']];
 const FARDOS = [[-20.4, 9.2], [-22.2, 9.6], [-15.4, 13.6]], NARANJOS = [[8.9, -5.6, 1.05], [12.6, -5.4, 1.05], [10.8, -7, 1.15]], FAROLES = [[-11.4, -1.6], [2.2, -1.1], [-10.9, 1.4], [7.9, -2.2], [13.6, 2.7], [-4.6, 5.3]], BANCOS = [[-6.4, 5], [1.4, 4.4]];
+/* negocios del lado de la pradera: x, z, techo, borde, puerta */
+const LOCALES = [[-5.6, 7.7, '#8a6ad8', '#6a4fb0', '#ff8f9d'], [4.3, 11.9, '#f0932e', '#c46f14', '#2f8fdc'], [10.4, 12.5, '#3f7fd0', '#2b5fa4', '#ffc93c']];
+/* lugares que todavía se están construyendo: x, z, medio ancho, medio fondo, qué asoma */
+export const CORRALES = [[-31.7, 3.4, 1.9, 2.1, 0], [31.7, -.4, 1.9, 2, 1], [.9, -23.3, 1.6, 1.3, 2], [-31.4, 16.4, 2, 2, 3], [32, -14.4, 1.7, 1.8, 4]];
 const FIJOS = [
+  ...LOCALES.map(([x, z]) => [x, z, 1.9, 1.4]), ...CORRALES.map(([x, z, a, b]) => [x, z, a + .1, b + .1]), [-3.1, 8.6, .4], [-2.9, 7.2, .3], [7, 12.9, .75, .4], [13.1, 13.2, .6],
   [-7.6, -4.5, 2.75, .75], [-7.8, -3.05, 2.05, .75], // terminal y colectivo
   [-1.2, -4.4, 1.9, 1.4], [5, -5, 1.25], [2.7, -4.7, .1], [12.9, -2.9, .85, .5], // tienda, torre, puesto de naranjas
   ...NARANJOS.map(([x, z]) => [x, z, .3]), ...FAROLES.map(([x, z]) => [x, z, .1]), ...BANCOS.map(([x, z]) => [x, z, .72, .22]), [-13.6, 7.6, 2],
@@ -99,13 +106,17 @@ const CERROS = [[24.6, -20.6, 2.5], [31.6, -20, 2.1], [31.4, -9.4, 1.7]]; for (c
 for (let i = 0; i < 12; i++) { const a = i * .5236; if (i !== 3) FIJOS.push([-4 + Math.cos(a) * 3.1, -21 + Math.sin(a) * 2, .34]); }
 
 export const PUERTAS = [
+  {x: -6.5, z: 9.9, l: [-5.6, 3.95, 9.2], h: [-7.6, 0, 6.2, -3.6, 4.6, 9.9], t: 'Mascotas', panel: 'mascotas', k: 'tiendas'},
+  {x: 3.4, z: 14.1, l: [4.3, 3.95, 13.4], h: [2.3, 0, 10.4, 6.3, 4.6, 14.1], t: 'Mueblería', panel: 'muebles', k: 'tiendas'},
+  {x: 9.5, z: 14.7, l: [10.4, 3.95, 14], h: [8.4, 0, 11, 12.4, 4.6, 14.7], t: 'Inmobiliaria', panel: 'casas', k: 'tiendas'},
+  ...CORRALES.map(([x, z, a, b]) => ({x: x < -20 ? x + a + 1 : x > 20 ? x - a - 1 : x, z: Math.abs(x) > 20 ? z : z + b + 1, l: [x, 2.1, z + b], t: 'Próximamente', pronto: 1, bg: '#ffe3b0'})),
   {x: -7.6, z: -1.3, l: [-6.3, .5, -1.7], h: [-10.6, 0, -5.2, -4.9, 3.1, -2.2], t: 'Ir a los barrios', bg: '#8be0ff', barrios: 1, k: 'barrios'},
   {x: -2.1, z: -2.3, l: [-1.2, 3.95, -2.9], h: [-3.2, 0, -6, .8, 4.6, -2.2], t: 'Tienda', go: 'tienda', k: 'tiendas'},
   {x: 5, z: -3.1, l: [5, 4.15, -3.8], h: [3.7, 0, -6.4, 6.3, 6.5, -3.6], t: 'Torre de pajaritos', game: 'torre', k: 'juegos'},
   {x: 10.7, z: -3.6, l: [10.7, 3.7, -5], h: [8.4, 0, -7.6, 13.4, 3.4, -2.4], t: 'Lluvia de naranjas', game: 'naranjas', k: 'juegos'},
   {x: 4.7, z: 5.6, l: [5.15, 3.05, 5.6], h: [4.9, 0, 4.4, 8.4, 2.9, 6.8], t: 'Carrera de nado', game: 'nado', k: 'juegos'}];
 /* monedas para buscar, una vuelta por día */
-export const MONEDAS = [[14.4, 9], [-11, -4.4], [-17, -3.6], [-14.6, -14], [-31, -22], [-32.4, -5], [-27.6, -10.4], [-13, -17], [-4, -21], [7.6, -20.6], [12, -17], [10.6, -9.6], [21.6, -17.4], [32.6, -23], [32.4, -5], [23, -9.6], [32.6, 3], [28, 7.6], [30, 13.4], [25, 25.4], [13.6, 18.4], [4, 25.4], [-13, 24.6], [-31, 23.6], [-25.6, 16.2], [-32, 6.6], [-20, 21], [5.4, 10.6], [-6.4, 14.6], [21.6, 12.6]];
+export const MONEDAS = [[14.4, 9], [-11, -4.4], [-17, -3.6], [-14.6, -14], [-31, -22], [-32.4, -5], [-27.6, -10.4], [-13, -17], [-4, -21], [7.6, -20.6], [12, -17], [10.6, -9.6], [21.6, -17.4], [32.6, -23], [32.4, -5], [23, -9.6], [32.6, 3], [28, 7.6], [30, 13.4], [25, 25.4], [13.6, 18.4], [4, 25.4], [-13, 24.6], [-31, 23.6], [-25.6, 16.2], [-32, 6.6], [-20, 21], [7.3, 9.9], [-6.4, 14.6], [21.6, 12.6]];
 
 const REJA = new Map(), clave = (a, b) => a * 1000 + b, poner = o => { const e = o.length === 4 ? [o[2], o[3]] : [o[2], o[2]]; for (let a = Math.floor((o[0] - e[0] - 1) / 4); a <= Math.floor((o[0] + e[0] + 1) / 4); a++) for (let b = Math.floor((o[1] - e[1] - 1) / 4); b <= Math.floor((o[1] + e[1] + 1) / 4); b++) { const k = clave(a, b); if (!REJA.has(k)) REJA.set(k, []); REJA.get(k).push(o); } }, NADA = [];
 export const cercaDe = (x, z) => REJA.get(clave(Math.floor(x / 4), Math.floor(z / 4))) || NADA;
@@ -177,6 +188,14 @@ BUILD.mundo = (s, o) => {
   pieza(k => { const x = 12.9, z = -2.9; k.box(1.7, .8, .9, '#c98d50', [x, .4, z], undefined, .05); k.box(1.8, .1, 1, '#a4683a', [x, .82, z], undefined, .04); for (const a of [-.8, .8]) k.cyl(.045, .045, 1.3, '#8a5a34', [x + a, 1.45, z - .35]); for (let i = 0; i < 5; i++) k.box(.38, .07, 1.15, i % 2 ? '#ffffff' : '#ff9a3c', [x - .76 + i * .38, 2.02, z + .05], [.35, 0, 0], .03); for (let i = 0; i < 9; i++) k.sph(.14, '#ff9422', [x - .6 + i % 5 * .3, .98 + (i > 4 ? .2 : 0), z + (i > 4 ? .02 : .12)]); k.box(.75, .42, .55, '#bb7f45', [11.7, .21, -3.2], [0, .3, 0], .04); for (let i = 0; i < 6; i++) k.sph(.13, '#ff9422', [11.5 + i % 3 * .2, .45, -3.3 + (i > 2 ? .22 : 0)]); });
   // largada de nado: muelle y arco
   pieza(k => { muelle(k, 7, 5.6, 1.5, .6); for (const z of [4.6, 6.6]) k.cyl(.09, .11, 2.6, '#ffffff', [5.15, 1.3, z]); k.box(.2, .62, 2.5, '#2f8fdc', [5.15, 2.45, 5.6], undefined, .08); for (let i = 0; i < 6; i++) k.box(.22, .2, .34, i % 2 ? '#ffffff' : '#2b3a55', [5.17, 2.06, 4.72 + i * .35], undefined, .02); k.tor(.34, .13, '#ff5d73', [5.32, 1.35, 4.6], [0, Math.PI / 2, 0]); for (let i = 0; i < 4; i++) k.sph(.12, i % 2 ? '#ffffff' : '#ff5d73', [8.8 + i * .75, .02, 5.6]); k.box(1.2, .5, .7, '#3f9fd0', [13.4, .25, 5.2], undefined, .06); k.box(1.3, .1, .8, '#fff4e0', [13.4, .52, 5.2], undefined, .04); for (let i = 0; i < 3; i++) k.sph(.13, ['#ff5d73', '#ffc93c', '#9bdc5c'][i], [13.05 + i * .35, .7, 5.2]); });
+  // negocios nuevos, cada uno con algo en la vereda
+  for (const [x, z, roof, edge, door] of LOCALES) tapa(house(s, x, z, {door, roof, edge, awn: 1}), x, z, 2.6, 6);
+  for (const [f, k, x, z, q, a] of [[mascota, 'perro', -3.1, 8.6, .95, .5], [mascota, 'gato', -2.9, 7.2, .85, .3], [furniture, 'sillon', 7, 12.9, .62, .2], [furniture, 'casita', 13.1, 13.2, .32, .2]]) { const o = f(k); if (!o) continue; o.scale.setScalar(q); o.position.set(x, 0, z); o.rotation.y = a; s.add(o); }
+  // corrales de obra: vallas, tierra removida y algo tapado con una lona
+  for (const [x, z, a, b, n] of CORRALES) tapa(pieza(k => { k.box(a * 2, .05, b * 2, '#c99a5c', [x, .03, z], undefined, .02); const lado = (x0, z0, x1, z1) => { const l = Math.hypot(x1 - x0, z1 - z0), m = Math.max(1, Math.round(l / 1.1)), v = x0 === x1; for (let i = 0; i <= m; i++) k.cyl(.06, .07, .95, '#8a5a34', [x0 + (x1 - x0) * i / m, .47, z0 + (z1 - z0) * i / m], undefined, 8); for (const y of [.42, .76]) for (let i = 0; i < m * 2; i++) { const t = (i + .5) / m / 2; k.box(v ? .06 : l / m / 2, .17, v ? l / m / 2 : .06, i % 2 ? '#ffffff' : '#ff8a2e', [x0 + (x1 - x0) * t, y, z0 + (z1 - z0) * t], undefined, .01); } }; lado(x - a, z - b, x + a, z - b); lado(x - a, z + b, x + a, z + b); lado(x - a, z - b, x - a, z + b); lado(x + a, z - b, x + a, z + b);
+    const lona = ['#5b8fd0', '#c9705a', '#8a6ad8', '#4f9a6a', '#d9a02f'][n]; if (n === 0) { k.sph(.95, lona, [x - .3, .3, z - .3], [1, 1.35, .9]); k.add(new T.ConeGeometry(.5, .9, 7), lona, [x - .3, 1.75, z - .3]); } else if (n === 1) { k.box(1.7, 1.3, 1.5, lona, [x - .2, .66, z - .3], [0, .15, 0], .2); k.box(.9, .7, .9, lona, [x - .5, 1.5, z - .4], [0, .15, 0], .15); } else if (n === 2) { k.add(new T.ConeGeometry(.95, 1.7, 8), lona, [x - .2, .85, z - .1]); } else if (n === 3) { k.add(new T.TorusGeometry(.85, .22, 8, 20), lona, [x - .2, 1.05, z - .4], [0, .5, 0]); k.box(1.2, .4, .6, lona, [x - .2, .25, z - .4], [0, .5, 0], .1); } else { k.cyl(.55, .75, 1.7, lona, [x - .2, .85, z - .3], undefined, 9); k.sph(.6, lona, [x - .2, 1.75, z - .3], [1, .6, 1]); }
+    k.tor(.62, .035, '#f3e3b8', [x - .3, .62, z - .3], undefined, [1.35, 1.35, 1]); k.sph(.42, '#a8743f', [x + a - .6, .1, z + b - .55], [1.2, .9, 1]); k.box(.5, .4, .4, '#c98d50', [x - a + .5, .22, z + b - .45], [0, .3, 0], .03); k.add(new T.ConeGeometry(.15, .42, 12), '#ff8a2e', [x + a - .3, .25, z - b + .4]); k.cyl(.1, .115, .09, '#ffffff', [x + a - .3, .26, z - b + .4]);
+    k.cyl(.05, .05, 1.7, '#8a5a34', [x + .1, .85, z + b + .02], undefined, 8); k.box(1.9, .62, .08, '#ffe3b0', [x + .1, 1.55, z + b + .06], undefined, .03); for (let i = 0; i < 3; i++) k.sph(.075, '#3a2219', [x - .25 + i * .35, 1.55, z + b + .11], [1, 1, .4]); }), x, z, a, 3);
   { // calesita
     const base = kit(k => { k.cyl(1.9, 2, .25, '#e8485f', [0, .13, 0], undefined, 36); k.cyl(.18, .18, 2.6, '#fff4e0', [0, 1.4, 0]); for (let i = 0; i < 6; i++) { const a = i * 1.0472, c = ['#ffc93c', '#6fc0ff', '#ff8f9d'][i % 3], x = Math.cos(a) * 1.35, z = Math.sin(a) * 1.35; k.cyl(.035, .035, 2.45, '#fff4e0', [x, 1.45, z], undefined, 8); k.sph(.3, c, [x, .9, z], [.75, .7, 1.2], [0, -a, 0]); k.sph(.17, c, [x - Math.sin(a) * .36, 1.16, z + Math.cos(a) * .36]); } for (let i = 0; i < 12; i++) k.add(new T.ConeGeometry(2.15, 1, 3, 1, false, i * .5236, .5236), i % 2 ? '#ffffff' : '#e8485f', [0, 3.05, 0]); k.cyl(2.12, 2.12, .12, '#ffc93c', [0, 2.58, 0], undefined, 36); k.sph(.16, '#ffc93c', [0, 3.6, 0]); }); base.position.set(-13.6, 0, 7.6); s.add(base); s.gira.push([base, 'y', .5]); tapa(base, -13.6, 7.6, 2.3, 4.5); }
   // puentes y muelles

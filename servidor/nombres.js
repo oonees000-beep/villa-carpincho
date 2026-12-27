@@ -1,7 +1,7 @@
 // Nombre de perfil propio (uno por mes, sin repetir) y códigos de regalo.
 import { createHash } from 'node:crypto';
 import { redis, guardado } from './casas.js';
-const N = 'villa:nombres', U = 'villa:nombres-usados', R = 'villa:regalos', MES = 30 * 864e5, M = { [N]: new Map(), [U]: new Map(), [R]: new Map() };
+const N = 'villa:nombres', U = 'villa:nombres-usados', R = 'villa:regalos', B = 'villa:nombres-base', MES = 30 * 864e5, M = { [N]: new Map(), [U]: new Map(), [R]: new Map(), [B]: new Map() };
 const leer = async (k, c) => guardado ? await redis('HGET', k, c) : M[k].get(c) ?? null;
 const poner = async (k, c, v) => guardado ? await redis('HSET', k, c, v) : void M[k].set(c, v);
 const reservar = async (k, c, v) => guardado ? await redis('HSETNX', k, c, v) === 1 : !M[k].has(c) && !!M[k].set(c, v);
@@ -14,8 +14,16 @@ export const mio = async f => { try { const o = JSON.parse(await leer(N, f)); re
 export const cambiar = async (f, t) => {
   const n = revisar(t); if (!n) return { r: 'mal' }; const v = await mio(f), q = llano(n); if (v && v.n === n) return { r: 'igual', ...v }; if (v && Date.now() < v.hasta) return { r: 'espera', ...v };
   if (await leer(U, q) !== f && !await reservar(U, q, f)) return { r: 'usado' };
-  const t0 = Date.now(); await poner(N, f, JSON.stringify({ n, t: t0 })); if (v && llano(v.n) !== q) await soltar(U, llano(v.n)); return { r: 'listo', n, hasta: t0 + MES };
+  const t0 = Date.now(); await poner(N, f, JSON.stringify({ n, t: t0 })); if (v && llano(v.n) !== q) await soltar(U, llano(v.n)); if (!v) { const b = base(await leer(B, f)); if (b && llano(dicho(b)) !== q) { await soltar(U, llano(dicho(b))); await soltar(B, f); } } return { r: 'listo', n, hasta: t0 + MES };
 };
+/* nombres que da el juego al empezar: también son únicos, así se puede agregar a cualquiera por su nombre */
+const N1 = ['Yuyo', 'Chipá', 'Camalote', 'Totora', 'Irupé', 'Tereré', 'Ceibo', 'Junco', 'Mburucuyá', 'Pastito', 'Laguna', 'Bizcocho'], N2 = ['Veloz', 'Tranqui', 'Nadador', 'Mojado', 'Matero', 'Valiente', 'Saltarín', 'Remolón', 'Curioso', 'Risueño'];
+const dicho = n => `${N1[n[0]]} ${N2[n[1]]} ${n[2]}`, base = t => { try { const n = JSON.parse(t); return Array.isArray(n) && N1[n[0]] && N2[n[1]] && Number.isInteger(n[2]) ? n : null; } catch { return null; } };
+export const asignar = async (f, n) => {
+  const v = base(await leer(B, f)); if (v) return v; const L = [n]; for (let i = 0; i < 40; i++) L.push([i < 12 ? n[0] : Math.random() * N1.length | 0, i < 12 ? n[1] : Math.random() * N2.length | 0, 1 + (Math.random() * 99 | 0)]);
+  for (const q of L) { const c = llano(dicho(q)); if (await leer(U, c) !== f && !await reservar(U, c, f)) continue; await poner(B, f, JSON.stringify(q)); return q; } return n;
+};
+export const buscar = async t => { if (typeof t !== 'string' || t.length > 40) return null; const q = llano(t); return q ? await leer(U, q) : null; };
 /* acá solo está la huella del código: con esto no se puede averiguar cuál es. El primero que lo usa se lo queda y puede repetirlo. */
 const REGALOS = { 'b40d104d411bfc995d4f0f56460a5f33f98c31cbc4c589226c441584cf8b90ea': 50000 };
 export const regalo = async (f, c) => { if (typeof c !== 'string' || c.length > 60) return 0; const h = createHash('sha256').update('regalo:' + c.toUpperCase().replace(/[^A-Z0-9]/g, '')).digest('hex'); if (!Object.hasOwn(REGALOS, h)) return 0; if (await leer(R, h) !== f && !await reservar(R, h, f)) return 0; return REGALOS[h]; };

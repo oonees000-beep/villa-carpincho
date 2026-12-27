@@ -23,7 +23,8 @@ La versión con cámara 3D está guardada completa en la rama `version-3d` (etiq
 
 ## Barrios y casas
 
-- 10 barrios de 25 terrenos (`fuente/barrio.js`). Los jugadores nuevos llenan primero el barrio 1, después el 2, etc. (`servidor/casas.js`).
+- 99 barrios de 25 terrenos en tres zonas: Prado (1 a 33), Playa (34 a 66) y Nieve (67 a 99) (`fuente/barrio.js`). Los jugadores nuevos llenan los barrios en orden y adentro les toca un terreno al azar. Una casa puede ocupar 1, 2 o 3 terrenos pegados (`servidor/casas.js`).
+- `fuente/ropero.js`: ropa y disfraces. `fuente/mascotas.js`: mascotas. `fuente/construcciones.js`: piletas, árboles, casas y demás.
 - Para que los terrenos queden guardados para siempre hay que conectar una base Upstash Redis al proyecto en Vercel (Storage). Se usan `KV_REST_API_URL` y `KV_REST_API_TOKEN` (o `UPSTASH_REDIS_REST_URL` y `UPSTASH_REDIS_REST_TOKEN`). Sin eso, cada jugador vuelve a ocupar su terreno al entrar, pero los de quienes no están se pierden cuando el servidor se reinicia.
 
 ## Sonidos
@@ -36,7 +37,7 @@ En `fuente/juegos.js`, dibujados en 2D. Los carpinchos son figuritas sacadas del
 
 ## Amigos
 
-`servidor/amigos.js`: pedidos, lista y código de 8 letras. Usa la misma base que las casas.
+`servidor/amigos.js`: pedidos y lista. Se agrega por nombre: todos los nombres son únicos (`servidor/nombres.js`). Usa la misma base que las casas.
 
 ## Clanes
 

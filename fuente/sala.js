@@ -6,11 +6,11 @@ export const sala = (duenio, casa) => {
   const vaciar = () => { const l = [...otros.keys()].map(i => peer(i, {})); otros.clear(); if (l.length && oir) oir({ left: l, joined: [], updated: [] }); };
   const abrir = () => {
     clearTimeout(t0); if (dormido || ws) return; const s = ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/sala');
-    s.onopen = () => { sucio = {}; s.send(JSON.stringify({ k, p, d: duenio(), casa: casa() })); };
+    s.onopen = () => { sucio = {}; s.send(JSON.stringify({ k, p, d: duenio(), n: Array.isArray(p.n) ? p.n : undefined, casa: casa() })); };
     s.onmessage = e => {
       let o; try { o = JSON.parse(e.data); } catch { return; }
       if (o.t === 'h') { tarda = 400; clearTimeout(olvido); const v = new Set(o.u.map(u => u[0])), j = [], u = [], x = []; for (const i of [...otros.keys()]) if (!v.has(i)) { otros.delete(i); x.push(peer(i, {})); } for (const [i, q] of o.u) { (otros.has(i) ? u : j).push(peer(i, q)); otros.set(i, q); } s.yo = o.yo; oir && oir({ left: x, joined: j, updated: u }); estado && estado(true); if (Object.keys(sucio).length) { s.send(JSON.stringify({ p: sucio })); sucio = {}; } }
-      if (o.t === 'mia' || o.t === 'b' || o.t === 'c1' || o.t === 'n' || o.t === 'am' || o.t === 'amr' || o.t === 'amn' || o.t === 'nom' || o.t === 'pre') vecinos && vecinos(o);
+      if (o.t === 'mia' || o.t === 'b' || o.t === 'c1' || o.t === 'n' || o.t === 'am' || o.t === 'amr' || o.t === 'amn' || o.t === 'nom' || o.t === 'pre' || o.t === 'amp') vecinos && vecinos(o);
       if (o.t === 'c') { const j = [], u = []; for (const [i, q] of o.u) { if (i === s.yo) continue; (otros.has(i) ? u : j).push(peer(i, q)); otros.set(i, q); } const x = o.x.filter(i => otros.delete(i)).map(i => peer(i, {})); if (oir && (x.length || j.length || u.length)) oir({ left: x, joined: j, updated: u }); }
     };
     s.onerror = () => {};
