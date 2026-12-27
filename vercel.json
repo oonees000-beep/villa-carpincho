@@ -22,7 +22,7 @@
       ]
     },
     {
-      "source": "/(juego\\.js|carpincho\\.json|ropa\\.json|corre\\.webp)",
+      "source": "/(juego\\.js|carpincho\\.json|ropa\\.json|(?:corre|villa|memes)\\.webp)",
       "has": [
         {
           "type": "query",
