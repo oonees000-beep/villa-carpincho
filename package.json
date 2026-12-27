@@ -1,0 +1,11 @@
+{
+  "name": "villa-carpincho",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "armar": "npx esbuild@0.24 fuente/juego.js --bundle --minify --format=esm --alias:three/addons=./node_modules/three/examples/jsm --outfile=public/juego.js"
+  },
+  "dependencies": {
+    "ws": "^8.23.4"
+  }
+}

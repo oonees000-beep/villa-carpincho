@@ -1,6 +1,14 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "buildCommand": null,
-  "installCommand": null,
-  "outputDirectory": "public"
+  "buildCommand": "",
+  "outputDirectory": "public",
+  "regions": [
+    "gru1"
+  ],
+  "functions": {
+    "api/sala.js": {
+      "maxDuration": 300
+    }
+  }
 }

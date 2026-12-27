@@ -1,4 +1,5 @@
 import {load,Avatar,View,makeScene,furniture,shot,shotFurn,shotScene,tex,T} from './escena.js';
+import {sala} from './sala.js';
 const $=i=>document.getElementById(i),K='#3a2219',TAU=Math.PI*2,rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
 /* ---------- datos ---------- */
@@ -64,12 +65,12 @@ const mk=(n,look,s,x,z,clan)=>({name:n,look,s,x,z,tx:x,tz:z,clan,wait:rnd(1,5),n
 const bots=[mk('Yuyo',{cabeza:'paja',mano:'mate',cuello:'projo'},'plaza',-4.6,1.8,3),mk('Totora',{cabeza:'flor',cuerpo:'rayas'},'plaza',1.4,-.5,0),mk('Bizcocho',{cuello:'mono',cara:'redondos'},'plaza',3.6,2.2,2),mk('Pastito',{cuerpo:'poncho',cabeza:'gorra'},'plaza',7.200,.3,1),
 mk('Irupé',{cuerpo:'salva',cara:'sol'},'rio',-2.4,.7,1),mk('Ceibo',{cabeza:'gorra',mano:'pelota'},'rio',3.4,1.9,3),mk('Doña Chipá',{cabeza:'lana',cuello:'flores'},'tienda',4.6,.1,-1),mk('Junco',{cuerpo:'campera',mano:'mate'},'club',3.200,.2,2)];
 bots[2].home=1;bots[6].home=1;
-const pals=new Map();let room=null,mseq=0,eseq=0;
+const pals=new Map();let room=null,vivo=false,mseq=0,eseq=0;
 const actors=()=>[me,...bots.filter(b=>b.s===sc),...[...pals.values()].filter(p=>p.s===sc)];
 const send=o=>{if(room)room.presence(o).catch(()=>{})};const r2=v=>Math.round(v*100)/100;
 const sendPos=()=>send({s:sc,x:r2(me.tx),z:r2(me.tz),q:me.sit});
 const sendMe=()=>send({n:S.name,l:S.look,c:S.clan});
-const hud=()=>{$('where').textContent=SC[sc].n;$('coins').textContent=S.coins.toLocaleString('es-AR');const n=[...pals.values()].filter(p=>p.s===sc).length;$('on').textContent=n?`${n+1} jugadores acá`:'';$('b-exit').hidden=!SC[sc].out;$('b-furn').hidden=$('b-edit').hidden=sc!=='casa'};
+const hud=()=>{$('where').textContent=SC[sc].n;$('coins').textContent=S.coins.toLocaleString('es-AR');const n=[...pals.values()].filter(p=>p.s===sc).length;$('on').textContent=n?`${n+1} jugadores acá`:vivo?'En línea':'';$('b-exit').hidden=!SC[sc].out;$('b-furn').hidden=$('b-edit').hidden=sc!=='casa'};
 const setSit=v=>{me.sit=v;$('b-sit').textContent=v?'Pararse':'Sentarse';sendPos()};
 const enter=()=>{const s=scene(sc);for(const a of[me,...bots,...pals.values()])if(a.av){if(a===me||a.s===sc)s.add(a.av.o);else if(a.npc)a.av.o.removeFromParent();else{a.av.drop();a.av=null}}};
 const goTo=(id,p)=>{sc=id;[me.x,me.z]=p||SC[id].st;me.tx=me.x;me.tz=me.z;me.then=null;edit=false;$('b-edit').setAttribute('aria-pressed',false);setSit(0);enter();snap1=1;hud()};
@@ -186,9 +187,9 @@ const start=async d=>{try{await Promise.all([load(),document.fonts?Promise.race(
  addEventListener('resize',fit);fit();paint();const id=d&&SC[d.sc]?d.sc:'plaza';goTo(id,d&&Number.isFinite(d.x)&&Number.isFinite(d.z)?[d.x,d.z]:null);draw(.016);$('load').remove();if(!S.in){$('i-n').onclick();$('intro').showModal()}requestAnimationFrame(loop);online()};
 
 /* ---------- guardado y otros jugadores ---------- */
-const online=async()=>{const c=window.claude;if(!c||!c.use)return;
- (async()=>{try{const[db,u]=await Promise.all([c.use('db'),c.use('user')]);if(!db||!u)return;const id=await u.id();if(!id)return;const r=db.doc('data/users/'+id+'/partida'),s=await r.get();if(s.metadata&&s.metadata.fromCache)return;const o=s.exists?s.data():null;if(good(o)&&(o.t||0)>S.t){S={...S,...JSON.parse(JSON.stringify(o))};hud();paint();if(S.in&&$('intro').open)$('intro').close();sendMe()}store=r;if(S.t&&!(o&&o.t>=S.t))push()}catch(e){}})();
- try{room=await c.use('room');if(!room)return;sendMe();sendPos();const gone=k=>{const a=pals.get(k);if(a&&a.av)a.av.drop();pals.delete(k)};
+const online=async()=>{const c=window.claude&&window.claude.use?window.claude:null;
+ if(c)(async()=>{try{const[db,u]=await Promise.all([c.use('db'),c.use('user')]);if(!db||!u)return;const id=await u.id();if(!id)return;const r=db.doc('data/users/'+id+'/partida'),s=await r.get();if(s.metadata&&s.metadata.fromCache)return;const o=s.exists?s.data():null;if(good(o)&&(o.t||0)>S.t){S={...S,...JSON.parse(JSON.stringify(o))};hud();paint();if(S.in&&$('intro').open)$('intro').close();sendMe()}store=r;if(S.t&&!(o&&o.t>=S.t))push()}catch(e){}})();
+ try{room=c?await c.use('room'):sala();if(!room)return;if(room.onEstado)room.onEstado(v=>{vivo=v;hud()});sendMe();sendPos();const gone=k=>{const a=pals.get(k);if(a&&a.av)a.av.drop();pals.delete(k)};
  room.onPeers(ch=>{for(const p of ch.left)gone(p.peer);for(const p of[...ch.joined,...ch.updated]){if(p.sameTab||p.kind!=='viewer')continue;const q=p.presence||{};if(!q.n||typeof q.s!=='string'||!Object.hasOwn(SC,q.s)||q.s==='casa'){gone(p.peer);continue}
   let a=pals.get(p.peer);if(!a&&pals.size>=24)continue;const b=SC[q.s].b,x=clamp(+q.x||0,b[0],b[1]),z=clamp(+q.z||0,b[2],b[3]),m=Array.isArray(q.m)?q.m:[0,0],e=Array.isArray(q.e)?q.e:[0,0];
   if(!a){a={x,z,ms:m[1],es:e[1],ph:rnd(0,9)};pals.set(p.peer,a)}if(a.s!==q.s){a.s=q.s;a.x=x;a.z=z;if(a.av){a.av.drop();a.av=null}}
