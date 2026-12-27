@@ -167,23 +167,16 @@ const sembrar = () => {
 };
 sembrar();
 
-/* las plantas que quedan delante del jugador se abren en un círculo para que siempre se vea */
-const YO = {value: new T.Vector3()};
-const calado = m => { const q = m.clone(), antes = m.onBeforeCompile; q.onBeforeCompile = (h, r) => { antes.call(q, h, r); h.uniforms.uYo = YO;
-  h.vertexShader = h.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOjo;').replace('#include <project_vertex>', '#include <project_vertex>\nvOjo = -mvPosition.xyz;');
-  h.fragmentShader = h.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vOjo;\nuniform vec3 uYo;').replace('void main() {', 'void main() {\nvec3 yo = -(viewMatrix * vec4(uYo, 1.)).xyz;\nif (vOjo.z < yo.z - .6) { float d = length(vOjo.xy - yo.xy); if (d < 1.55 && (d < 1.1 || mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.) < 1.)) discard; }'); };
-  q.customProgramCacheKey = () => m.customProgramCacheKey() + 'calado' + m.type; return q; };
-
 /* ---------- construcción ---------- */
 const naranjo = (k, x, z, q = 1) => { k.cyl(.14 * q, .2 * q, 1.5 * q, '#9a6238', [x, .75 * q, z], undefined, 10); k.add(GEO.hoja, '#4fa544', [x, -.35 * q, z], [0, x, 0], [.8 * q, .8 * q, .8 * q]); for (let i = 0; i < 14; i++) { const a = i * 2.4, y = i / 14; k.sph(.14 * q, '#ff9422', [x + Math.sin(a) * (.98 - y * .3) * q, (1.05 + y * 1.3) * q, z + Math.cos(a) * (.94 - y * .3) * q]); } };
 /* cartel pintado: parte del mundo, no un texto flotando */
 const letrero = (t, x, y, z, w, h, fondo = '#fff4e0', tinta = '#3a2219') => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({map: tex(512, Math.round(512 * h / w), (g, W, H) => { g.fillStyle = fondo; g.fillRect(0, 0, W, H); let q = H * .74; g.font = `400 ${q}px "Lilita One",sans-serif`; q *= Math.min(1, W * .9 / g.measureText(t).width); g.font = `400 ${q}px "Lilita One",sans-serif`; g.fillStyle = tinta; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, W / 2, H * .54); })})); m.position.set(x, y, z); return m; };
-/* nombre sobre el toldo de un local; se desvanece junto con el edificio si lo tapa a alguien */
+/* nombre sobre el toldo de un local */
 const marquesina = (b, t, c) => { const o = kit(k => { k.box(3.1, .74, .16, c, [0, 2.72, 1.92], undefined, .07); for (const q of [-1.2, 1.2]) k.cyl(.04, .04, .5, '#5b4650', [q, 2.42, 1.86], [.3, 0, 0], 8); }); o.add(letrero(t, 0, 2.72, 2.012, 2.86, .54)); b.add(o); return b; };
 const muelle = (k, x, z, a, b) => { const largo = a > b, L = Math.max(a, b), A = Math.min(a, b), n = Math.round(L * 2 / .42); for (let i = 0; i <= n; i++) { const d = -L + i * L * 2 / n; k.box(largo ? .4 : A * 2, .1, largo ? A * 2 : .4, i % 2 ? '#c98d50' : '#bb7f45', [x + (largo ? d : 0), .28, z + (largo ? 0 : d)], undefined, .04); } for (const e of [-A * .82, A * .82]) { k.box(largo ? L * 2 : .1, .14, largo ? .1 : L * 2, '#8a5a34', [x + (largo ? 0 : e), .18, z + (largo ? e : 0)]); for (let i = 0; i < 3; i++) { const d = -L + .1 + i * (L - .1); k.cyl(.08, .08, 1.05, '#6b4630', [x + (largo ? d : e * 1.22), .16, z + (largo ? e * 1.22 : d)], undefined, 10); } } };
 const cerro = (k, x, z, r, h, C) => { let y = 0; C.forEach((c, i) => { const a = 1 - i / C.length, b = 1 - (i + 1) / C.length, dh = h / C.length; k.add(new T.CylinderGeometry(r * (.12 + b * .88), r * (.12 + a * .88), dh, 22), c, [x, y + dh / 2, z], [0, x, 0], [1, 1, .72]); y += dh; }); };
 BUILD.mundo = (s, o) => {
-  s.background = new T.Color('#86cf4e'); s.flow = []; s.gira = []; s.tapan = [];
+  s.background = new T.Color('#86cf4e'); s.flow = []; s.gira = [];
   const t = waterT.clone(); t.repeat.set(18, 16); t.needsUpdate = true; const w = new T.Mesh(new T.PlaneGeometry(144, 128), new T.MeshBasicMaterial({map: t})); w.rotation.x = -Math.PI / 2; w.position.y = -.05; w.userData.flow = t; s.add(w); s.flow.push(w);
   const SU = armarSuelo(s, g => piso(g, -64, -64, 64, 64), movil ? 26 : 40); s.pintar = SU.anda;
   /* para la foto del mapa: todo el piso de una vez */
@@ -192,9 +185,9 @@ BUILD.mundo = (s, o) => {
   const G = planta(), K = new Map(), M4 = new T.Matrix4(), V = new T.Vector3(), C = new T.Color(), meter = (t, x, z, q, a, c) => { const k = Math.floor(x / 14) + ',' + Math.floor(z / 14) + ',' + t; if (!K.has(k)) K.set(k, []); K.get(k).push([x, z, q, a, c]); };
   for (const [t, x, z, q, a, c] of ARBOLES) meter(t, x, z, q, a, c);
   const r = rnd(5), col = ['#ff7d92', '#ffffff', '#ffb35a', '#d9a4f7', '#ff9fc0']; for (let i = 0; i < 2600; i++) { const x = -42 + r() * 84, z = -30 + r() * 47, q = zona(x, z).n; if (q === 'Montaña nevada' || (q === 'Quebrada' && r() < .85) || z > 17 || orilla(x, z, .5) || enSenda(x, z, .25) || Math.hypot((x - 9.2) / 5.2, (z - 5.6) / 4.35) < 1 || Math.hypot((x - FUENTE[0]) / (RX + .35), (z - FUENTE[1]) / (RZ + .35)) < 1 || (x > CX0 && x < CX1 && z > CZ0 && z < CZ1) || FIJOS.some(f => lejosDe(f, x, z) < .15)) continue; const f = r() < (q === 'Bosque' ? .12 : .3); meter(f ? 'flor' : 'pasto', x, z, .8 + r() * .5, r() * 6, f ? col[r() * 5 | 0] : q === 'Campo' ? '#8fae3a' : q === 'Quebrada' ? '#b98a4a' : q === 'Bosque' ? '#3f8f3a' : '#57a83a'); }
-  G.pasto = pasto(); G.flor = flor(); const PM = toon({}), VC2 = calado(VC), TINTA = calado(INK2), pequeño = {pasto: 1, flor: 1, camalote: 1, junco: 1, girasol: 1};
-  for (const [k, A] of K) { const tp = k.split(',')[2], m = new T.InstancedMesh(G[tp], tp === 'pasto' ? PM : pequeño[tp] ? VC : VC2, A.length); A.forEach(([x, z, q, a, c], i) => { m.setMatrixAt(i, M4.makeRotationY(a).scale(V.set(q, q, q)).setPosition(x, tp === 'camalote' ? -.03 : 0, z)); m.setColorAt(i, C.set(c)); }); m.receiveShadow = true; m.castShadow = !pequeño[tp]; m.computeBoundingSphere(); s.add(m); if (tp !== 'pasto' && tp !== 'flor') { const l = new T.InstancedMesh(G[tp], pequeño[tp] ? INK1 : TINTA, A.length); l.instanceMatrix = m.instanceMatrix; l.boundingSphere = m.boundingSphere; s.add(l); } }
-  const pieza = f => { const q = kit(f); s.add(q); return q; }, tapa = (q, x, z, a, f) => { s.tapan.push({q, x, z, a, f}); return q; };
+  G.pasto = pasto(); G.flor = flor(); const PM = toon({}), pequeño = {pasto: 1, flor: 1, camalote: 1, junco: 1, girasol: 1};
+  for (const [k, A] of K) { const tp = k.split(',')[2], m = new T.InstancedMesh(G[tp], tp === 'pasto' ? PM : VC, A.length); A.forEach(([x, z, q, a, c], i) => { m.setMatrixAt(i, M4.makeRotationY(a).scale(V.set(q, q, q)).setPosition(x, tp === 'camalote' ? -.03 : 0, z)); m.setColorAt(i, C.set(c)); }); m.receiveShadow = true; m.castShadow = !pequeño[tp]; m.computeBoundingSphere(); s.add(m); if (tp !== 'pasto' && tp !== 'flor') { const l = new T.InstancedMesh(G[tp], pequeño[tp] ? INK1 : INK2, A.length); l.instanceMatrix = m.instanceMatrix; l.boundingSphere = m.boundingSphere; s.add(l); } }
+  const pieza = f => { const q = kit(f); s.add(q); return q; }, tapa = q => q;
   // plaza
   tapa(marquesina(house(s, -7.1, -8.6, {door: '#2f8f8a', roof: '#e2583f', edge: '#b8432f', awn: 1}), 'Ropa', '#2f8f8a'), -7.1, -8.6, 2.6, 6); const tw = tapa(tower(s, 13.6, -8.6, '#ffc93c'), 13.6, -8.6, 1.8, 8);
   tapa(pieza(k => { const x = -15.4, z = -1.4; // terminal de colectivos: de acá se va a los barrios
@@ -246,8 +239,7 @@ BUILD.mundo = (s, o) => {
   // monedas
   const mg = kit(k => { k.sph(.32, '#ff9422', [0, 0, 0], [1, .95, 1]); k.cyl(.025, .03, .12, '#5b7a34', [0, .34, 0], undefined, 6); k.sph(.16, '#5fb845', [.13, .38, 0], [1, .22, .55], [0, 0, .4]); }, INK1); s.monedas = MONEDAS.map(([x, z]) => { const q = mg.clone(); q.position.set(x, wet(x, z) ? .12 : deck(x, z) ? .63 : .29, z); q.rotation.set(.12, x * 2.3 + z, .1); s.add(q); return q; });
 };
-/* lo que tapa al jugador se vuelve transparente */
-export const destapar = (s, x, z) => { YO.value.set(x, .75, z); for (const t of s.tapan) { const dx = t.x - x, dz = t.z - z, hacia = (dx + dz) * .7071, lado = Math.abs(dx - dz) * .7071, v = lado < t.a * 1.15 + .3 && hacia > .5 && hacia < t.f * 1.42 && !(z > t.z + t.a * .5 && dx < t.a); if (v === !!t.v) continue; t.v = v; t.q.traverse(m => { if (!m.isMesh) return; if (m.material.side === T.BackSide) { m.visible = !v; return; } m.userData.o ??= m.material; const cambia = q => { const c = q.clone(); c.transparent = true; c.opacity = .3; c.depthWrite = false; return c; }; m.material = v ? (m.userData.v ??= Array.isArray(m.userData.o) ? m.userData.o.map(cambia) : cambia(m.userData.o)) : m.userData.o; }); } };
+
 
 /* pasa del mundo a la hoja del mapa, que es una foto isométrica de 1400 × 860 */
 export const MAPA = {w: 1400, h: 860, k: 15.6};

@@ -3,16 +3,18 @@ import {suena} from './sonidos.js';
 const LC = 'villa-carpincho-cuenta', $ = i => document.getElementById(i), TIT = 'Cuenta de Google'; let op, C = null, id = '', jwt = null, espera = 0, reloj = null, estado = 'listo', cierro = 0, bloqueo = 0, elige = null, num = 0, enviado = 0; export const usar = o => { op = o; };
 try { const q = JSON.parse(localStorage.getItem(LC)); if (q && /^[a-f0-9]{64}$/.test(q.s) && Number.isInteger(q.v)) C = q; } catch (e) {}
 const anota = () => { try { C ? localStorage.setItem(LC, JSON.stringify(C)) : localStorage.removeItem(LC); } catch (e) {} };
-export const conCuenta = () => !!C, disponible = () => !!id, frenada = () => !!bloqueo;
+export const frena = () => { bloqueo = 1; }; export const conCuenta = () => !!C, disponible = () => !!id, frenada = () => !!bloqueo;
 const cambiaEstado = e => { estado = e; const q = $('cte'); if (q) q.textContent = texto(); }, texto = () => estado === 'guardando' ? 'Guardando…' : estado === 'mal' ? 'Sin conexión. Queda en este aparato y se sube cuando vuelva.' : C && C.p ? 'Hay cambios por guardar.' : 'Todo guardado en tu cuenta.';
 const datos = () => ({S: op.S, k: op.llave});
 /* cada cambio queda anotado; se sube junto, cada 15 segundos como mucho */
 /* al abrir, el juego se acomoda solo y guarda: eso no cuenta como partida distinta si la de la cuenta es más nueva */
 let primera = true, t1 = 0; const arranque = () => primera && Date.now() - (t1 ||= Date.now()) < 15000;
-export const cambio = () => { if (!C || bloqueo) return; num++; if (arranque()) { reloj ??= setTimeout(() => { reloj = null; if (C && !C.p) { C.p = 1; anota(); } subir(); }, 15000); return; } if (!C.p) { C.p = 1; anota(); } reloj ??= setTimeout(subir, 15000); };
+export const cambio = () => { if (!C || bloqueo) return; num++; if (arranque()) { reloj ??= setTimeout(() => { reloj = null; if (C && !C.p) { C.p = 1; anota(); } subir(); }, 15000); return; } if (!C.p || C.b) { C.p = 1; C.b = 0; anota(); } reloj ??= setTimeout(subir, 15000); };
 export const subir = () => { clearTimeout(reloj); reloj = null; if (!C || !C.p || bloqueo || elige || !lista) return; if (enviado) { reloj = setTimeout(subir, 1500); return; } enviado = num || -1; cambiaEstado('guardando'); if (!op.pedir({cta: 'guarda', v: C.v, i: num, d: datos()})) { enviado = 0; cambiaEstado('mal'); return; } clearTimeout(espera); espera = setTimeout(() => { if (enviado) { enviado = 0; cambiaEstado('mal'); reloj ??= setTimeout(subir, 8000); } }, 9000); };
 let lista = false; export const conecta = () => { lista = false; enviado = 0; if (C && !bloqueo) op.pedir({cta: 'sesion', s: C.s, v: C.v}); if (jwt) mandaJwt(); }, corta = () => { lista = false; if (C) cambiaEstado('mal'); };
-document.addEventListener('visibilitychange', () => { if (document.hidden) subir(); }); addEventListener('pagehide', () => subir());
+/* al salir (cerrar, cambiar de aplicación, apagar la pantalla) se guarda siempre: primero en el aparato y después en la cuenta, por un camino que el navegador termina aunque la página ya no esté */
+let mandado = ''; export const alSalir = () => { if (bloqueo) return; op.guarda(); if (!C || elige) return; if (num && !C.p) { C.p = 1; anota(); } if (!C.p) return; const d = datos(), k = JSON.stringify(d); if (k === mandado) return; const t = JSON.stringify({s: C.s, v: C.v, d}); let va = false; try { va = navigator.sendBeacon('/api/sala', t); } catch (e) {} if (va) { mandado = k; /* no se sabe si llegó: se anota la hora y, al volver, el servidor dice si la tiene */ C.b = op.S.t; anota(); } else subir(); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) alSalir(); }); for (const n of ['pagehide', 'freeze']) addEventListener(n, alSalir);
 const mandaJwt = () => { if (op.pedir({cta: 'entrar', jwt, d: datos()})) jwt = null; };
 /* cambia toda la partida por la de la cuenta y vuelve a abrir el juego */
 const cargar = (d, v) => { bloqueo = 1; C.v = v; C.p = 0; if (!op.poner(d)) { bloqueo = 0; op.toast('Este navegador no deja guardar la partida'); return; } anota(); op.toast('Abriendo tu villa…'); setTimeout(() => location.reload(), 600); };
@@ -37,7 +39,7 @@ export const recibe = o => {
   else if (o.q === 'nonce') pintaBoton(o.n);
   else if (o.q === 'nueva') { primera = false; C = {s: o.s, v: o.v, p: 1}; anota(); lista = true; op.muestra(); suena('premio'); op.toast('¡Listo! Tu partida ya se guarda en tu cuenta'); if (op.S.in) ventana(); else op.cerrar(); subir(); }
   else if (o.q === 'hay') { primera = false; C = {s: o.s, v: o.v, p: 0}; anota(); op.muestra(); suena('pop'); if (iguales(o.d)) { lista = true; ventana(); } else if (!op.S.in) cargar(o.d, o.v); else elegir(o.d, o.v); }
-  else if (o.q === 'ok') { if (!C) return; if (o.d && !iguales(o.d)) { if (C.p) { if (!elige) elegir(o.d, o.v); } else cargar(o.d, o.v); return; } primera = false; C.v = o.v; if (num && !C.p) C.p = 1; anota(); lista = true; cambiaEstado('listo'); if (C.p) reloj ??= setTimeout(subir, 3000); }
+  else if (o.q === 'ok') { if (!C) return; if (o.d && !iguales(o.d)) { if (C.p && !(C.b && o.m >= C.b)) { if (!elige) elegir(o.d, o.v); } else cargar(o.d, o.v); return; } primera = false; C.v = o.v; if (num && !C.p) C.p = 1; anota(); lista = true; cambiaEstado('listo'); if (C.p) reloj ??= setTimeout(subir, 3000); }
   else if (o.q === 'guardado') { if (!C) return; clearTimeout(espera); C.v = o.v; if (o.i === num) C.p = 0; else reloj ??= setTimeout(subir, 15000); enviado = 0; anota(); cambiaEstado('listo'); if (cierro) { if (C.p) subir(); else salir(); } }
   else if (o.q === 'choca') { clearTimeout(espera); enviado = 0; cierro = 0; lista = false; if (iguales(o.d)) { C.v = o.v; C.p = 0; anota(); lista = true; } else elegir(o.d, o.v); }
   else if (o.q === 'despacio' || o.q === 'sin') { enviado = 0; clearTimeout(espera); if (o.q === 'sin') conecta(); else if (C) { clearTimeout(reloj); reloj = setTimeout(subir, 1500); } }

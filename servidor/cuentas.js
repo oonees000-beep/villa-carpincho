@@ -23,14 +23,16 @@ export const verificar = async jwt => {
 /* ---------- partidas: se guardan con un número de versión, para no pisar algo más nuevo de otro aparato ---------- */
 const M = new Map(), MS = new Map();
 export const partida = d => { if (!d || typeof d !== 'object' || !d.S || d.S.v !== 1 || !Array.isArray(d.S.own) || !Array.isArray(d.S.furn) || !Array.isArray(d.S.name) || !/^[a-f0-9]{32}$/.test(d.k)) return null; const s = JSON.stringify({ S: d.S, k: d.k }); return s.length <= 36000 ? s : null; };
-export const abrir = async q => { if (!guardado) { const c = M.get(q); return c ? { ...c } : null; } const a = await redis('HMGET', C(q), 'd', 'v', 'c'); return a && a[0] ? { d: a[0], v: +a[1], c: a[2] } : null; };
+export const abrir = async (q, w) => { if (!guardado) { const c = M.get(q); return c ? { ...c, m: c['m:' + w] || 0 } : null; } const a = await redis('HMGET', C(q), 'd', 'v', 'c', 'w', 'm:' + (w || '')); return a && a[0] ? { d: a[0], v: +a[1], c: a[2], w: a[3] || null, m: +a[4] || 0 } : null; };
 export const crear = async (q, d) => { const c = randomBytes(6).toString('hex'); if (!guardado) { if (M.has(q)) return null; M.set(q, { d, v: 1, c }); return c; } return await redis('EVAL', "if redis.call('EXISTS',KEYS[1])==1 then return 0 end redis.call('HSET',KEYS[1],'d',ARGV[1],'v',1,'c',ARGV[2]) return 1", 1, C(q), d, c) === 1 ? c : null; };
-/* devuelve la versión nueva, 0 si hay una más nueva o null si la cuenta ya no existe */
-export const guardar = async (q, v, d) => { if (!guardado) { const c = M.get(q); if (!c) return null; if (c.v !== v) return 0; c.d = d; return ++c.v; } const r = await redis('EVAL', "local v=redis.call('HGET',KEYS[1],'v') if not v then return -1 end if v~=ARGV[1] then return 0 end redis.call('HSET',KEYS[1],'d',ARGV[2],'v',v+1) return v+1", 1, C(q), String(v), d); return r === -1 ? null : r; };
+/* devuelve la versión nueva, 0 si hay una más nueva de otro aparato o null si la cuenta ya no existe.
+   w dice qué aparato guardó último: si fue este mismo, sigue de largo aunque no le haya llegado la confirmación (pasa al cerrar el juego). t es la hora de la partida, por si dos guardados del mismo aparato llegan cruzados, y m:<aparato>, la última hora que guardó cada uno */
+export const quien = t => SE(t).slice(-16); const hora = d => { try { const t = JSON.parse(d).S.t; return Number.isFinite(t) ? Math.round(t) : 0; } catch { return 0; } };
+export const guardar = async (q, v, d, w = '') => { const t = hora(d); if (!guardado) { const c = M.get(q); if (!c) return null; if (c.v !== v) { if (!w || c.w !== w) return 0; if (t < (c.t || 0)) return c.v; } c.d = d; c.w = w; c.t = c['m:' + w] = t; return ++c.v; } const r = await redis('EVAL', "local v=redis.call('HGET',KEYS[1],'v') if not v then return -1 end if v~=ARGV[1] then if ARGV[3]=='' or redis.call('HGET',KEYS[1],'w')~=ARGV[3] then return 0 end if tonumber(ARGV[4])<tonumber(redis.call('HGET',KEYS[1],'t') or '0') then return tonumber(v) end end redis.call('HSET',KEYS[1],'d',ARGV[2],'v',v+1,'w',ARGV[3],'t',ARGV[4],'m:'..ARGV[3],ARGV[4]) return v+1", 1, C(q), String(v), d, w, String(t)); return r === -1 ? null : r; };
 export const borrar = async q => { if (guardado) await redis('DEL', C(q)); else M.delete(q); };
 /* ---------- sesión: queda en el aparato; en el servidor, solo su huella ---------- */
 export const sesion = async (q, c) => { const t = randomBytes(32).toString('hex'); if (guardado) await redis('SET', SE(t), q + ':' + c, 'EX', DIAS); else MS.set(SE(t), q + ':' + c); return t; };
-export const deSesion = async t => { if (typeof t !== 'string' || !/^[a-f0-9]{64}$/.test(t)) return null; const s = guardado ? await redis('GETEX', SE(t), 'EX', DIAS) : MS.get(SE(t)); if (!s) return null; const [q, c] = s.split(':'), a = await abrir(q); return a && a.c === c ? { q, ...a } : null; };
+export const deSesion = async t => { if (typeof t !== 'string' || !/^[a-f0-9]{64}$/.test(t)) return null; const s = guardado ? await redis('GETEX', SE(t), 'EX', DIAS) : MS.get(SE(t)); if (!s) return null; const [q, c] = s.split(':'), a = await abrir(q, quien(t)); return a && a.c === c ? { q, ...a } : null; };
 export const cerrar = async t => { if (typeof t !== 'string' || !/^[a-f0-9]{64}$/.test(t)) return; if (guardado) await redis('DEL', SE(t)); else MS.delete(SE(t)); };
 /* ---------- pedidos que llegan por la conexión del juego ---------- */
 export const cuentas = (gente, enviar) => {
@@ -40,13 +42,18 @@ export const cuentas = (gente, enviar) => {
     if (o.cta === 'nonce') return di(j, 'nonce', { n: nonce() });
     if (o.cta === 'entrar') {
       if (n - (j.ctt || 0) < 1500) return di(j, 'despacio'); j.ctt = n; const q = await verificar(o.jwt); if (!q) return di(j, 'no'); const d = partida(o.d); let a = await abrir(q);
-      if (!a) { if (!d) return di(j, 'no'); const c = await crear(q, d); if (c) { const s = await sesion(q, c); tomar(j, q); return di(j, 'nueva', { s, v: 1 }); } a = await abrir(q); if (!a) return di(j, 'error'); }
-      const s = await sesion(q, a.c); tomar(j, q); return di(j, 'hay', { s, v: a.v, d: JSON.parse(a.d) });
+      if (!a) { if (!d) return di(j, 'no'); const c = await crear(q, d); if (c) { const s = await sesion(q, c); j.ctw = quien(s); tomar(j, q); return di(j, 'nueva', { s, v: 1 }); } a = await abrir(q); if (!a) return di(j, 'error'); }
+      const s = await sesion(q, a.c); j.ctw = quien(s); tomar(j, q); return di(j, 'hay', { s, v: a.v, d: JSON.parse(a.d) });
     }
-    if (o.cta === 'sesion') { const a = await deSesion(o.s); if (!a) { j.cta = null; return di(j, 'vencida'); } tomar(j, a.q); return di(j, 'ok', a.v === o.v ? { v: a.v } : { v: a.v, d: JSON.parse(a.d) }); }
+    if (o.cta === 'sesion') { const a = await deSesion(o.s); if (!a) { j.cta = null; return di(j, 'vencida'); } tomar(j, a.q); j.ctw = quien(o.s); /* si lo último lo guardó este mismo aparato, lo que tiene acá es igual o más nuevo */ return di(j, 'ok', a.v === o.v || a.w === j.ctw ? { v: a.v } : { v: a.v, d: JSON.parse(a.d), m: a.m }); }
     if (o.cta === 'salir') { j.cta = null; await cerrar(o.s); return di(j, 'chau'); }
     if (!j.cta) return di(j, 'sin');
-    if (o.cta === 'guarda') { if (n - (j.ctg || 0) < 900) return di(j, 'despacio'); j.ctg = n; const d = partida(o.d); if (!d || !Number.isInteger(o.v)) return di(j, 'error'); const q = j.cta, v = await guardar(q, o.v, d); if (v === null) { j.cta = null; return di(j, 'vencida'); } if (v) return di(j, 'guardado', { v, i: o.i }); const a = await abrir(q); return a ? di(j, 'choca', { v: a.v, d: JSON.parse(a.d) }) : di(j, 'vencida'); }
+    if (o.cta === 'guarda') { if (n - (j.ctg || 0) < 900) return di(j, 'despacio'); j.ctg = n; const d = partida(o.d); if (!d || !Number.isInteger(o.v)) return di(j, 'error'); const q = j.cta, v = await guardar(q, o.v, d, j.ctw); if (v === null) { j.cta = null; return di(j, 'vencida'); } if (v) return di(j, 'guardado', { v, i: o.i }); const a = await abrir(q); return a ? di(j, 'choca', { v: a.v, d: JSON.parse(a.d) }) : di(j, 'vencida'); }
     if (o.cta === 'borrar') { const q = j.cta; j.cta = null; await borrar(q); await cerrar(o.s); return di(j, 'borrada'); }
   } };
+};
+/* ---------- guardado al salir ---------- cuando se cierra o se minimiza el juego, el navegador manda la partida por acá: la conexión en vivo puede cortarse antes de terminar */
+export const alSalir = async (req, res) => {
+  const fin = c => { res.statusCode = c; res.setHeader('cache-control', 'no-store'); res.end(); }; try { if (!hay() || !req.headers.origin || new URL(req.headers.origin).host !== (req.headers['x-forwarded-host'] || req.headers.host)) return fin(403); } catch { return fin(403); }
+  let n = 0; const P = []; try { for await (const p of req) { n += p.length; if (n > 60000) return fin(413); P.push(p); } const o = JSON.parse(Buffer.concat(P)), d = partida(o.d); if (!d || !Number.isInteger(o.v)) return fin(400); const a = await deSesion(o.s); if (!a) return fin(401); const v = await guardar(a.q, o.v, d, quien(o.s)); return fin(v ? 204 : 409); } catch { return fin(400); }
 };

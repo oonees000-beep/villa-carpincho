@@ -9,7 +9,7 @@ import * as amigos from '../servidor/amigos.js';
 import * as pozo from '../servidor/pozo.js';
 import { cambios } from '../servidor/cambios.js';
 import * as paso from '../servidor/paso.js';
-import { cuentas } from '../servidor/cuentas.js';
+import { cuentas, alSalir } from '../servidor/cuentas.js';
 import { filtrar } from '../servidor/filtro.js';
 
 const LUGARES = new Set(['mundo', 'tienda', 'club', 'pozo', ...Array.from({ length: casas.BARRIOS }, (_, i) => 'b' + (i + 1))]);
@@ -17,6 +17,7 @@ const RANURAS = ['disfraz', 'cabeza', 'cara', 'cuello', 'cuerpo', 'piernas', 'pi
 const MAX = 150, MAX_IP = 25, GRACIA = 5000, RITMO = 90;
 
 const server = http.createServer(async (req, res) => {
+  if (req.method === 'POST') return alSalir(req, res);
   let casasOcupadas = null; try { casasOcupadas = await casas.habitantes(); } catch { } let excavacion = null; try { excavacion = await pozo.salud(); } catch { }
   res.setHeader('content-type', 'application/json'); res.setHeader('cache-control', 'no-store'); res.end(JSON.stringify({ sala: 'villa-carpincho', jugadores: gente.size, casasGuardadas: casas.guardado, casasOcupadas, excavacion }));
 });

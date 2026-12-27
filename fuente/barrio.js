@@ -62,9 +62,9 @@ const armar = (s, n) => {
   });
   { const t = tex(512, 96, g => { g.fillStyle = '#fff4e0'; g.fillRect(0, 0, 512, 96); g.fillStyle = '#3a2219'; g.font = '400 70px "Lilita One",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Barrio ' + n, 256, 52); }), m = new T.Mesh(geo('letrero', () => new T.PlaneGeometry(3.85, .72)), new T.MeshBasicMaterial({map: t})); m.position.set(0, 3.3, 9.36); s.add(m); s.propio.push(t, m.material); }
   // lo que hay en cada terreno
-  const M2 = Array(25).fill(null); s.muebles = M2; s.tapan = []; s.suelta = () => s.propio.forEach(o => o.dispose());
+  const M2 = Array(25).fill(null); s.muebles = M2; s.suelta = () => s.propio.forEach(o => o.dispose());
   s.lote = (l, casa, mia) => { cerco.color(l, casa ? CERCOS[casa[2]] || '#fff' : '#cfe8b4'); caja.color(l, mia ? '#ffc93c' : casa ? c : '#e9e2dc');
-    const B = cama(l, casa); nidos.mueve(l, B[0], B[1], B[2] * Math.PI / 4); (M2[l] || []).forEach(o => o.removeFromParent()); s.tapan = s.tapan.filter(t => t.l !== l);
+    const B = cama(l, casa); nidos.mueve(l, B[0], B[1], B[2] * Math.PI / 4); (M2[l] || []).forEach(o => o.removeFromParent());
     const [cx, cz] = LOTES[l]; M2[l] = (casa ? casa[1].filter(q => q[0] !== 'nido') : []).map(([k, x, z, g]) => { const o = furniture(k); if (!o) return null; o.scale.setScalar(.8); o.rotation.y = deFrente(k, g) * Math.PI / 4; o.position.set(cx + Math.max(-MX, Math.min(MX, x)), 0, cz + Math.max(-MZ, Math.min(MZ, z))); s.add(o); return o; }).filter(Boolean); };
 };
 for (let n = 1; n <= BARRIOS; n++) BUILD['b' + n] = s => armar(s, n);
