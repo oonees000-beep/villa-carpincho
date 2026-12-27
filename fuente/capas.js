@@ -12,6 +12,6 @@ export const FILAS = CAPAS.length * ALTO, capaDe = r => Math.floor(r / ALTO), tu
 /* herramientas: nombre, precio, fuerza */
 export const PALAS = [['Pala', 0, 1], ['Pico de piedra', 250, 2], ['Pico de hierro', 900, 3], ['Taladro', 2400, 5], ['Taladro de cristal', 5500, 8]];
 const azar = (c, r, g) => { let h = Math.imul(c + 1, 374761393) ^ Math.imul(r + 7, 668265263) ^ Math.imul(g + 3, 2246822519); h = Math.imul(h ^ h >>> 13, 1274126177); h ^= h >>> 16; h = Math.imul(h, 2654435769); return ((h ^ h >>> 15) >>> 0) / 4294967296; };
-/* lo que se ve en cada bloque sin romperlo: 1 oro, 2 cristal, 3 cofre, 4 piedra dura */
-export const mena = (c, r, g = 0) => { const v = azar(c, r, g); return v < .06 ? 1 : v < .115 ? 2 : v < .125 ? 3 : v < .2 ? 4 : 0; };
+/* lo único que se ve sin romper: 4 es piedra dura. Lo que hay adentro lo sabe solo el servidor */
+export const mena = (c, r, g = 0) => { const v = azar(c, r, g); return v >= .125 && v < .2 ? 4 : 0; };
 export const golpes = (c, r, g, pala) => Math.max(1, Math.ceil(CAPAS[capaDe(r)][1] * (mena(c, r, g) === 4 ? 2 : 1) / PALAS[pala][2]));

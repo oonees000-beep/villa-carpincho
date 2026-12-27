@@ -2,7 +2,7 @@
 // Dónde está cada pieza y qué hay adentro de los bloques sale de una semilla secreta que vive en Redis, no en el código.
 import { createHash, randomBytes } from 'node:crypto';
 import { redis, guardado } from './casas.js';
-import { ANCHO, ALTO, CAPAS, ENERGIA, PALAS, capaDe, tubo, mena, golpes } from '../fuente/capas.js';
+import { ANCHO, ALTO, CAPAS, ENERGIA, PALAS, capaDe, tubo, golpes } from '../fuente/capas.js';
 const N = CAPAS.length, H = 'villa:pozo', J = 'villa:pozo:gente', DIA = 864e5, ART = 3 * 36e5, BYTES = ANCHO * ALTO / 8, llave = (k, g) => `${H}:b:${k}:${g}`;
 const URL_R = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL, CLAVE = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
 /* sin Redis, lo mismo en memoria */
@@ -31,8 +31,11 @@ const num = (...a) => { const h = createHash('sha256').update([E.s, ...a].join('
 /* la pieza queda siempre lejos del tubo del medio y no pegada al borde de arriba */
 export const lugar = k => { const [a, b] = num('pieza', k), c = Math.floor(a * 16); return [c < 8 ? c : c + 8, k * ALTO + 3 + Math.floor(b * (ALTO - 3))]; };
 /* qué sale de un bloque: o naranjas, c cristales, t tesoro, h huevo */
-const premio = (c, r, g) => { const k = capaDe(r), m = mena(c, r, g), [a, b, d] = num(g, c, r), o = {}; if (m === 1) o.o = 8 + Math.floor(b * 8) + k * 2; else if (m === 2) o.c = 1 + Math.floor(b * 3); else if (m === 3) { o.o = 40 + Math.floor(b * 40) + k * 8; if (d < .5) o.t = tesoro(k, a); else o.c = 3; } else if (a < .024) o.t = tesoro(k, b); else if (a < .034) o.h = 1; else if (a < .07) o.c = 1; else if (a < .37) o.o = 3 + Math.floor(b * 5) + k; return o; };
-const tesoro = (k, v) => Math.floor(k / 2) * 2 + (v * 97 % 1 < .7 ? 0 : 1);
+const premio = (c, r, g) => { const k = capaDe(r), [a, b, d] = num(g, c, r), o = {};
+  if (a < .004) { o.o = 40 + Math.floor(b * 40) + k * 8; if (d < .3) o.t = tesoro(k, b); else o.c = 3; } // cofre
+  else if (a < .011) o.t = tesoro(k, b); else if (a < .0145) o.h = 1; else if (a < .07) o.c = 1 + Math.floor(b * 3); else if (a < .1) o.c = 1;
+  else if (a < .16) o.o = 8 + Math.floor(b * 8) + k * 2; else if (a < .36) o.o = 3 + Math.floor(b * 5) + k; return o; };
+const tesoro = (k, v) => Math.floor(k / 2) * 2 + (v * 97 % 1 < .85 ? 0 : 1);
 
 /* cada jugador: día, energía usada, cristales, bloques rotos. Se escribe de a poco */
 const gente = new Map(), pend = new Map(), hoy = () => Math.floor((Date.now() - ART) / DIA);
@@ -49,7 +52,7 @@ export const cavar = async (f, n, c, r, pala) => {
   const g = E.g[k], e = golpes(c, r, g, pala); if (v.e + e > ENERGIA) return { no: 'energia' }; const i = (r % ALTO) * ANCHO + c; v.e += e;
   let nuevo; try { nuevo = await marca(k, g, i); } catch (x) { v.e -= e; throw x; } if (g === E.g[k]) { B[k] ??= Buffer.alloc(BYTES); B[k][i >> 3] |= 128 >> (i & 7); } if (!nuevo) { v.e -= e; return { no: 'roto' }; }
   const q = premio(c, r, g), falta = !E.p[k][0]; v.n++; if (q.c) v.c += q.c; escribir(f); let calor = 0;
-  if (falta) { const [a, b] = lugar(k), d = Math.hypot(a - c, b - r); calor = d <= 2.3 ? 3 : d <= 4.5 ? 2 : d <= 7.5 ? 1 : 0; if (d === 0 && await uno('p' + k, JSON.stringify({ n, t: Date.now() }))) { q.p = k; await estado(true); } }
+  if (falta) { const [a, b] = lugar(k), d = Math.hypot(a - c, b - r); calor = d <= 1.5 ? 3 : d <= 3 ? 1 : 0; if (d === 0 && await uno('p' + k, JSON.stringify({ n, t: Date.now() }))) { q.p = k; await estado(true); } }
   if (!falta) { let s = 0; for (const x of B[k]) for (let y = x; y; y &= y - 1) s++; if (s > ANCHO * ALTO * .68) { if (await uno(`d${k}-${g + 1}`, '1')) { await suma('g' + k, 1); if (guardado) redis('DEL', llave(k, g)).catch(() => { }); else mb.delete(llave(k, g)); } await estado(true); } }
   return { q, w: calor };
 };
