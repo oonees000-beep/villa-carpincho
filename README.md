@@ -20,3 +20,16 @@ Se juega en https://villa-carpincho.vercel.app/
 ## Versión 3D
 
 La versión con cámara 3D está guardada completa en la rama `version-3d` (etiqueta `v3d`).
+
+## Barrios y casas
+
+- 10 barrios de 25 terrenos (`fuente/barrio.js`). Los jugadores nuevos llenan primero el barrio 1, después el 2, etc. (`servidor/casas.js`).
+- Para que los terrenos queden guardados para siempre hay que conectar una base Upstash Redis al proyecto en Vercel (Storage). Se usan `KV_REST_API_URL` y `KV_REST_API_TOKEN` (o `UPSTASH_REDIS_REST_URL` y `UPSTASH_REDIS_REST_TOKEN`). Sin eso, cada jugador vuelve a ocupar su terreno al entrar, pero los de quienes no están se pierden cuando el servidor se reinicia.
+
+## Sonidos
+
+Los archivos van en `public/sonidos/` y se anotan en `lista.json` (`{"pop": ["pop1.mp3", "pop2.mp3"]}`). Lo que no esté en la lista se hace con Web Audio.
+
+## Minijuegos
+
+Están guardados y sin puerta. Para que vuelvan: sumar `JUEGOS` a `PUERTAS` en `fuente/mundo.js`.

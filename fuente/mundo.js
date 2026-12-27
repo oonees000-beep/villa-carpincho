@@ -8,7 +8,7 @@ const RIO = curva([[27, -70], [25, -50], [30, -36], [29, -24], [22, -9], [26.5, 
 const SENDAS = [
   [2.2, curva([[-66, 6], [-48, 3], [-28, 3.5], [-10, .6], [0, -.6], [9, .4], [18, 2.2], [26, 1.6], [36, 3], [50, -1], [68, -2]], 90)],
   [2.1, curva([[-4.4, -1.4], [-4.2, .8], [-1.2, 4.6], [.8, 9], [-2, 17], [2, 27], [-1, 34], [0, 37]], 50)],
-  [1.7, curva([[3.3, -2.4], [3.3, -.5]], 4)], [1.7, curva([[-11.35, -2], [-11, 1]], 4)],
+  [1.7, curva([[3.3, -2.4], [3.3, -.5]], 4)], [1.7, curva([[-10.4, -2], [-10.4, 1]], 4)],
   [1.8, curva([[9, .2], [11, -8], [6, -17], [9, -26], [2, -33], [-6, -37]], 50)],
   [1.8, curva([[-14, 1.5], [-22, -8], [-32, -14], [-44, -20], [-50, -30]], 50)],
   [1.8, curva([[-2, 17], [-16, 18], [-30, 21], [-46, 23], [-60, 24]], 50)],
@@ -61,7 +61,7 @@ export const piso = (g, x0, z0, x1, z1, agua) => {
 
 /* ---------- plantas ---------- */
 const dos = f => { const k = new Kit(); f(k); return mergeGeometries(k.g); };
-const planta = () => ({
+export const planta = () => ({
   arbol: dos(k => { k.cyl(.17, .27, 1.7, '#9a6238', [0, .85, 0], undefined, 10); k.add(GEO.hoja, '#ffffff'); }),
   pino: dos(k => { k.cyl(.15, .22, 1, '#8a5636', [0, .5, 0], undefined, 8); for (const [y, r, h] of [[1.35, 1.15, 1.5], [2.15, .9, 1.3], [2.9, .62, 1.15]]) k.add(new T.ConeGeometry(r, h, 14), '#ffffff', [0, y, 0]); }),
   nevado: dos(k => { k.cyl(.15, .22, 1, '#8a5636', [0, .5, 0], undefined, 8); for (const [y, r, h] of [[1.35, 1.15, 1.5], [2.15, .9, 1.3], [2.9, .62, 1.15]]) { k.add(new T.ConeGeometry(r, h, 14), '#4d9a86', [0, y, 0]); k.add(new T.ConeGeometry(r * .62, h * .6, 14), '#ffffff', [0, y + h * .215, 0]); } }),
@@ -75,14 +75,15 @@ const planta = () => ({
   girasol: dos(k => { k.cyl(.035, .045, 1.15, '#4f8f38', [0, .58, 0], undefined, 7); for (let i = 0; i < 9; i++) k.sph(.12, '#ffc62e', [Math.cos(i * .698) * .2, 1.2 + Math.sin(i * .698) * .2, .05], [1, 1, .4]); k.sph(.15, '#7a4a2a', [0, 1.2, .1], [1, 1, .5]); })
 });
 const pasto = () => { const b = []; for (let i = 0; i < 4; i++) b.push(new T.ConeGeometry(.028, .26 + i * .03, 5).translate(0, .13, 0).rotateX(.35).rotateY(i * 1.6).toNonIndexed()); return mergeGeometries(b); };
-const flor = () => dos(k => { k.cyl(.012, .012, .26, '#4b9c38', [0, .13, 0], undefined, 5); for (let i = 0; i < 6; i++) k.add(new T.SphereGeometry(.05, 7, 5), '#ffffff', [Math.cos(i * 1.047) * .065, .27, Math.sin(i * 1.047) * .065], [0, 0, 0], [1, .5, 1]); k.sph(.04, '#ffc93c', [0, .29, 0]); });
+export const flor = () => dos(k => { k.cyl(.012, .012, .26, '#4b9c38', [0, .13, 0], undefined, 5); for (let i = 0; i < 6; i++) k.add(new T.SphereGeometry(.05, 7, 5), '#ffffff', [Math.cos(i * 1.047) * .065, .27, Math.sin(i * 1.047) * .065], [0, 0, 0], [1, .5, 1]); k.sph(.04, '#ffc93c', [0, .29, 0]); });
 
 /* lugares fijos: círculos que no se atraviesan */
 const FIJOS = [[-3.6, -3.5, 2.35], [-10.4, -3.7, 2.35], [3.3, -4.4, 1.3], [-1.35, -1.5, .15], [7.4, 3.6, .15], [-6.6, 3.2, .15], [9.8, -4.4, 1.1], [-14.6, 7.6, 2], [-46.4, -25, 2.3], [-41.5, -20.6, .7], [-45, 15.3, 2.8], [-50.5, 19.5, 1], [-14, -40, 1.7], [5.4, -30.6, .7], [54.6, 35, 1.4], [38.4, -8.2, .5], [39.6, -8.2, .5], [40.6, -8.2, .5], [-34.8, 16.2, .8], [-36.8, 16.6, .8], [-25, 23.5, .8], [-11, 11.6, .55], [-7.8, 13.4, .55], [-13.6, 14.2, .55]];
 const CERCO = []; for (let x = -42; x <= -27; x += 1.5) { CERCO.push([x, 24.6, 0]); CERCO.push([x, 33.2, 0]); } for (let z = 24.6; z <= 33.2; z += 1.433) { CERCO.push([-42, z, 1]); if (z < 28 || z > 30.5) CERCO.push([-27, z, 1]); }
 export const PUERTAS = [
-  {x: -4.55, z: -1.3, l: [-3.6, 3.95, -1.9], h: [-5.6, 0, -5, -1.6, 4.6, -1.2], t: 'Tienda', go: 'tienda'}, {x: 3.3, z: -1.8, l: [3.3, 4.15, -3.2], h: [2, 0, -5.8, 4.6, 6.5, -3], t: 'Clanes', go: 'club'}, {x: -11.35, z: -1.5, l: [-10.4, 3.95, -2.1], h: [-12.4, 0, -5.2, -8.4, 4.6, -1.8], t: 'Mi casa', go: 'casa'},
-  {x: 41.6, z: 13.6, l: [41.6, 2.1, 13], h: [40.6, 0, 12.9, 43, 1, 14.3], t: 'Carrera de nado', game: 'nado'}, {x: -10.9, z: 13, l: [-11, 4.2, 11.6], h: [-12.6, 0, 10.6, -9.4, 4.2, 12.6], t: 'Lluvia de naranjas', game: 'naranjas'}, {x: 39.5, z: -6.9, l: [39.5, 1.9, -8.2], h: [38, 0, -8.7, 41, 1.4, -7.7], t: 'Torre de pajaritos', game: 'torre'}];
+  {x: -4.55, z: -1.3, l: [-3.6, 3.95, -1.9], h: [-5.6, 0, -5, -1.6, 4.6, -1.2], t: 'Tienda', go: 'tienda'}, {x: 3.3, z: -1.8, l: [3.3, 4.15, -3.2], h: [2, 0, -5.8, 4.6, 6.5, -3], t: 'Clanes', go: 'club'}, {x: -10.4, z: -1.1, l: [-9.4, .55, -1.3], h: [-13, 0, -5, -7.6, 3.2, -1.9], t: 'Barrios', barrios: 1}];
+/* puertas de los minijuegos, guardadas para cuando vuelvan (sumarlas a PUERTAS) */
+export const JUEGOS = [{x: 41.6, z: 13.6, l: [41.6, 2.1, 13], h: [40.6, 0, 12.9, 43, 1, 14.3], t: 'Carrera de nado', game: 'nado'}, {x: -10.9, z: 13, l: [-11, 4.2, 11.6], h: [-12.6, 0, 10.6, -9.4, 4.2, 12.6], t: 'Lluvia de naranjas', game: 'naranjas'}, {x: 39.5, z: -6.9, l: [39.5, 1.9, -8.2], h: [38, 0, -8.7, 41, 1.4, -7.7], t: 'Torre de pajaritos', game: 'torre'}];
 /* monedas para buscar, una vuelta por día */
 export const MONEDAS = [[14, 10], [-19, 5], [-31, -7], [-24, -29.5], [-55, -38], [-57, -9], [-40, -33], [-14.500, -34], [-5, -39], [13, -37], [22, -40], [17, -14], [38, -36], [58, -40], [57, -14], [45, -20], [58, 6], [54.5, 22], [47, 14], [52, 41], [30, 36], [8, 43], [-24, 36], [-45, 37], [-34.500, 28.8], [-57, 18], [-52, 9], [-20, 26], [10, 21], [33, 18]];
 
@@ -93,7 +94,7 @@ let listo = false;
 const sembrar = () => {
   if (listo) return; listo = true; const r = rnd(77), pon = (t, x, z, q, c, rad) => { ARBOLES.push([t, x, z, q, r() * 6.28, c]); if (rad) poner([x, z, rad]); };
   FIJOS.forEach(poner); CERCO.forEach(([x, z]) => poner([x, z, .12]));
-  const libre = (x, z, m) => !orilla(x, z, m) && !enSenda(x, z, .7 + m * .4) && !FIJOS.some(f => Math.hypot(x - f[0], z - f[1]) < f[2] + 1 + m) && !TABLAS.some(t => Math.abs(x - t[0]) < t[2] + 1.5 && Math.abs(z - t[1]) < t[3] + 1) && !(x > -43 && x < -26 && z > 23.5 && z < 34) && !PUERTAS.some(p => Math.hypot(x - p.x, z - p.z) < 2.6) && !MONEDAS.some(p => Math.hypot(x - p[0], z - p[1]) < 1.3);
+  const libre = (x, z, m) => !orilla(x, z, m) && !enSenda(x, z, .7 + m * .4) && !FIJOS.some(f => Math.hypot(x - f[0], z - f[1]) < f[2] + 1 + m) && !TABLAS.some(t => Math.abs(x - t[0]) < t[2] + 1.5 && Math.abs(z - t[1]) < t[3] + 1) && !(x > -43 && x < -26 && z > 23.5 && z < 34) && ![...PUERTAS, ...JUEGOS].some(p => Math.hypot(x - p.x, z - p.z) < 2.6) && !MONEDAS.some(p => Math.hypot(x - p[0], z - p[1]) < 1.3);
   for (let i = -79; i < 80; i += 2.6) for (let j = -60; j < 62; j += 2.6) {
     const x = i + r() * 2.1, z = j + r() * 2.1, borde = x < LIM[0] - .5 || x > LIM[1] + .5 || z < LIM[2] - .5, q = zona(x, z).n, a = r(), b = r(), v = ['#62b23c', '#55a63a', '#6fbf45', '#4c9d3f'][r() * 4 | 0], s = .8 + b * .5; if (z > 37 && !borde) continue; if (borde && z > mar(x) - 3) continue; if (borde ? orilla(x, z, .6) || a > .9 : !libre(x, z, .5)) continue;
     if (q === 'Bosque') { if (borde || a < .4) pon(b < .45 ? 'pino' : 'arbol', x, z, s * 1.08, b < .45 ? ['#3f9058', '#4a9c52', '#368552'][r() * 3 | 0] : v, .42); else if (a < .47) pon('mata', x, z, s, '#4a9c45', 0); else if (a < .52) pon('hongo', x, z, s, '#ffffff', 0); }
@@ -136,7 +137,10 @@ BUILD.mundo = (s, o) => {
   for (const [k, A] of K) { const tp = k.split(',')[2], m = new T.InstancedMesh(G[tp], tp === 'pasto' ? PM : pequeño[tp] ? VC : VC2, A.length); A.forEach(([x, z, q, a, c], i) => { m.setMatrixAt(i, M4.makeRotationY(a).scale(V.set(q, q, q)).setPosition(x, 0, z)); m.setColorAt(i, C.set(c)); }); m.receiveShadow = true; m.castShadow = !pequeño[tp]; m.computeBoundingSphere(); s.add(m); if (tp !== 'pasto' && tp !== 'flor') { const l = new T.InstancedMesh(G[tp], pequeño[tp] ? INK1 : TINTA, A.length); l.instanceMatrix = m.instanceMatrix; l.boundingSphere = m.boundingSphere; s.add(l); } }
   const pieza = f => { const q = kit(f); s.add(q); return q; }, tapa = (q, x, z, a, f) => { s.tapan.push({q, x, z, a, f}); return q; };
   // plaza
-  tapa(house(s, -3.6, -3.4, {door: '#2f8f8a', roof: '#e2583f', edge: '#b8432f', awn: 1}), -3.6, -3.4, 2.6, 6); tapa(house(s, -10.4, -3.6, {door: '#c8574a', roof: '#f0932e', edge: '#c46f1c'}), -10.4, -3.6, 2.6, 6); const tw = tapa(tower(s, 3.3, -4.4, '#ffffff'), 3.3, -4.4, 1.8, 8);
+  tapa(house(s, -3.6, -3.4, {door: '#2f8f8a', roof: '#e2583f', edge: '#b8432f', awn: 1}), -3.6, -3.4, 2.6, 6); tapa(pieza(k => { const x = -10.4, z = -3.5; // terminal de colectivos: de acá se va a los barrios
+    k.box(5.4, .16, 2.9, '#d8cfe0', [x, .08, z], undefined, .05); for (const a of [-2.4, 2.4]) k.cyl(.09, .1, 2.9, '#5b4650', [x + a, 1.45, z - 1.1]); k.box(5.5, .2, 1.5, '#f0932e', [x, 2.95, z - .8], [.1, 0, 0], .08); k.box(4.6, 1.2, .1, '#bfeaf5', [x, 1.75, z - 1.2], undefined, .03);
+    k.box(3.9, 1.35, 1.35, '#2f8fdc', [x - .2, 1.12, z + .35], undefined, .2); k.box(3.95, .26, 1.4, '#ffffff', [x - .2, .92, z + .35], undefined, .08); k.box(3.5, .16, 1.15, '#ffffff', [x - .2, 1.83, z + .35], undefined, .07); for (let i = 0; i < 4; i++) k.box(.62, .5, .08, '#aee3f5', [x - 1.7 + i * .76, 1.42, z + 1.03], undefined, .06); k.box(.5, .95, .08, '#ffe08a', [x + 1.32, 1.12, z + 1.03], undefined, .06); k.box(.08, .6, 1, '#aee3f5', [x + 1.75, 1.38, z + .35], undefined, .04);
+    for (const a of [-1.5, 1]) { k.cyl(.33, .33, .2, '#2b2b3a', [x + a, .42, z + 1], [Math.PI / 2, 0, 0], 20); k.cyl(.15, .15, .22, '#e9edf2', [x + a, .42, z + 1.01], [Math.PI / 2, 0, 0], 14); } for (const a of [-.1, .8]) k.sph(.09, '#ffe9a8', [x + 1.78, .85, z + a]); }), -10.4, -3.6, 2.8, 5); const tw = tapa(tower(s, 3.3, -4.4, '#ffffff'), 3.3, -4.4, 1.8, 8);
   const ban = new T.Mesh(new T.BoxGeometry(.87, .48, .08), toon({color: o.flag})); ban.position.set(.46, 6.6, 0); tw.add(ban); s.bandera = c => ban.material.color.set(c);
   pieza(k => { lamp(k, -1.35, -1.5); lamp(k, 7.4, 3.6); lamp(k, -6.6, 3.2); dock(k, .55, 2.6, 4, 0); for (const [x, z] of [[-3.2, 4.6], [4.4, 5]]) { k.box(1.5, .1, .5, '#c98d50', [x, .5, z]); k.box(1.5, .45, .09, '#c98d50', [x, .85, z - .24], [-.12, 0, 0]); for (const q of [-.6, .6]) k.box(.1, .5, .4, '#5b4650', [x + q, .25, z]); } });
   tapa(pieza(k => { const x = 9.8, z = -4.4; k.box(2.2, 2.3, 1.5, '#3f9fd0', [x, 1.15, z], undefined, .08); k.box(1.7, .9, .1, '#2b3a55', [x, 1.45, z + .74]); k.box(2.3, .12, .5, '#fff4e0', [x, .95, z + .85]); for (let i = 0; i < 6; i++) k.box(.42, .07, .9, i % 2 ? '#ffffff' : '#7cc6ec', [x - 1.05 + i * .42, 2.35, z + 1], [.4, 0, 0], .03); k.box(2.5, .18, 1.8, '#2f86b8', [x, 2.55, z]); for (let i = 0; i < 6; i++) k.sph(.1, ['#ff5d73', '#ffc93c', '#9bdc5c'][i % 3], [x - .75 + i * .3, 1.12, z + .9]); }), 9.8, -4.4, 1.6, 4);

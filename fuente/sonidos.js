@@ -1,4 +1,4 @@
-// Sonidos hechos en el momento con Web Audio: no hay archivos para descargar.
+// Sonidos: si hay archivos en public/sonidos (lista.json dice cuáles) usa esos; si falta alguno, lo hace en el momento con Web Audio.
 let c = null, sal = null, on = true; const LS = 'villa-carpincho-sonido'; try { on = localStorage.getItem(LS) !== '0'; } catch (e) {}
 const listo = () => { if (!on) return false; if (!c) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return false; c = new A(); sal = c.createDynamicsCompressor(); const g = c.createGain(); g.gain.value = .5; g.connect(sal); sal.connect(c.destination); sal = g; } if (c.state === 'suspended') c.resume().catch(() => {}); return c.state !== 'closed'; };
 for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => listo(), {capture: true, once: true});
@@ -14,9 +14,15 @@ const S = {
   paso(q) { if (q === 'agua') ruido(.13, r(700, 950), 420, .09, 1.2); else if (q === 'madera') { tono(r(170, 205), 95, .06, .15, 'triangle'); ruido(.03, 900, 500, .05); } else if (q === 'nieve') ruido(.1, r(2300, 2900), 1500, .055, .8); else if (q === 'arena') ruido(.09, r(1300, 1600), 800, .05, .6); else ruido(.06, r(480, 640), 260, .1, .9); },
   enviar() { tono(520, 940, .08, .2); }, mensaje() { tono(740, 780, .06, .15, 'triangle'); tono(1040, 1080, .09, .15, 'triangle', .07); },
   puerta() { tono(180, 90, .07, .28, 'triangle'); tono(392, 392, .1, .13, 'triangle', .08); tono(587, 587, .16, .13, 'triangle', .16); }, viajar() { tono(300, 1200, .28, .14); ruido(.28, 600, 3200, .06, 1.2); },
-  sentar() { tono(420, 230, .12, .18); }, parar() { tono(250, 470, .11, .18); }, gesto() { tono(520, 720, .07, .2, 'triangle'); tono(720, 960, .08, .18, 'triangle', .07); },
+  poner() { tono(190, 85, .09, .3, 'triangle'); ruido(.05, 500, 220, .12); }, sentar() { tono(420, 230, .12, .18); }, parar() { tono(250, 470, .11, .18); }, gesto() { tono(520, 720, .07, .2, 'triangle'); tono(720, 960, .08, .18, 'triangle', .07); },
   punto() { const k = r(.98, 1.03); tono(880 * k, 1320 * k, .08, .16, 'triangle'); }, golpe() { ruido(.16, 420, 90, .34, .8); tono(200, 70, .18, .22, 'triangle'); }, fin() { [784, 659, 523, 784, 1047].forEach((f, i) => tono(f, f, .16, .14, 'triangle', i * .1)); }
 };
-export const suena = (n, x) => { try { if (listo()) S[n](x); } catch (e) {} };
+const VOL = { paso: .5, mensaje: .7, pop: .7, tic: .5, viajar: .7, ambiente: .22 }, IGUAL = { tic: 'pop', parar: 'sentar', punto: 'moneda', fin: 'premio' };
+const B = {}; let pedidos = null, amb = null, quiero = null;
+const traer = () => pedidos ??= fetch('sonidos/lista.json').then(r => r.ok ? r.json() : {}).then(l => { for (const n in l) for (const f of [].concat(l[n])) fetch('sonidos/' + f).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ok, no) => c.decodeAudioData(b, ok, no))).then(b => { (B[n] ??= []).push(b); if (quiero === n) ambiente(quiero.slice(9)); }).catch(() => {}); }).catch(() => {});
+const archivo = (n, x) => { const L = B[n === 'paso' ? 'paso_' + (x || 'pasto') : n] || B[IGUAL[n]]; if (!L) return false; const s = c.createBufferSource(), g = c.createGain(); s.buffer = L[Math.random() * L.length | 0]; s.playbackRate.value = r(.95, 1.05) * (n === 'tic' ? 1.15 : 1); g.gain.value = (VOL[n] ?? .9) * 1.6; s.connect(g); g.connect(sal); s.start(); return true; };
+export const suena = (n, x) => { try { if (listo()) { traer(); archivo(n, x) || S[n](x); } } catch (e) {} };
+/* fondo suave de parque o playa; cambia de a poco */
+export const ambiente = n => { const k = quiero = n ? 'ambiente_' + n : null; if (amb && amb.k === k) return; if (amb) { const a = amb; amb = null; a.g.gain.setTargetAtTime(0, c.currentTime, .5); a.s.stop(c.currentTime + 3); } if (!k || !on || !c || !B[k]) return; const s = c.createBufferSource(), g = c.createGain(); s.buffer = B[k][0]; s.loop = true; g.gain.value = 0; g.gain.setTargetAtTime(VOL.ambiente, c.currentTime, 1.2); s.connect(g); g.connect(sal); s.start(); amb = { k, s, g }; };
 export const conSonido = () => on;
 export const ponerSonido = v => { on = v; try { localStorage.setItem(LS, v ? '1' : '0'); } catch (e) {} if (!v && c) c.suspend().catch(() => {}); else suena('pop'); };

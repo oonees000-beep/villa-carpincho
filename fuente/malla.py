@@ -64,16 +64,16 @@ def pack(v,n,t,c=None,w=None):
         k=np.argsort(-w,1)[:,:4];ww=np.take_along_axis(w,k,1);ww=(ww/ww.sum(1,keepdims=True)*255).round().astype('u1');o['si']=q(k.astype('u1'));o['sw']=q(ww)
     print(len(v),len(t));return o
 D={}
-v,n,t=mesh(body,(-.85,-.05,-.7),(.85,2.4,.95),.048);D['cuerpo']=pack(v,n,t,color(v),weights(v))
+v,n,t=mesh(body,(-.85,-.05,-.7),(.85,2.4,.95),.068);D['cuerpo']=pack(v,n,t,color(v),weights(v))
 def sh(p,sl=.50):
     h=ab(p);d=body(p)-.035;arm=np.linalg.norm(h-AA-capT(h,AA,AB)[...,None]*(AB-AA),axis=-1)<.24
     tt=((h-AA)@(AB-AA))/((AB-AA)@(AB-AA));L=np.linalg.norm(AB-AA)
     c=np.where(arm&(h[...,0]>.42),(tt-sl)*L,-1);y=p[...,1];return np.maximum(np.maximum(d,c),np.maximum(y-1.47,.60-y))
-v,n,t=mesh(sh,(-.9,.5,-.7),(.9,1.6,.8),.045);D['remera']=pack(v,n,t,None,weights(v))
-v,n,t=mesh(lambda p:sh(p,.86),(-.9,.5,-.7),(.9,1.6,.8),.045);D['campera']=pack(v,n,t,None,weights(v))
+v,n,t=mesh(sh,(-.9,.5,-.7),(.9,1.6,.8),.066);D['remera']=pack(v,n,t,None,weights(v))
+v,n,t=mesh(lambda p:sh(p,.86),(-.9,.5,-.7),(.9,1.6,.8),.066);D['campera']=pack(v,n,t,None,weights(v))
 def pon(p):
     h=ab(p);y=p[...,1];k=np.clip((1.5-y)/.72,0,1);r=.36+.42*k**.8;d=(np.hypot(p[...,0]/1.05,p[...,2]/.88)-r)*.7;return np.maximum(np.minimum(d,np.where(y>.8,body(p)-.03,9)),np.maximum(y-1.48,.80+.03*np.sin(np.arctan2(p[...,0],p[...,2])*14)-y))
-v,n,t=mesh(pon,(-1,.7,-.9),(1,1.6,.9),.045);w=weights(v);w[:,0]+=w[:,2:].sum(1);w[:,2:]=0;D['poncho']=pack(v,n,t,None,w)
+v,n,t=mesh(pon,(-1,.7,-.9),(1,1.6,.9),.068);w=weights(v);w[:,0]+=w[:,2:].sum(1);w[:,2:]=0;D['poncho']=pack(v,n,t,None,w)
 def tree(p):
     s=lambda c,r:np.linalg.norm(p-A(*c),axis=-1)-r
     d=s((0,2.25,0),.92)

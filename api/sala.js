@@ -3,13 +3,14 @@
 import http from 'node:http';
 import { createHash } from 'node:crypto';
 import { WebSocketServer } from 'ws';
+import * as casas from '../servidor/casas.js';
 
-const LUGARES = new Set(['mundo', 'tienda', 'club', 'casa']);
+const LUGARES = new Set(['mundo', 'tienda', 'club', ...Array.from({ length: casas.BARRIOS }, (_, i) => 'b' + (i + 1))]);
 const RANURAS = ['cabeza', 'cara', 'cuello', 'cuerpo', 'mano'];
 const MAX = 80, MAX_IP = 10, GRACIA = 5000, RITMO = 80;
 
-const server = http.createServer((req, res) => { res.setHeader('content-type', 'application/json'); res.setHeader('cache-control', 'no-store'); res.end(JSON.stringify({ sala: 'villa-carpincho', jugadores: gente.size })); });
-const wss = new WebSocketServer({ server, maxPayload: 1024 });
+const server = http.createServer((req, res) => { res.setHeader('content-type', 'application/json'); res.setHeader('cache-control', 'no-store'); res.end(JSON.stringify({ sala: 'villa-carpincho', jugadores: gente.size, casasGuardadas: casas.guardado })); });
+const wss = new WebSocketServer({ server, maxPayload: 3072 });
 const gente = new Map(); // id público -> {ws, p, ip, fichas, t, adios}
 let sucios = new Set(), idos = new Set(), reloj = null, pulso = null;
 
@@ -35,6 +36,9 @@ const repartir = () => {
   for (const i of sucios) if (gente.has(i)) delete gente.get(i).p.t;
   sucios = new Set(); idos = new Set(); for (const j of gente.values()) enviar(j.ws, m);
 };
+const novedad = ([b, l]) => { const m = JSON.stringify({ t: 'c1', b, l, d: casas.una(b, l) }); for (const j of gente.values()) if (j.p.s === 'b' + b) enviar(j.ws, m); };
+// terreno propio: la llave del dueño no se comparte ni se guarda, solo su huella
+const mudar = (j, o) => { if (typeof o.d !== 'string' || !/^[a-f0-9]{32}$/.test(o.d) || j.duenio) return void (j.duenio && casas.ocupar(j.duenio, j.p.n, j.ip).then(k => k && enviar(j.ws, { t: 'mia', k, g: casas.guardado })).catch(() => { })); const d = j.duenio = createHash('sha256').update('casa:' + o.d).digest('hex').slice(0, 20); casas.ocupar(d, j.p.n, j.ip, o.casa).then(k => { enviar(j.ws, { t: 'mia', k, g: casas.guardado }); if (k) novedad(k); }).catch(() => { j.duenio = null; enviar(j.ws, { t: 'mia', k: null, err: 1 }); }); };
 const avisar = () => { reloj ??= setTimeout(repartir, RITMO); };
 const sacar = id => { const j = gente.get(id); if (!j) return; clearTimeout(j.adios); gente.delete(id); sucios.delete(id); idos.add(id); avisar(); if (!gente.size) { clearInterval(pulso); pulso = null; } };
 const latir = () => { for (const [id, j] of gente) { if (!j.ws) continue; if (!j.vivo) { j.ws.terminate(); continue; } j.vivo = false; j.ws.ping(); } };
@@ -54,9 +58,15 @@ wss.on('connection', (ws, req) => {
       clearTimeout(espera); yo = id; const j = viejo || { p: {}, fichas: 40, t: Date.now() }; clearTimeout(j.adios); const antes = j.ws; j.ws = ws; j.ip = ip; j.vivo = true; gente.set(id, j); idos.delete(id);
       if (antes && antes !== ws) antes.close(4004, 'otra pestaña');
       if (o.p && typeof o.p === 'object') limpiar(j.p, o.p); pulso ??= setInterval(latir, 25000);
-      enviar(ws, { t: 'h', yo: id, u: [...gente].filter(([i]) => i !== id).map(([i, q]) => [i, q.p]) }); sucios.add(id); return avisar();
+      enviar(ws, { t: 'h', yo: id, u: [...gente].filter(([i]) => i !== id).map(([i, q]) => [i, q.p]) }); sucios.add(id); avisar();
+      mudar(j, o);
+      return;
     }
     const j = gente.get(yo); if (!j || j.ws !== ws) return; const n = Date.now(); j.fichas = Math.min(40, j.fichas + (n - j.t) / 50); j.t = n; if (j.fichas < 1) return; j.fichas--; j.vivo = true;
+    if (ent(o.v, 1, casas.BARRIOS)) return void casas.barrio(o.v).then(l => enviar(ws, { t: 'b', b: o.v, l })).catch(() => { });
+    if (o.d) return void mudar(j, o);
+    if (o.censo) return void casas.censo().then(c => enviar(ws, { t: 'n', n: c })).catch(() => { });
+    if (o.casa && typeof o.casa === 'object' && j.duenio) { const k = casas.cambiar(j.duenio, { f: o.casa.f, c: o.casa.c, n: j.p.n }); if (k) novedad(k); return; }
     if (o.p && typeof o.p === 'object') { limpiar(j.p, o.p); if (o.p.t) hablar(j, o.p.t); sucios.add(yo); avisar(); }
   });
   ws.on('close', () => { clearTimeout(espera); const j = yo && gente.get(yo); if (j && j.ws === ws) { j.ws = null; j.adios = setTimeout(sacar, GRACIA, yo); } });

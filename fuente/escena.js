@@ -3,7 +3,7 @@ import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
-let M, GEO = {};
+let M, GEO = {}; export const movil = matchMedia('(pointer:coarse)').matches;
 const INK = 0x3a2219;
 const ramp = new T.DataTexture(new Uint8Array([120,120,120,255, 178,178,178,255, 255,255,255,255, 255,255,255,255]), 4, 1);
 ramp.minFilter = ramp.magFilter = T.NearestFilter; ramp.needsUpdate = true;
@@ -40,7 +40,7 @@ class Kit {
   }
   box(w, h, d, c, p, r, q = .06) { return this.add(new RoundedBoxGeometry(w, h, d, 2, Math.min(q, w / 2.05, h / 2.05, d / 2.05)), c, p, r); }
   cyl(a, b, h, c, p, r, n = 28) { return this.add(new T.CylinderGeometry(a, b, h, n), c, p, r); }
-  sph(r, c, p, s, e) { return this.add(new T.SphereGeometry(r, 24, 16), c, p, e, s); }
+  sph(r, c, p, s, e) { const q = Math.max(...(s || [1])) * r; return this.add(q < .08 ? new T.SphereGeometry(r, 8, 6) : q < .2 ? new T.SphereGeometry(r, 14, 9) : new T.SphereGeometry(r, 20, 13), c, p, e, s); }
   tor(R, r, c, p, e = [Math.PI / 2, 0, 0], s) { return this.add(new T.TorusGeometry(R, r, 12, 40), c, p, e, s); }
   tube(pts, r, c) { return this.add(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...p))), pts.length * 3, r, 8), c); }
   build(ink = INK2) { const g = mergeGeometries(this.g), o = new T.Group(), m = new T.Mesh(g, VC); m.castShadow = m.receiveShadow = true; o.add(m); if (ink) o.add(new T.Mesh(g, ink)); return o; }
@@ -169,7 +169,7 @@ const FU = {
   tele: k => { k.box(1.6, .5, .6, '#a4633a', [0, .25, 0]); k.box(1.4, .95, .25, '#38424f', [0, 1.02, 0], undefined, .1); k.box(1.2, .75, .04, '#8be6ff', [0, 1.02, .13], undefined, .02); k.sph(.18, '#ffe08a', [.3, 1.16, .15], [1, 1, .1]); k.sph(.5, '#8ccc55', [-.1, .76, .15], [1, .28, .04]); for (const s of [-1, 1]) k.cyl(.02, .02, .5, '#38424f', [s * .14, 1.7, 0], [0, 0, -s * .4]); },
   pileta: k => { k.cyl(1.5, 1.45, .55, '#2f86dc', [0, .28, 0], undefined, 48); k.tor(1.48, .1, '#fff', [0, .55, 0]); k.cyl(1.4, 1.4, .02, '#7fdcf5', [0, .56, 0], undefined, 48); k.tor(.28, .1, '#ffc93c', [.6, .62, .2]); }
 };
-export const furniture = k => kit(FU[k]);
+const FG = {}; export const furniture = k => Object.hasOwn(FU, k) ? (FG[k] ??= kit(FU[k])).clone() : null;
 
 /* ---------- escenarios ---------- */
 const rnd = s => () => (s = s * 16807 % 2147483647) / 2147483647;
@@ -224,25 +224,21 @@ export const BUILD = {
     room(s, 14.5, 8.5, tex(512, 512, g => { g.fillStyle = '#7f6bb4'; g.fillRect(0, 0, 512, 512); const r = rnd(9), C = ['#b3a0de', '#a996d8', '#bcaae4']; for (let y = 0; y < 8; y++) for (let x = -1; x < 6; x++) { g.fillStyle = C[r() * 3 | 0]; g.beginPath(); g.roundRect(x * 102.4 + (y & 1) * 51 + 3, y * 64 + 3, 96, 58, 9); g.fill(); } }), plankT('#8f6a9c', '#855f93'), '#5b3a86'); s.wall.map.wrapS = T.RepeatWrapping; s.wall.map.repeat.set(1.6, 1);
     o.flags.forEach((t, i) => { const g = new T.Shape(); g.moveTo(-.85, 1.5); g.lineTo(.85, 1.5); g.lineTo(.85, -1); g.lineTo(0, -1.7); g.lineTo(-.85, -1); g.closePath(); const q = new T.ShapeGeometry(g), u = q.attributes.uv; for (let j = 0; j < u.count; j++) u.setXY(j, (q.attributes.position.getX(j) + .85) / 1.7, (q.attributes.position.getY(j) + 1.7) / 3.2); const b = new T.Mesh(q, toon({map: t})); b.position.set(-5.1 + i * 3.4, 3.1, -4.12); s.add(b); });
     s.add(kit(k => { for (let i = 0; i < 4; i++) { k.cyl(.07, .07, 2.1, '#ffc93c', [-5.1 + i * 3.4, 4.65, -4.05], [0, 0, Math.PI / 2]); } k.box(3.2, .03, 7.5, '#c9405f', [0, .015, .3]); k.box(2.8, .04, 7.5, '#dd5574', [0, .016, .3]); k.cyl(1.3, 1.3, .16, '#cf9150', [0, 1.0, -2.2], undefined, 48); k.cyl(.25, .5, .95, '#a4683a', [0, .47, -2.2]); k.box(.7, .03, .5, '#fff6ea', [-.3, 1.1, -2.1], [0, .3, 0]); k.cyl(.12, .1, .25, '#ffc62e', [.5, 1.22, -2.3]); for (const q of [-1, 1]) { k.box(1.5, .5, .5, '#a4683a', [q * 4.6, .3, -2.9]); lamp(k, q * 6.4, -3.3); } }));
-  },
-  casa(s, o) {
-    room(s, 13, 8, tex(8, 8, c => { c.fillStyle = '#fff'; c.fillRect(0, 0, 8, 8); }), plankT('#d99a5b', '#cf8d4e'), '#fff6ea'); s.wall.color.set(o.wall);
-    s.add(kit(k => { k.box(3.1, 2.2, .14, '#a4683a', [0, 3.1, -3.95]); k.box(2.8, 1.9, .16, '#a7e3f7', [0, 3.1, -3.93], undefined, .02); k.sph(1, '#8ccc55', [-.3, 2.35, -3.86], [1.05, .42, .02]); k.sph(.25, '#ffe08a', [.85, 3.65, -3.86], [1, 1, .06]); k.box(.09, 1.9, .2, '#a4683a', [0, 3.1, -3.9]); k.box(2.8, .09, .2, '#a4683a', [0, 3.1, -3.9]); }));
   }
 };
-export const makeScene = (id, o = {}) => { const s = new T.Scene(); BUILD[id](s, o); s.add(new T.HemisphereLight(0xeaf6ff, 0xc9b28e, 1.75)); const l = new T.DirectionalLight(0xfff3dc, 2.35); l.position.set(-6, 11, 8); l.castShadow = true; l.shadow.mapSize.set(2048, 2048); Object.assign(l.shadow.camera, {left: -17, right: 17, top: 15, bottom: -15, near: 1, far: 52}); l.shadow.bias = -.0006; l.shadow.normalBias = .035; s.add(l, l.target); s.sun = l; return s; };
+export const makeScene = (id, o = {}) => { const s = new T.Scene(); BUILD[id](s, o); s.add(new T.HemisphereLight(0xeaf6ff, 0xc9b28e, 1.75)); const l = new T.DirectionalLight(0xfff3dc, 2.35); l.position.set(-6, 11, 8); l.castShadow = true; l.shadow.mapSize.setScalar(movil ? 1024 : 2048); Object.assign(l.shadow.camera, {left: -17, right: 17, top: 15, bottom: -15, near: 1, far: 52}); l.shadow.bias = -.0006; l.shadow.normalBias = .035; s.add(l, l.target); s.sun = l; return s; };
 
 /* ---------- pantalla y fotos ---------- */
 export const View = class {
-  constructor(cv) { this.r = new T.WebGLRenderer({canvas: cv, antialias: true, stencil: true, powerPreference: 'high-performance'}); this.r.shadowMap.enabled = true; this.r.shadowMap.type = T.PCFSoftShadowMap; this.cam = new T.OrthographicCamera(-1, 1, 1, -1, .1, 160); this.at = new T.Vector3(); this.v = new T.Vector3(); this.ray = new T.Raycaster(); this.pl = new T.Plane(new T.Vector3(0, 1, 0), 0); }
-  size(w, h) { this.w = w; this.h = h; this.r.setPixelRatio(Math.min(devicePixelRatio || 1, this.low ? (this.low > 1 ? 1 : 1.25) : 1.75)); this.r.setSize(w, h, false); // alto visible, en pasos: el dibujo entra igual en celular y en PC
+  constructor(cv) { this.r = new T.WebGLRenderer({canvas: cv, antialias: true, stencil: true, powerPreference: 'high-performance'}); this.r.shadowMap.enabled = true; this.r.shadowMap.type = movil ? T.PCFShadowMap : T.PCFSoftShadowMap; this.r.shadowMap.autoUpdate = false; this.n = 0; this.low = 0; this.cam = new T.OrthographicCamera(-1, 1, 1, -1, .1, 160); this.at = new T.Vector3(); this.v = new T.Vector3(); this.ray = new T.Raycaster(); this.pl = new T.Plane(new T.Vector3(0, 1, 0), 0); }
+  size(w, h) { this.w = w; this.h = h; this.r.setPixelRatio(Math.min(devicePixelRatio || 1, [movil ? 1.5 : 1.75, 1.25, 1, .8][this.low])); this.r.setSize(w, h, false); // alto visible, en pasos: el dibujo entra igual en celular y en PC
     const a = w / h, alto = this.alto = Math.max(this.in ? 12.6 : 12.4, (this.in ? 9 : 8.4) / a); Object.assign(this.cam, {left: -alto * a / 2, right: alto * a / 2, top: alto / 2, bottom: -alto / 2}); this.cam.updateProjectionMatrix(); }
-  lite(n) { this.low = n; if (n > 1) { this.r.shadowMap.enabled = false; this.r.shadowMap.needsUpdate = true; } this.size(this.w, this.h); }
+  lite(n) { this.low = n; this.size(this.w, this.h); }
   /* cámara isométrica: siempre desde la misma esquina, sin perspectiva */
   sigue(x, z, k, inside) { if (this.in !== inside) { this.in = inside; this.size(this.w, this.h); } this.at.lerp(this.v.set(x, inside ? 1.3 : .55, z), k); const D = 45; this.cam.position.set(this.at.x + D * .5, this.at.y + D * .5 * 1, this.at.z + D * .5); this.cam.lookAt(this.at.x, this.at.y, this.at.z); }
   px(x, y, z) { this.v.set(x, y, z).project(this.cam); return [(this.v.x + 1) / 2 * this.w, (1 - this.v.y) / 2 * this.h, this.v.z < 1]; }
   pick(px, py) { this.ray.setFromCamera(new T.Vector2(px / this.w * 2 - 1, 1 - py / this.h * 2), this.cam); const p = new T.Vector3(); return {o: this.ray.ray.origin.clone(), ground: this.ray.ray.intersectPlane(this.pl, p) ? p : null, box: b => { const q = new T.Vector3(), B = new T.Box3(new T.Vector3(b[0], b[1], b[2]), new T.Vector3(b[3], b[4], b[5])); const h = this.ray.ray.intersectBox(B, q); return h ? q.distanceTo(this.ray.ray.origin) : 0; }}; }
-  draw(s) { if (s.sun) { s.sun.target.position.set(this.at.x, 0, this.at.z); s.sun.position.set(this.at.x - 7, 11, this.at.z + 5); } this.r.render(s, this.cam); }
+  draw(s) { if (s !== this.s) { this.s = s; this.n = 0; } if (s.sun) { s.sun.castShadow = this.low < 3; if (this.n++ % (movil || this.low ? 2 : 1) === 0) this.r.shadowMap.needsUpdate = true; s.sun.target.position.set(this.at.x, 0, this.at.z); s.sun.position.set(this.at.x - 7, 11, this.at.z + 5); } this.r.render(s, this.cam); }
 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 let SR, SS, SC, SA; const shots = new Map();
