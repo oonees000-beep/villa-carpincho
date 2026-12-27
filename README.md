@@ -11,4 +11,4 @@ Para regenerar `public/juego.js` hacen falta `three@0.170.0` y `esbuild`:
 npx esbuild fuente/juego.js --bundle --minify --format=esm --alias:three/addons=./node_modules/three/examples/jsm --outfile=public/juego.js
 ```
 
-Se juega en https://oonees000-beep.github.io/villa-carpincho/
+Se juega en https://villa-carpincho.vercel.app/
