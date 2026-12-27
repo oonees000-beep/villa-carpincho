@@ -23,6 +23,8 @@ const limpiar = (p, q) => {
   if (Array.isArray(q.n) && ent(q.n[0], 0, 11) && ent(q.n[1], 0, 9) && ent(q.n[2], 1, 99)) p.n = q.n.slice(0, 3);
   if (q.l && typeof q.l === 'object') { const l = {}; for (const r of RANURAS) if (typeof q.l[r] === 'string' && /^[a-z]{2,12}$/.test(q.l[r])) l[r] = q.l[r]; p.l = l; }
   if (ent(q.c, -1, 3)) p.c = q.c;
+  // ficha del carpincho: día en que llegó, récords, prendas y estado de ánimo
+  if (Array.isArray(q.i) && q.i.length === 6 && q.i.every(v => ent(v, 0, 99999))) p.i = q.i.slice();
   if (LUGARES.has(q.s)) p.s = q.s;
   for (const k of ['x', 'z']) if (Number.isFinite(q[k])) p[k] = Math.max(-70, Math.min(70, q[k]));
   if (q.q === 0 || q.q === 1) p.q = q.q;

@@ -8,7 +8,7 @@ const casas = new Map(), deQuien = new Map(), id = (b, l) => b + '-' + l; let ca
 const meter = (k, c) => { casas.set(k, c); deQuien.set(c.o, k); };
 const cargar = () => cargado ??= (async () => { if (!guardado) return; const a = await redis('HGETALL', H); for (let i = 0; i < a.length; i += 2) try { const c = JSON.parse(a[i + 1]); if (/^\d+-\d+$/.test(a[i]) && c.o) meter(a[i], c); } catch { } })().catch(e => { cargado = null; throw e; });
 const num = (v, a, b) => Number.isFinite(v) ? Math.round(Math.max(a, Math.min(b, v)) * 100) / 100 : 0;
-export const muebles = f => Array.isArray(f) ? f.slice(0, 16).filter(m => Array.isArray(m) && typeof m[0] === 'string' && /^[a-z]{2,12}$/.test(m[0])).map(m => [m[0], num(m[1], -3.4, 3.4), num(m[2], -2.6, 2.6)]) : [];
+export const muebles = f => Array.isArray(f) ? f.slice(0, 25).filter(m => Array.isArray(m) && typeof m[0] === 'string' && /^[a-z]{2,12}$/.test(m[0])).map(m => [m[0], num(m[1], -3.4, 3.4), num(m[2], -2.6, 2.6)]) : [];
 const color = c => Number.isInteger(c) && c >= 0 && c < 6 ? c : 0;
 const partes = k => k.split('-').map(Number);
 /* cada dueño tiene un solo terreno; los nuevos llenan primero el barrio 1, después el 2… */

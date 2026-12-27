@@ -4,12 +4,13 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {planta, flor} from './mundo.js';
 
 export const BARRIOS = 10, PASO = 10.4, LARGO = 67, HONDO = 11.6, MX = 3.4, MZ = 2.6;
-const ACENTO = ['#e8485f', '#2f8fdc', '#ffb02e', '#e86aa6', '#8a6ad8', '#f0802e', '#14a3a0', '#d9b400', '#5b86b8', '#c8413a'];
+export const ACENTO = ['#e8485f', '#2f8fdc', '#ffb02e', '#e86aa6', '#8a6ad8', '#f0802e', '#14a3a0', '#d9b400', '#5b86b8', '#c8413a'];
 const HOJAS = ['#62b23c', '#3f9058', '#5fb845', '#f08fc0', '#a98be8', '#f0a04a', '#4aa86a', '#f2cf45', '#5a9ab0', '#e4576b'];
 export const CERCOS = ['#ffffff', '#ff8f9d', '#ffc93c', '#6fc0ff', '#9bdc5c', '#b99cf0'];
 /* 13 de un lado y 12 del otro (en el medio está la parada). El 1 queda al lado de la parada y los demás se van alejando. */
 export const LOTES = (() => { const L = []; for (let i = -6; i <= 6; i++) { L.push([i * PASO, -7, -1]); if (i) L.push([i * PASO, 7, 1]); } return L.sort((a, b) => Math.abs(a[0]) - Math.abs(b[0]) || a[1] - b[1] || a[0] - b[0]); })();
-export const cama = l => [LOTES[l][0], LOTES[l][1] + LOTES[l][2] * 1.5];
+/* la cama arranca al fondo del terreno; el dueño la puede mover, y viaja como un mueble más llamado 'nido' */
+export const cama = (l, casa) => { const n = casa && casa[1].find(m => m[0] === 'nido'); return n ? [LOTES[l][0] + n[1], LOTES[l][1] + n[2]] : [LOTES[l][0], LOTES[l][1] + LOTES[l][2] * 1.5]; };
 export const entrada = l => [LOTES[l][0], LOTES[l][2] * 3.7];
 export const loteEn = (x, z, m = 0) => LOTES.findIndex(q => Math.abs(x - q[0]) < PASO / 2 + m && Math.abs(z - q[1]) < 4.2 + m);
 export const FAROLES = [-5, -3, -1, 1, 3, 5].map(i => [i * PASO + PASO / 2, -2.75]);
@@ -29,9 +30,10 @@ const armar = (s, n) => {
   s.background = new T.Color('#86cf4e'); const M4 = new T.Matrix4(), V = new T.Vector3(), Q = new T.Quaternion(), EJE = new T.Vector3(0, 1, 0), C = new T.Color();
   for (const [casas, x, l] of [[1, 0, 13], [0, -10 * PASO, 7], [0, 10 * PASO, 7]]) { const t = suelo(casas, 40 + n); t.wrapS = T.RepeatWrapping; t.repeat.set(l, 1); const m = new T.Mesh(new T.PlaneGeometry(PASO * l, 31.2), toon({map: t})); m.rotation.x = -Math.PI / 2; m.position.x = x; m.receiveShadow = true; s.add(m); }
   // repetidos, de a tramos de calle: solo se dibuja lo que se ve
-  const rep = (geo, mat, tinta, L, sombra) => { const K = new Map(); L.forEach((p, i) => { const k = Math.floor(p[0] / 21); if (!K.has(k)) K.set(k, []); K.get(k).push([p, i]); }); const dónde = []; for (const A of K.values()) { const m = new T.InstancedMesh(geo, mat, A.length); A.forEach(([[x, z, q = 1, a = 0, c = '#fff'], i], j) => { m.setMatrixAt(j, M4.compose(V.set(x, 0, z), Q.setFromAxisAngle(EJE, a), new T.Vector3(q, q, q))); m.setColorAt(j, C.set(c)); dónde[i] = [m, j]; }); m.castShadow = !!sombra; m.receiveShadow = true; m.computeBoundingSphere(); s.add(m); if (tinta) { const l = new T.InstancedMesh(geo, tinta, A.length); l.instanceMatrix = m.instanceMatrix; l.boundingSphere = m.boundingSphere; s.add(l); } } return (i, c) => { const [m, j] = dónde[i]; m.setColorAt(j, C.set(c)); m.instanceColor.needsUpdate = true; }; };
+  const rep = (geo, mat, tinta, L, sombra) => { const K = new Map(); L.forEach((p, i) => { const k = Math.floor(p[0] / 21); if (!K.has(k)) K.set(k, []); K.get(k).push([p, i]); }); const dónde = []; for (const A of K.values()) { const m = new T.InstancedMesh(geo, mat, A.length); A.forEach(([[x, z, q = 1, a = 0, c = '#fff'], i], j) => { m.setMatrixAt(j, M4.compose(V.set(x, 0, z), Q.setFromAxisAngle(EJE, a), new T.Vector3(q, q, q))); m.setColorAt(j, C.set(c)); dónde[i] = [m, j]; }); rep.d = dónde; m.castShadow = !!sombra; m.receiveShadow = true; m.computeBoundingSphere(); s.add(m); if (tinta) { const l = new T.InstancedMesh(geo, tinta, A.length); l.instanceMatrix = m.instanceMatrix; l.boundingSphere = m.boundingSphere; s.add(l); } } return (i, c) => { const [m, j] = dónde[i]; m.setColorAt(j, C.set(c)); m.instanceColor.needsUpdate = true; }; };
+  const mueve = (m, j, x, z) => { m.setMatrixAt(j, M4.makeTranslation(x, 0, z)); m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere(); };
   const cerco = rep(borde(), VC, INK1, LOTES.map(q => [q[0], q[1], 1, q[2] > 0 ? Math.PI : 0]), 1), caja = rep(buzon(), VC, INK1, LOTES.map(q => [q[0] + 1.45, q[2] * 3.02, 1, 0]), 1);
-  rep(nido(), VC, INK2, LOTES.map((q, l) => cama(l)), 1);
+  rep(nido(), VC, INK2, LOTES.map((q, l) => cama(l)), 1); const nidos = rep.d; s.cama = (l, x, z) => mueve(...nidos[l], x, z);
   const G = planta(), r = rnd(100 + n * 7), tipo = {1: 'arbol', 2: 'pino', 3: 'palmera', 7: 'arbol', 9: 'pino'}[n] || 'arbol', A = [], F = [];
   for (let x = -96; x <= 96; x += 3.4) { A.push([x + r() * 1.6, -13.4 - r() * 1.4, .95 + r() * .35, r() * 6, tipo === 'palmera' ? '#fff' : HOJAS[n - 1]]); if (r() < .75) A.push([x + r() * 2, -17 - r() * 3, 1.1 + r() * .4, r() * 6, '#55a63a']); if (r() < .8) A.push([x + r() * 2, 17.2 + r() * 3, .9 + r() * .3, r() * 6, tipo === 'palmera' ? '#fff' : HOJAS[n - 1]]); }
   for (const e of [-1, 1]) for (let i = 0; i < 9; i++) A.push([e * (71.5 + r() * 3), (i - 4) * 3 + (i > 4 ? 1 : -1), 1.05, r() * 6, tipo === 'palmera' ? '#fff' : HOJAS[n - 1]]);
@@ -45,6 +47,6 @@ const armar = (s, n) => {
     k.box(2.6, .12, 1.1, c, [-.2, 2.1, 7.4], undefined, .05); k.box(2.4, 1.3, .08, '#bfeaf5', [-.2, 1.2, 7.85], undefined, .03); for (const x of [-1.35, .95]) k.cyl(.05, .05, 2.1, '#5b4650', [x, 1.05, 7]); k.box(1.9, .1, .45, '#c98d50', [-.2, .5, 7.5]); for (const x of [-.9, .5]) k.box(.09, .5, .35, '#5b4650', [x, .25, 7.5]); k.cyl(.04, .05, 2.4, '#5b4650', [1.75, 1.2, 6.8]); k.cyl(.36, .36, .07, c, [1.75, 2.45, 6.8], [Math.PI / 2, 0, 0]); k.cyl(.24, .24, .09, '#ffffff', [1.75, 2.45, 6.8], [Math.PI / 2, 0, 0]);
   }));
   // muebles de cada terreno
-  const M2 = Array(25).fill(null); s.muebles = M2; s.lote = (l, casa, mia) => { cerco(l, casa ? CERCOS[casa[2]] || '#fff' : '#cfe8b4'); caja(l, mia ? '#ffc93c' : casa ? c : '#e9e2dc'); (M2[l] || []).forEach(o => o.removeFromParent()); M2[l] = (casa ? casa[1] : []).map(([k, x, z]) => { const o = furniture(k); if (!o) return null; o.scale.setScalar(.8); o.position.set(LOTES[l][0] + Math.max(-MX, Math.min(MX, x)), 0, LOTES[l][1] + Math.max(-MZ, Math.min(MZ, z))); s.add(o); return o; }).filter(Boolean); };
+  const M2 = Array(25).fill(null); s.muebles = M2; s.lote = (l, casa, mia) => { cerco(l, casa ? CERCOS[casa[2]] || '#fff' : '#cfe8b4'); caja(l, mia ? '#ffc93c' : casa ? c : '#e9e2dc'); s.cama(l, ...cama(l, casa)); (M2[l] || []).forEach(o => o.removeFromParent()); M2[l] = (casa ? casa[1].filter(q => q[0] !== 'nido') : []).map(([k, x, z]) => { const o = furniture(k); if (!o) return null; o.scale.setScalar(.8); o.position.set(LOTES[l][0] + Math.max(-MX, Math.min(MX, x)), 0, LOTES[l][1] + Math.max(-MZ, Math.min(MZ, z))); s.add(o); return o; }).filter(Boolean); };
 };
 for (let n = 1; n <= BARRIOS; n++) BUILD['b' + n] = s => armar(s, n);

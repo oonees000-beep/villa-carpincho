@@ -74,7 +74,7 @@ const MK = {
 };
 const cloth = (g, o) => ({cloth: g, mat: toon(o)});
 const SLOT_BONE = {cabeza: 1, cara: 1, cuello: 0, cuerpo: 0, mano: 2};
-const PIV = [[0, 0, 0], [0, 1.45, 0], [.40, 1.23, .02], [-.40, 1.23, .02], [.22, .58, 0], [-.22, .58, 0]];
+let REDONDA; const PIV = [[0, 0, 0], [0, 1.45, 0], [.40, 1.23, .02], [-.40, 1.23, .02], [.22, .58, 0], [-.22, .58, 0]];
 const FACE = () => kit(k => { const n = M.nariz; for (const s of [-1, 1]) { k.sph(.036, '#1b0f0c', [s * n[0], n[1], n[2] - .008], [1, 1.35, .5]); } k.tube(M.boca, .0125, '#1b0f0c'); k.tube(M.linea, .0125, '#1b0f0c'); }, null);
 const EYES = () => kit(k => { for (const s of [-1, 1]) { k.sph(.097, '#170c0a', [s * EY[0], EY[1], EY[2]], [.9, 1.15, .95]); } }, null);
 const GLINT = (() => { let g; return () => { if (!g) { const L = []; for (const s of [-1, 1]) { L.push(new T.SphereGeometry(.03, 12, 8).translate(s * EY[0] + .012, EY[1] + .035, EY[2] + .078), new T.SphereGeometry(.014, 10, 6).translate(s * EY[0] - .024, EY[1] - .035, EY[2] + .085)); } g = mergeGeometries(L); } return new T.Mesh(g, new T.MeshBasicMaterial({color: 0xffffff})); }; })();
@@ -84,7 +84,7 @@ export class Avatar {
     this.o = new T.Group(); this.g = new T.Group(); this.o.add(this.g); this.look = {}; this.at = {}; this.p = 0; this.sitK = 0; this.ry = 0;
     const B = PIV.map(() => new T.Bone()); B.slice(1).forEach((b, i) => { b.position.set(...PIV[i + 1]); B[0].add(b); }); this.B = B; this.g.add(B[0]); this.g.updateMatrixWorld(true); this.sk = new T.Skeleton(B);
     const id = ref = ref % 250 + 1, m = toon({vertexColors: true, stencilWrite: true, stencilRef: id, stencilZPass: T.ReplaceStencilOp}); if (tint) m.color.set(tint);
-    this.body = this.skin(GEO.cuerpo, m); this.body.castShadow = this.body.receiveShadow = true;
+    this.body = this.skin(GEO.cuerpo, m); this.body.castShadow = this.body.receiveShadow = !movil; if (movil) { REDONDA ??= new T.Mesh(new T.CircleGeometry(.62, 20).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({color: 0x2a3a1a, transparent: true, opacity: .26, depthWrite: false})); this.mancha = REDONDA.clone(); this.mancha.position.y = .03; this.o.add(this.mancha); }
     this.line = this.skin(GEO.cuerpo, inkMat(.026, {stencilWrite: true, stencilRef: id, stencilFunc: T.NotEqualStencilFunc})); this.line.renderOrder = 5;
     this.eyes = new T.Group(); this.eyes.add(EYES(), GLINT()); this.hang(1, FACE()); this.hang(1, this.eyes);
     this.eyes.position.y = 0;
@@ -93,7 +93,7 @@ export class Avatar {
   hang(b, o) { const w = new T.Group(); w.position.set(-PIV[b][0], -PIV[b][1], -PIV[b][2]); w.add(o); this.B[b].add(w); return w; }
   set(look) {
     for (const s in SLOT_BONE) { const k = look[s] || null; if (this.look[s] === k) continue; this.look[s] = k; (this.at[s] || []).forEach(o => o.removeFromParent()); this.at[s] = [];
-      if (!k) continue; const r = MK[k](); if (r.cloth) { const a = this.skin(GEO[r.cloth], r.mat); a.castShadow = a.receiveShadow = true; this.at[s] = [a, this.skin(GEO[r.cloth], INK1)]; } else this.at[s] = [this.hang(SLOT_BONE[s], r)]; }
+      if (!k) continue; const r = MK[k](); if (r.cloth) { const a = this.skin(GEO[r.cloth], r.mat); a.castShadow = a.receiveShadow = !movil; this.at[s] = [a, this.skin(GEO[r.cloth], INK1)]; } else { if (movil) r.traverse(q => { q.castShadow = q.receiveShadow = false; }); this.at[s] = [this.hang(SLOT_BONE[s], r)]; } }
   }
   /* Cada articulación tiene un destino y va hacia él; encima se suma el paso, que avanza según la velocidad real. */
   empuje(v) { this.sv += v; }
@@ -103,10 +103,10 @@ export class Avatar {
     const walk = o.walk && !calm ? 1 : 0, run = walk && o.run ? 1 : 0, sit = !!o.sit && !o.walk && e < 0 && !o.swim, m = q => now ? 1 : 1 - Math.exp(-dt * q);
     // cambios de estado: cada uno da un empujoncito al resorte del cuerpo
     if (e !== this.emoA) { this.te = 0; this.emoA = e; if (e >= 0) this.sv -= 1.1; } else this.te += dt; const te = this.te;
-    if (sit !== this.sitA) { this.sitA = sit; this.sv += sit ? -2.6 : 2.6; } if (!!o.swim !== this.wetA) { this.wetA = !!o.swim; this.sv -= 2; if (!o.swim && !now) this.seco = 0; } this.seco += dt;
+    if (sit !== this.sitA) { this.sitA = sit; this.sv += sit ? -2.6 : 2.6; } if (!!o.swim !== this.wetA) { this.wetA = !!o.swim; if (this.mancha) this.mancha.visible = !o.swim; this.sv -= 2; if (!o.swim && !now) this.seco = 0; } this.seco += dt;
     if (this.k > .6 && !walk) { if (!this.freno) { this.freno = 1; this.sv -= 1.5; } } else if (walk) this.freno = 0;
     this.sv += (-230 * this.sq - 15 * this.sv) * dt; this.sq = Math.max(-.3, Math.min(.3, this.sq + this.sv * dt)); if (calm) this.sq = 0;
-    this.k += (walk - this.k) * m(12); this.kr += (run - this.kr) * m(8); const k = this.k, kr = this.kr, antes = sin(this.fase); this.fase += dt * (o.swim ? 7 : 12.5 + 5.5 * kr) * Math.max(walk, k); const f = sin(this.fase), c2 = cos(this.fase); this.piso = walk && !o.swim && antes * f < 0; // toca el suelo: sirve para el sonido y el polvo
+    this.k += (walk - this.k) * m(12); this.kr += (run - this.kr) * m(8); const k = this.k, kr = this.kr, antes = sin(this.fase); this.fase += dt * (o.swim ? 7 : 10.5 + 5 * kr) * Math.max(walk, k); const f = sin(this.fase), c2 = cos(this.fase); this.piso = walk && !o.swim && antes * f < 0; // toca el suelo: sirve para el sonido y el polvo
     let dg = this.ry - this.ryA; this.ryA = this.ry; if (dg > 3.14) dg -= 6.2832; if (dg < -3.14) dg += 6.2832; this.giro += (Math.max(-1, Math.min(1, dg / dt * .1)) - this.giro) * m(9);
     // destinos: cuerpo (y, x, z, giro) · cabeza (x, y, z) · brazos · patas
     const D = {by: 0, bx: 0, bz: 0, bg: 0, hx: 0, hy: 0, hz: 0, alx: 0, alz: 0, arx: 0, arz: 0, llx: 0, llz: 0, lrx: 0, lrz: 0, gx: 0, gy: 0, gz: 0}, S = {}; let shut = !calm && (t % 4.3 < .12 || t % 9.7 < .1), ry2 = 0, add = 0, rap = 14;
@@ -135,9 +135,9 @@ export class Avatar {
     if (this.seco < .75 && !o.swim && !calm) { const w = 1 - this.seco / .75; S.bg = sin(t * 46) * .3 * w; S.hz = (S.hz || 0) + sin(t * 46 + .7) * .22 * w; S.alz = (S.alz || 0) + .5 * w; S.arz = (S.arz || 0) - .5 * w; }
     const q = this.sa, M = m(rap), v = n => { q[n] = q[n] === undefined ? D[n] : q[n] + (D[n] - q[n]) * M; return q[n] + (S[n] || 0); };
     // paso: patas que se levantan, caderas y hombros cruzados, cabeza que compensa
-    const kp = o.swim ? 0 : k, z = .72 + .28 * kr, lev = (.075 + .05 * kr) * kp, br = calm ? 0 : sin(t * 2.2) * .012 * (1 - k), sy = this.sq + (S.sy || 0) + br + (kp ? (abs(c2) - .55) * .055 * kp : 0);
-    this.sa = q; r.position.set(0, v('by') + add + (.08 + .05 * kr) * abs(c2) * kp, 0); r.rotation.set(v('bx') + (.05 + .2 * kr) * kp, v('bg') + f * .1 * kp, v('bz') + c2 * .05 * kp - this.giro * .22 * k); r.scale.set(1 - sy * .55, 1 + sy, 1 - sy * .55);
-    h.rotation.set(v('hx') - (.03 + .13 * kr) * kp + abs(f) * .05 * kp, v('hy') - f * .07 * kp + this.giro * .3 * k, v('hz') - c2 * .05 * kp);
+    const kp = o.swim ? 0 : k, z = .72 + .28 * kr, lev = (.075 + .05 * kr) * kp, br = calm ? 0 : sin(t * 2.2) * .012 * (1 - k), sy = this.sq + (S.sy || 0) + br + (kp ? (abs(c2) - .55) * .035 * kp : 0);
+    this.sa = q; r.position.set(0, v('by') + add + (.05 + .05 * kr) * abs(c2) * kp, 0); r.rotation.set(v('bx') + (.05 + .2 * kr) * kp, v('bg') + f * .07 * kp, v('bz') + c2 * .03 * kp - this.giro * .22 * k); r.scale.set(1 - sy * .55, 1 + sy, 1 - sy * .55);
+    h.rotation.set(v('hx') - (.03 + .13 * kr) * kp + abs(f) * .03 * kp, v('hy') - f * .05 * kp + this.giro * .3 * k, v('hz') - c2 * .025 * kp);
     al.rotation.set(v('alx') - f * (this.look.mano ? .22 : z) * kp, 0, v('alz') + (.1 + .22 * kr) * kp); ar.rotation.set(v('arx') + f * z * kp, 0, v('arz') - (.1 + .22 * kr) * kp);
     ll.rotation.set(v('llx') + f * (1 + .15 * kr) * kp, 0, v('llz')); lr.rotation.set(v('lrx') - f * (1 + .15 * kr) * kp, 0, v('lrz')); ll.position.y = PIV[4][1] + Math.max(0, -c2) * lev; lr.position.y = PIV[5][1] + Math.max(0, c2) * lev;
     this.g.rotation.set(v('gx'), ry2, 0); this.g.position.set(0, v('gy'), v('gz'));
@@ -221,11 +221,11 @@ export const BUILD = {
     show(s, 'sol', 3.9, 1.3 - 1.96 * 1.2, -3.85, 1.2); show(s, 'redondos', 5.1, 1.3 - 1.96 * 1.2, -3.85, 1.2); show(s, 'pelota', 4.6 - .7, .5, -3.9); show(s, 'globo', 5.1, .3, -4.0); show(s, 'mono', 4.5, 1.2 - 1.38, -3.65);
   },
 };
-export const makeScene = (id, o = {}) => { const s = new T.Scene(); BUILD[id](s, o); s.add(new T.HemisphereLight(0xeaf6ff, 0xc9b28e, 1.75)); const l = new T.DirectionalLight(0xfff3dc, 2.35); l.position.set(-6, 11, 8); l.castShadow = true; l.shadow.mapSize.setScalar(movil ? 1024 : 2048); Object.assign(l.shadow.camera, {left: -17, right: 17, top: 15, bottom: -15, near: 1, far: 52}); l.shadow.bias = -.0006; l.shadow.normalBias = .035; s.add(l, l.target); s.sun = l; return s; };
+export const makeScene = (id, o = {}) => { const s = new T.Scene(); BUILD[id](s, o); s.add(new T.HemisphereLight(0xeaf6ff, 0xc9b28e, 1.75)); const l = new T.DirectionalLight(0xfff3dc, 2.35); l.position.set(-6, 11, 8); l.castShadow = true; l.shadow.mapSize.setScalar(movil ? 1024 : 2048); Object.assign(l.shadow.camera, {left: -19, right: 19, top: 19, bottom: -19, near: 1, far: 60}); l.shadow.bias = -.0006; l.shadow.normalBias = .035; s.add(l, l.target); s.sun = l; return s; };
 
 /* ---------- pantalla y fotos ---------- */
 export const View = class {
-  constructor(cv) { this.r = new T.WebGLRenderer({canvas: cv, antialias: true, stencil: true, powerPreference: 'high-performance'}); this.r.shadowMap.enabled = true; this.r.shadowMap.type = movil ? T.PCFShadowMap : T.PCFSoftShadowMap; this.r.shadowMap.autoUpdate = false; this.n = 0; this.low = 0; this.cam = new T.OrthographicCamera(-1, 1, 1, -1, .1, 160); this.at = new T.Vector3(); this.v = new T.Vector3(); this.ray = new T.Raycaster(); this.pl = new T.Plane(new T.Vector3(0, 1, 0), 0); }
+  constructor(cv) { this.r = new T.WebGLRenderer({canvas: cv, antialias: true, stencil: true, powerPreference: 'high-performance'}); this.r.shadowMap.enabled = true; this.r.shadowMap.type = movil ? T.PCFShadowMap : T.PCFSoftShadowMap; this.r.shadowMap.autoUpdate = false; this.n = 0; this.low = 0; this.pide = 1; const d = new T.Vector3(-7, 11, 5).normalize(); this.luz = [new T.Vector3().crossVectors(new T.Vector3(0, 1, 0), d).normalize(), new T.Vector3(), d]; this.luz[1].crossVectors(d, this.luz[0]).normalize(); this.foco = new T.Vector3(1e9, 0, 0); this.cam = new T.OrthographicCamera(-1, 1, 1, -1, .1, 160); this.at = new T.Vector3(); this.v = new T.Vector3(); this.ray = new T.Raycaster(); this.pl = new T.Plane(new T.Vector3(0, 1, 0), 0); }
   size(w, h) { this.w = w; this.h = h; this.r.setPixelRatio(Math.min(devicePixelRatio || 1, [movil ? 1.5 : 1.75, 1.25, 1, .8][this.low])); this.r.setSize(w, h, false); // alto visible, en pasos: el dibujo entra igual en celular y en PC
     const a = w / h, alto = this.alto = Math.max(this.in ? 12.6 : 12.4, (this.in ? 9 : 8.4) / a); Object.assign(this.cam, {left: -alto * a / 2, right: alto * a / 2, top: alto / 2, bottom: -alto / 2}); this.cam.updateProjectionMatrix(); }
   lite(n) { this.low = n; this.size(this.w, this.h); }
@@ -235,19 +235,20 @@ export const View = class {
   foto(s, w, h, k) { const c = document.createElement('canvas'); c.width = w; c.height = h; const a = new T.OrthographicCamera(-w / 2 / k, w / 2 / k, h / 2 / k, -h / 2 / k, .1, 400); a.position.set(110, 110, 110); a.lookAt(0, 0, 0); const v = s.sun.castShadow, pr = this.r.getPixelRatio(); s.sun.castShadow = false; this.r.setPixelRatio(1); this.r.setSize(w, h, false); this.r.render(s, a); c.getContext('2d').drawImage(this.r.domElement, 0, 0); s.sun.castShadow = v; this.r.setPixelRatio(pr); this.size(this.w, this.h); return c; }
   px(x, y, z) { this.v.set(x, y, z).project(this.cam); return [(this.v.x + 1) / 2 * this.w, (1 - this.v.y) / 2 * this.h, this.v.z < 1]; }
   pick(px, py) { this.ray.setFromCamera(new T.Vector2(px / this.w * 2 - 1, 1 - py / this.h * 2), this.cam); const p = new T.Vector3(); return {o: this.ray.ray.origin.clone(), ground: this.ray.ray.intersectPlane(this.pl, p) ? p : null, box: b => { const q = new T.Vector3(), B = new T.Box3(new T.Vector3(b[0], b[1], b[2]), new T.Vector3(b[3], b[4], b[5])); const h = this.ray.ray.intersectBox(B, q); return h ? q.distanceTo(this.ray.ray.origin) : 0; }}; }
-  draw(s) { if (s !== this.s) { this.s = s; this.n = 0; } if (s.sun) { s.sun.castShadow = this.low < 3; if (this.n++ % (movil || this.low ? 2 : 1) === 0) this.r.shadowMap.needsUpdate = true; s.sun.target.position.set(this.at.x, 0, this.at.z); s.sun.position.set(this.at.x - 7, 11, this.at.z + 5); } this.r.render(s, this.cam); }
+  sombra() { this.pide = 1; }
+  draw(s) { if (s !== this.s) { this.s = s; this.pide = 1; this.foco.x = 1e9; } if (s.sun) { s.sun.castShadow = this.low < 3; const c = s.sun.shadow.camera, tx = (c.right - c.left) / s.sun.shadow.mapSize.x, paso = movil ? Math.round(3 / tx) * tx : tx, [R, U, N] = this.luz; if (!movil || this.foco.distanceTo(this.at) > 2.6) { this.foco.copy(this.at); const q = this.at, e = [R, U, N].map((a, i) => i < 2 ? Math.round(q.dot(a) / paso) * paso : Math.round(q.dot(a) / 3) * 3); this.cen ??= new T.Vector3(); this.cen.set(0, 0, 0).addScaledVector(R, e[0]).addScaledVector(U, e[1]).addScaledVector(N, e[2]); this.pide = 1; } if (this.pide || !movil || ++this.n % 150 === 0) { this.r.shadowMap.needsUpdate = true; this.pide = 0; } s.sun.target.position.copy(this.cen); s.sun.position.copy(this.cen).addScaledVector(this.luz[2], 26); } this.r.render(s, this.cam); }
 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 let SR, SS, SC, SA; const shots = new Map();
-const studio = () => { if (SR) return; SR = new T.WebGLRenderer({antialias: true, alpha: true, stencil: true, preserveDrawingBuffer: true}); SR.setPixelRatio(1); SS = new T.Scene(); SS.add(new T.HemisphereLight(0xf2f8ff, 0xd9c2a0, 1.9)); const l = new T.DirectionalLight(0xfff3dc, 2.3); l.position.set(-3, 6, 7); SS.add(l); SC = new T.OrthographicCamera(-1.3, 1.3, 3.08, -.12, .1, 40); };
+const studio = () => { if (SR) return; SR = new T.WebGLRenderer({antialias: true, alpha: true, stencil: true, preserveDrawingBuffer: true}); SR.setPixelRatio(1); SS = new T.Scene(); SS.add(new T.HemisphereLight(0xf2f8ff, 0xd9c2a0, 1.9)); const l = new T.DirectionalLight(0xfff3dc, 2.3); l.position.set(-3, 6, 7); SS.add(l); SC = new T.OrthographicCamera(-1.4625, 1.4625, 3.46, -.14, .1, 40); };
 const grab = (w, h, s, c) => { SR.setSize(w, h, false); SR.render(s, c); const q = document.createElement('canvas'); q.width = w; q.height = h; q.getContext('2d').drawImage(SR.domElement, 0, 0); return q; };
 /* foto del carpincho: 2.6 × 3.2 unidades */
-export const shot = (look, back) => { const key = JSON.stringify(look) + (back ? 1 : 0); if (shots.has(key)) return shots.get(key); studio(); if (!SA) SA = new Avatar(); SA.set(look); SA.pose(1, {calm: 1, ya: 1}); SA.o.rotation.y = back ? .0 : .55; SS.add(SA.o); SC.position.set(0, 2.2, 12); SC.lookAt(0, 0, 0); SC.position.y += 0; const q = grab(494, 608, SS, SC); SA.o.removeFromParent(); if (shots.size > 80) shots.clear(); shots.set(key, q); return q; };
+export const shot = (look, back) => { const key = JSON.stringify(look) + (back ? 1 : 0); if (shots.has(key)) return shots.get(key); studio(); if (!SA) SA = new Avatar(); SA.set(look); SA.pose(1, {calm: 1, ya: 1}); SA.o.rotation.y = back ? .0 : .55; SS.add(SA.o); SC.position.set(0, 2.2, 12); SC.lookAt(0, 0, 0); SC.position.y += 0; const q = grab(494, 608, SS, SC); SA.o.removeFromParent(); if (shots.size > 220) shots.clear(); shots.set(key, q); return q; };
 /* figuritas para los minijuegos: el carpincho en varios cuadros de una animación */
 let CS, CC; const tiras = new Map();
 export const cuadros = (look, tipo) => { const key = tipo + JSON.stringify(look); if (tiras.has(key)) return tiras.get(key); studio(); const a = new Avatar(); a.set(look); CC ??= (() => { const c = new T.OrthographicCamera(-1.6, 1.6, 3.3, -.3, .1, 40); c.position.set(0, 1.5, 12); c.lookAt(0, 0, 0); return c; })(); SS.add(a.o); const Q = [], dos = (n, dt, o) => { for (let i = 0; i < n; i++) a.pose(9.3, {dt, ...o}); }, foto = () => Q.push(grab(320, 360, SS, CC));
   a.o.rotation.y = {nada: 1.2, salta: 1.25, corre: 1.15}[tipo] || (tipo === 'quieto' ? .25 : .3);
   if (tipo === 'nada') { dos(60, .03, {swim: 1, walk: 1}); a.o.rotation.z = -.1; for (let i = 0; i < 8; i++) { dos(1, 6.2832 / 56, {swim: 1, walk: 1}); foto(); } } else if (tipo === 'corre') { dos(60, .03, {walk: 1, run: 1}); for (let i = 0; i < 8; i++) { dos(1, 6.2832 / 144, {walk: 1, run: 1}); foto(); } } else if (tipo === 'salta') { dos(20, .0175, {emo: 0}); a.g.position.y = .2; foto(); } else if (tipo === 'festeja') { dos(30, .0616, {emo: 5}); for (let i = 0; i < 6; i++) { dos(1, .0616, {emo: 5}); foto(); } } else { dos(40, .03, {}); foto(); }
   a.drop(); if (tiras.size > 24) tiras.clear(); tiras.set(key, Q); return Q; };
-export const shotFurn = k => { const key = 'm' + k; if (shots.has(key)) return shots.get(key); studio(); const o = furniture(k); SS.add(o); const c = new T.OrthographicCamera(-1.9, 1.9, 1.63, -1.63, .1, 40); c.position.set(3, 5.4, 9); c.lookAt(0, k === 'lampara' ? 1.15 : .7, 0); const q = grab(420, 360, SS, c); o.removeFromParent(); shots.set(key, q); return q; };
-export {T, Kit, kit, GEO, toon, VC, INK2, INK1, rnd, waterT, lamp, dock, house, tower, bird, prism};
+export const shotFurn = k => { const key = 'm' + k; if (shots.has(key)) return shots.get(key); studio(); const o = furniture(k); SS.add(o); const c = new T.OrthographicCamera(-1.9, 1.9, 1.63, -1.63, .1, 40); c.position.set(3, 5.4, 9); c.lookAt(0, 0, 0); { const q = new T.Box3().setFromObject(o), a = [], v = new T.Vector3(); c.updateMatrixWorld(); for (const x of [q.min.x, q.max.x]) for (const y of [q.min.y, q.max.y]) for (const z of [q.min.z, q.max.z]) { v.set(x, y, z).applyMatrix4(c.matrixWorldInverse); a.push([v.x, v.y]); } const X = a.map(e => e[0]), Y = a.map(e => e[1]), mx = (Math.min(...X) + Math.max(...X)) / 2, my = (Math.min(...Y) + Math.max(...Y)) / 2, h = Math.max(1, (Math.max(...Y) - Math.min(...Y)) / 2, (Math.max(...X) - Math.min(...X)) / 2 / 1.1667) * 1.02; Object.assign(c, {left: mx - h * 1.1667, right: mx + h * 1.1667, top: my + h, bottom: my - h}); c.updateProjectionMatrix(); } const q = grab(420, 360, SS, c); o.removeFromParent(); shots.set(key, q); return q; };
+export {MK, FU as MUE, flower, cloth, T, Kit, kit, GEO, toon, VC, INK2, INK1, rnd, waterT, lamp, dock, house, tower, bird, prism};
