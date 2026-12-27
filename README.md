@@ -59,4 +59,4 @@ El suelo se pinta de a baldosas en un ayudante aparte (`fuente/suelo.js`) y las 
 
 Intercambios: `servidor/cambios.js` (la mesa y el cierre, que se guarda para los dos en una sola operación) y `fuente/cambio.js` (pantalla). Música: `fuente/musica.py` compone y sintetiza los temas originales de `public/musica`. Chat: `servidor/filtro.js`. Pasar la partida a otro aparato: `servidor/paso.js`.
 
-Cuentas con Google: `servidor/cuentas.js` y `fuente/cuenta.js`. Se activan con la variable `GOOGLE_CLIENT_ID` en Vercel (es un dato público; no se usa clave secreta). Sin esa variable, el botón no aparece y el juego anda igual.
+Cuentas con Google: `servidor/cuentas.js` y `fuente/cuenta.js`. El ID de cliente está en `servidor/cuentas.js` (es un dato público; no se usa clave secreta) y se puede cambiar con la variable `GOOGLE_CLIENT_ID`.

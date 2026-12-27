@@ -2,7 +2,7 @@
 // No se guardan correo, nombre ni foto: solo una huella del número de cuenta. El ID de cliente es público (no es una clave).
 import { createHash, createHmac, createPublicKey, verify, randomBytes, timingSafeEqual } from 'node:crypto';
 import { redis, guardado } from './casas.js';
-export const CLIENTE = process.env.GOOGLE_CLIENT_ID || '';
+export const CLIENTE = process.env.GOOGLE_CLIENT_ID || '117482200983-g8aedr9467eleur2urgmekeji2t2uto5.apps.googleusercontent.com';
 const PRUEBA = !process.env.VERCEL && process.env.VILLA_PRUEBA_CLAVES; // solo para las pruebas en la compu
 const CERT = 'https://www.googleapis.com/oauth2/v3/certs', SELLO = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || randomBytes(32).toString('hex');
 const h = (a, b) => createHash('sha256').update(a + ':' + b).digest('hex').slice(0, 40), C = q => 'villa:cuenta:' + q, SE = t => 'villa:sesion:' + h('sesion', t), DIAS = 180 * 86400;
