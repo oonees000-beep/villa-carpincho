@@ -1,4 +1,4 @@
-import {suena,conSonido,ponerSonido,ambiente} from './sonidos.js';
+import {suena,conSonido,ponerSonido,ambiente,cargados} from './sonidos.js';
 import {load,Avatar,Motas,View,makeScene,furniture,shot,shotFurn,tex,movil,T} from './escena.js';
 import {sala} from './sala.js';
 import {BARRIOS,LOTES,CERCOS,FAROLES,LARGO,HONDO,PASO,MX,MZ,cama,entrada,loteEn} from './barrio.js';
@@ -229,7 +229,7 @@ $('intro').oncancel=e=>e.preventDefault();
 const saludo=()=>({...(S.casa||{}),f:misMuebles(),c:S.cerco});
 /* calidad automática: baja si el equipo no llega y vuelve a subir si le sobra (no insiste si ya se trabó dos veces) */
 let last=0,fa=16,fn=0,lvl=0,caidas=0,cuadro=0,resto=0;const loop=n=>{requestAnimationFrame(loop);if(!G&&$('pn').open&&++cuadro%3)return;if(n-last<400&&!G&&!$('pn').open){fa+=(n-last-fa)*.04;if(++fn>90&&fa>27&&lvl<3){lvl++;caidas++;fn=0;fa=20;view.lite(lvl)}else if(fn>900&&fa<18.500&&lvl>0&&caidas<3){lvl--;fn=0;view.lite(lvl)}}const dt=Math.min(.05,(n-last)/1000||0);last=n;T0+=dt;tick(dt);if(!G)draw(dt);if(G){g=gx;g.setTransform(2,0,0,2,0,0);g.lineJoin=g.lineCap='round';if(!G.end){G.t+=dt;const p0=G.q.pts,v0=G.q.v,fin=G.m.up(G.q,dt,G.t);if(G.q.pts>p0)suena('punto');else if(G.q.pts<p0||G.q.v<v0)suena('golpe');if(fin)endGame()}if(G){G.m.dr(G.q,G.t);txt(String(G.q.pts),180,28,32,'center')}}};
-const start=async d=>{try{await Promise.all([load(),document.fonts?Promise.race([document.fonts.load('400 20px "Lilita One"'),new Promise(r=>setTimeout(r,2500))]).catch(()=>{}):0]);view=new View(cv);if(location.hash==='#medir')window.medir=view}catch(e){$('load').textContent='No se pudo abrir el mundo 3D en este navegador. Probá recargar o usar otro.';return}
+const start=async d=>{try{await Promise.all([load(),document.fonts?Promise.race([document.fonts.load('400 20px "Lilita One"'),new Promise(r=>setTimeout(r,2500))]).catch(()=>{}):0]);view=new View(cv);if(location.hash==='#medir'){window.medir=view;window.sonidos=cargados}}catch(e){$('load').textContent='No se pudo abrir el mundo 3D en este navegador. Probá recargar o usar otro.';return}
  addEventListener('resize',fit);fit();paint();const id=d&&SC[d.sc]?d.sc:'mundo';goTo(id,d&&Number.isFinite(d.x)&&Number.isFinite(d.z)?[d.x,d.z]:null);draw(.016);$('load').remove();if(!S.in){$('i-n').onclick();$('intro').showModal()}requestAnimationFrame(loop);online()};
 
 /* ---------- guardado y otros jugadores ---------- */

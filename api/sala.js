@@ -9,7 +9,10 @@ const LUGARES = new Set(['mundo', 'tienda', 'club', ...Array.from({ length: casa
 const RANURAS = ['cabeza', 'cara', 'cuello', 'cuerpo', 'mano'];
 const MAX = 80, MAX_IP = 10, GRACIA = 5000, RITMO = 80;
 
-const server = http.createServer((req, res) => { res.setHeader('content-type', 'application/json'); res.setHeader('cache-control', 'no-store'); res.end(JSON.stringify({ sala: 'villa-carpincho', jugadores: gente.size, casasGuardadas: casas.guardado })); });
+const server = http.createServer(async (req, res) => {
+  let casasOcupadas = null; try { casasOcupadas = (await casas.censo()).reduce((a, b) => a + b, 0); } catch { }
+  res.setHeader('content-type', 'application/json'); res.setHeader('cache-control', 'no-store'); res.end(JSON.stringify({ sala: 'villa-carpincho', jugadores: gente.size, casasGuardadas: casas.guardado, casasOcupadas }));
+});
 const wss = new WebSocketServer({ server, maxPayload: 3072 });
 const gente = new Map(); // id público -> {ws, p, ip, fichas, t, adios}
 let sucios = new Set(), idos = new Set(), reloj = null, pulso = null;
