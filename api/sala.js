@@ -4,6 +4,7 @@ import http from 'node:http';
 import { createHash } from 'node:crypto';
 import { WebSocketServer } from 'ws';
 import * as casas from '../servidor/casas.js';
+import * as nombres from '../servidor/nombres.js';
 import * as amigos from '../servidor/amigos.js';
 
 const LUGARES = new Set(['mundo', 'tienda', 'club', ...Array.from({ length: casas.BARRIOS }, (_, i) => 'b' + (i + 1))]);
@@ -19,8 +20,8 @@ const gente = new Map(); // id público -> {ws, p, ip, fichas, t, adios}
 let sucios = new Set(), idos = new Set(), reloj = null, pulso = null;
 
 const ent = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
-const limpiar = (p, q) => {
-  if (Array.isArray(q.n) && ent(q.n[0], 0, 11) && ent(q.n[1], 0, 9) && ent(q.n[2], 1, 99)) p.n = q.n.slice(0, 3);
+const limpiar = (p, q) => { // si eligió un nombre propio, manda ese
+  if (typeof p.n !== 'string' && Array.isArray(q.n) && ent(q.n[0], 0, 11) && ent(q.n[1], 0, 9) && ent(q.n[2], 1, 99)) p.n = q.n.slice(0, 3);
   if (q.l && typeof q.l === 'object') { const l = {}; for (const r of RANURAS) if (typeof q.l[r] === 'string' && /^[a-z]{2,12}$/.test(q.l[r])) l[r] = q.l[r]; p.l = l; }
   if (ent(q.c, -1, 3)) p.c = q.c;
   // ficha del carpincho: día en que llegó, récords, prendas y estado de ánimo
@@ -54,7 +55,7 @@ const amistad = async (j, o) => {
   enviar(j.ws, { t: 'amr', r }); listar(j); if (r === 'nuevo' || r === 'amigos' || r === 'fuera') for (const q of conCodigo(f)) { if (r !== 'fuera') enviar(q.ws, { t: 'amn', r, n: j.p.n }); listar(q); }
 };
 // terreno propio: la llave del dueño no se comparte ni se guarda, solo su huella
-const mudar = (j, o) => { if (typeof o.d !== 'string' || !/^[a-f0-9]{32}$/.test(o.d) || j.duenio) return void (j.duenio && casas.ocupar(j.duenio, j.p.n, j.ip).then(k => k && enviar(j.ws, { t: 'mia', k, g: casas.guardado })).catch(() => { })); const cod = amigos.codigo(o.d); j.p.f = cod; const d = j.duenio = createHash('sha256').update('casa:' + o.d).digest('hex').slice(0, 20); casas.ocupar(d, j.p.n, j.ip, o.casa).then(k => { if (k) j.p.h = k; perfil(j); listar(j); enviar(j.ws, { t: 'mia', k, g: casas.guardado }); if (k) novedad(k); marcar(j); }).catch(() => { j.duenio = null; enviar(j.ws, { t: 'mia', k: null, err: 1 }); }); };
+const mudar = (j, o) => { if (typeof o.d !== 'string' || !/^[a-f0-9]{32}$/.test(o.d) || j.duenio) return void (j.duenio && casas.ocupar(j.duenio, j.p.n, j.ip).then(k => k && enviar(j.ws, { t: 'mia', k, g: casas.guardado })).catch(() => { })); const cod = amigos.codigo(o.d); j.p.f = cod; const d = j.duenio = createHash('sha256').update('casa:' + o.d).digest('hex').slice(0, 20); nombres.mio(cod).then(q => { if (q) j.p.n = q.n; enviar(j.ws, { t: 'nom', r: 'es', ...(q || {}) }); return casas.ocupar(d, j.p.n, j.ip, o.casa); }).then(k => { if (k) j.p.h = k; perfil(j); listar(j); enviar(j.ws, { t: 'mia', k, g: casas.guardado }); if (k) novedad(k); marcar(j); }).catch(() => { j.duenio = null; enviar(j.ws, { t: 'mia', k: null, err: 1 }); }); };
 const avisar = () => { reloj ??= setTimeout(repartir, RITMO); };
 const sacar = id => { const j = gente.get(id); if (!j) return; clearTimeout(j.adios); gente.delete(id); sucios.delete(id); idos.add(id); avisar(); if (!gente.size) { clearInterval(pulso); pulso = null; } };
 const latir = () => { for (const [id, j] of gente) { if (!j.ws) continue; if (!j.vivo) { j.ws.terminate(); continue; } j.vivo = false; j.ws.ping(); } };
@@ -81,6 +82,11 @@ wss.on('connection', (ws, req) => {
     const j = gente.get(yo); if (!j || j.ws !== ws) return; const n = Date.now(); j.fichas = Math.min(40, j.fichas + (n - j.t) / 50); j.t = n; if (j.fichas < 1) return; j.fichas--; j.vivo = true;
     if (ent(o.v, 1, casas.BARRIOS)) return void casas.barrio(o.v).then(l => enviar(ws, { t: 'b', b: o.v, l })).catch(() => { });
     if (o.d) return void mudar(j, o);
+    if (typeof o.nombre === 'string' || typeof o.codigo === 'string') {
+      if (!j.p.f || n - (j.nt || 0) < 1200) return enviar(ws, { t: 'nom', r: 'despacio' }); j.nt = n;
+      if (typeof o.codigo === 'string') return void nombres.regalo(j.p.f, o.codigo).then(c => enviar(ws, { t: 'pre', c })).catch(() => enviar(ws, { t: 'nom', r: 'error' }));
+      return void nombres.cambiar(j.p.f, o.nombre).then(q => { enviar(ws, { t: 'nom', ...q }); if (q.r !== 'listo') return; j.p.n = q.n; marcar(j); perfil(j); const k = casas.cambiar(j.duenio, { n: q.n }); if (k) novedad(k); }).catch(() => enviar(ws, { t: 'nom', r: 'error' }));
+    }
     if (typeof o.am === 'string') { if (!j.p.f || n - (j.at || 0) < 250) return; j.at = n; return void amistad(j, o); }
     if (o.censo) return void casas.censo().then(c => enviar(ws, { t: 'n', n: c })).catch(() => { });
     if (o.casa && typeof o.casa === 'object' && j.duenio) { const k = casas.cambiar(j.duenio, { f: o.casa.f, c: o.casa.c, n: j.p.n }); if (k) novedad(k); return; }
