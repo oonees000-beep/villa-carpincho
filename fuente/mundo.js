@@ -28,7 +28,7 @@ const orilla = (x, z, m) => lago(x, z, 1 + m * .35) || z > mar(x) - m || cerca(R
 const enSenda = (x, z, m) => SENDAS.some(([w, P]) => cerca(P, x, z) < w / 2 + m);
 
 export const ZONAS = [
-  {n: 'Plaza', x: -1, z: 4.3, c: '#ffc93c', in: (x, z) => Math.hypot((x + 3) / 15, (z - 1) / 10) < 1},
+  {n: 'Plaza', x: -1, z: 3, c: '#ffc93c', in: (x, z) => Math.hypot((x + 3) / 15, (z - 1) / 10) < 1},
   {n: 'Montaña nevada', x: 2, z: -31, c: '#ffffff', in: (x, z) => z < -26 + Math.sin(x * .2) * 1.5 && x > -21 && x < 24},
   {n: 'Bosque', x: -33, z: -12, c: '#3f9a4a', in: (x, z) => x < -20 && z < -5},
   {n: 'Quebrada', x: 48, z: -22, c: '#e8734a', in: (x, z) => x > 33 && z < -9},
@@ -115,7 +115,7 @@ sembrar();
 const YO = {value: new T.Vector3()};
 const calado = m => { const q = m.clone(), antes = m.onBeforeCompile; q.onBeforeCompile = (h, r) => { antes.call(q, h, r); h.uniforms.uYo = YO;
   h.vertexShader = h.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOjo;').replace('#include <project_vertex>', '#include <project_vertex>\nvOjo = -mvPosition.xyz;');
-  h.fragmentShader = h.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vOjo;\nuniform vec3 uYo;').replace('void main() {', 'void main() {\nvec3 yo = -(viewMatrix * vec4(uYo, 1.)).xyz;\nif (vOjo.z < yo.z - .75) { float d = length(vOjo.xy / vOjo.z - yo.xy / yo.z) * yo.z; if (d < 1.5 && (d < 1.05 || mod(floor(gl_FragCoord.x * .5) + floor(gl_FragCoord.y * .5), 2.) < 1.)) discard; }'); };
+  h.fragmentShader = h.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vOjo;\nuniform vec3 uYo;').replace('void main() {', 'void main() {\nvec3 yo = -(viewMatrix * vec4(uYo, 1.)).xyz;\nif (vOjo.z < yo.z - .6) { float d = length(vOjo.xy - yo.xy); if (d < 1.55 && (d < 1.1 || mod(floor(gl_FragCoord.x * .5) + floor(gl_FragCoord.y * .5), 2.) < 1.)) discard; }'); };
   q.customProgramCacheKey = () => m.customProgramCacheKey() + 'calado' + m.type; return q; };
 
 /* ---------- construcción ---------- */
@@ -171,4 +171,7 @@ BUILD.mundo = (s, o) => {
   const mg = kit(k => { k.cyl(.34, .34, .1, '#ffc62e', [0, 0, 0], [Math.PI / 2, 0, 0]); k.cyl(.2, .2, .13, '#ffe48a', [0, 0, 0], [Math.PI / 2, 0, 0]); }, INK1); s.monedas = MONEDAS.map(([x, z]) => { const q = mg.clone(); q.position.set(x, .8, z); s.add(q); return q; });
 };
 /* lo que tapa al jugador se vuelve transparente */
-export const destapar = (s, x, z) => { YO.value.set(x, .75, z); for (const t of s.tapan) { const v = x > t.x - t.a - .3 && x < t.x + t.a + .3 && z < t.z - .3 && z > t.z - t.f * 1.15; if (v === !!t.v) continue; t.v = v; t.q.traverse(m => { if (!m.isMesh) return; if (m.material.side === T.BackSide) { m.visible = !v; return; } m.userData.o ??= m.material; const cambia = q => { const c = q.clone(); c.transparent = true; c.opacity = .3; c.depthWrite = false; return c; }; m.material = v ? (m.userData.v ??= Array.isArray(m.userData.o) ? m.userData.o.map(cambia) : cambia(m.userData.o)) : m.userData.o; }); } };
+export const destapar = (s, x, z) => { YO.value.set(x, .75, z); for (const t of s.tapan) { const dx = t.x - x, dz = t.z - z, hacia = (dx + dz) * .7071, lado = Math.abs(dx - dz) * .7071, v = lado < t.a * 1.15 + .3 && hacia > .5 && hacia < t.f * 1.42 && !(z > t.z + t.a * .5 && dx < t.a); if (v === !!t.v) continue; t.v = v; t.q.traverse(m => { if (!m.isMesh) return; if (m.material.side === T.BackSide) { m.visible = !v; return; } m.userData.o ??= m.material; const cambia = q => { const c = q.clone(); c.transparent = true; c.opacity = .3; c.depthWrite = false; return c; }; m.material = v ? (m.userData.v ??= Array.isArray(m.userData.o) ? m.userData.o.map(cambia) : cambia(m.userData.o)) : m.userData.o; }); } };
+
+/* pasa del mundo a la hoja del mapa isométrico de 1000 × 600 */
+export const enMapa = (x, z) => [500 + (x - z) * .7071 * 6.45, 300 + (x + z) * .7071 * .577 * 6.45];
