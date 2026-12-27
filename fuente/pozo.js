@@ -1,7 +1,7 @@
 // La Gran Excavación: el pozo visto de costado. El servidor dice qué está cavado y qué sale; acá se dibuja y se juega.
 import {shotFurn} from './escena.js';
 import {minero, CICLO, GOLPE} from './minero.js';
-import {suena} from './sonidos.js';
+import {suena, musica} from './sonidos.js';
 import {nitidez} from './ajustes.js';
 import {ANCHO, ALTO, TUBO, FILAS, CAPAS, ENERGIA, PALAS, capaDe, tubo, mena, golpes} from './capas.js';
 import {TESOROS} from './tesoros.js';
@@ -40,8 +40,8 @@ const salio = (q, c, r) => { const S = op.S, x = c + .5, y = r + .3; if (q.o) { 
   if (q.h) { if (S.huevos.length >= 6) { S.coins += 150; flota('+150', x, y, '#ffe27a', 'n'); } else { S.huevos.push(huevoDe()); brillos(x, y, '#ff9fd0', 26); tarjetas.push({huevo: 1, ti: '¡Un huevo misterioso!', d: 'Está calentito y se mueve. Va a nacer mañana a la mañana.'}); } }
   if (q.p !== undefined) { brillos(x, y, CAPAS[q.p][6], 40); tiembla = 14; S.coins += 1000; tarjetas.push({pieza: q.p, ti: `¡La pieza ${q.p + 1} del portal!`, d: 'Tu nombre queda grabado en ella para siempre. Ganaste 1.000 naranjas. Ahora hay que prenderla con cristales.'}); } op.save(); };
 /* ---------- entrar y salir ---------- */
-export const entrar = () => { if (on) return; if (!op.pedir({pz: 'entra'})) { op.toast('Para bajar al pozo necesitás conexión. Probá en un ratito.'); suena('error'); return; } on = true; ir = golpe = espera = dedo = null; P = []; F = []; calor = 0; me.x = TUBO[0]; me.y = -1; yendo = 0; me.px = me.x; me.py = me.y; cx = me.x + .5; cy = me.y; $('pz').hidden = false; document.body.classList.add('jugando'); medir(); pinta(); suena('puerta'); manda(1); $('pzc').focus({preventScroll: true}); if (!op.S.vioPozo) { op.S.vioPozo = 1; op.save(); ayuda(); } };
-export const salir = () => { if (!on) return; on = false; yendo = 0; delete op.S.pozo; op.save(); for (const k in teclas) delete teclas[k]; $('pz').hidden = true; $('pzt').hidden = true; tarjetas = []; hojas.clear(); document.body.classList.remove('jugando'); op.pedir({pz: 'sale'}); suena('puerta'); op.sale(); };
+export const entrar = () => { if (on) return; if (!op.pedir({pz: 'entra'})) { op.toast('Para bajar al pozo necesitás conexión. Probá en un ratito.'); suena('error'); return; } on = true; ir = golpe = espera = dedo = null; P = []; F = []; calor = 0; me.x = TUBO[0]; me.y = -1; yendo = 0; me.px = me.x; me.py = me.y; cx = me.x + .5; cy = me.y; $('pz').hidden = false; document.body.classList.add('jugando'); medir(); pinta(); musica('pozo'); suena('puerta'); manda(1); $('pzc').focus({preventScroll: true}); if (!op.S.vioPozo) { op.S.vioPozo = 1; op.save(); ayuda(); } };
+export const salir = () => { if (!on) return; on = false; yendo = 0; delete op.S.pozo; op.save(); for (const k in teclas) delete teclas[k]; $('pz').hidden = true; $('pzt').hidden = true; tarjetas = []; hojas.clear(); document.body.classList.remove('jugando'); op.pedir({pz: 'sale'}); musica(null); suena('puerta'); op.sale(); };
 /* se sale solo desde arriba, tocando el cartelito que cuelga del cartel de la entrada */
 let yendo = 0; const SAL = [ANCHO / 2 - 1.25, -2.92, ANCHO / 2 + 1.25, -2.02], enSalir = (x, y) => x > SAL[0] - .1 && x < SAL[2] + .1 && y > SAL[1] - .15 && y < SAL[3] + .15;
 const irASalir = () => { golpe = null; dedo = null; if (me.y < 0 && Math.abs(me.x - TUBO[0]) < 2) return salir(); ir = camino(TUBO[0], -1); yendo = 1; suena('tic'); };

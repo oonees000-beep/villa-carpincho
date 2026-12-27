@@ -56,27 +56,29 @@ const bajaRopa = async () => { const r = await fetch(document.querySelector('lin
 export const load = async () => { const r = await fetch(document.querySelector('link[href^="carpincho.json"]')?.href || 'carpincho.json'); if (!r.ok) throw Error('carpincho.json'); M = await r.json(); abrir(M, ['cuerpo', 'copa', 'nube']); GEO.hoja = follaje(); };
 /* copa de árbol: globos de hojas que se funden entre sí, con la luz de arriba ya puesta en el color */
 const follaje = () => { const L = [[0, .62, 0, .92], [.72, .1, .28, .74], [-.74, .06, .2, .76], [.18, -.02, .78, .74], [-.16, .02, -.78, .74], [.62, .05, -.56, .66], [-.58, .02, -.6, .64], [-.42, .1, .7, .62], [.42, .62, .4, .62], [-.46, .58, .22, .62], [0, -.42, 0, .86]];
-  const b = new T.IcosahedronGeometry(1, 8); b.deleteAttribute('uv'); b.deleteAttribute('normal'); const g = mergeVertices(b, 1e-4), p = g.attributes.position, d = new T.Vector3(), C = new Float32Array(p.count * 3);
+  const b = new T.IcosahedronGeometry(1, 7); b.deleteAttribute('uv'); b.deleteAttribute('normal'); const g = mergeVertices(b, 1e-4), p = g.attributes.position, d = new T.Vector3(), C = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { d.fromBufferAttribute(p, i).normalize(); let s = 0; const k = 13; for (const [x, y, z, r] of L) { const m = d.x * x + d.y * y + d.z * z, q = m * m - (x * x + y * y + z * z - r * r); if (q > 0) s += Math.exp(k * (m + Math.sqrt(q))); } const r = Math.log(s) / k; p.setXYZ(i, d.x * r * .98, 2.36 + d.y * r * .94, d.z * r * .98); }
   g.computeVertexNormals(); const n = g.attributes.normal; for (let i = 0; i < p.count; i++) { const y = (p.getY(i) - 1.1) / 2.7, v = Math.max(0, Math.min(1, y)) * .22 + n.getY(i) * .1; C[i * 3] = .84 + v * 1.15; C[i * 3 + 1] = .86 + v * .62; C[i * 3 + 2] = .9 + v * .1; } g.setAttribute('luz', new T.BufferAttribute(C, 3)); return g; };
 export const tex = (w, h, f, rep) => { const c = document.createElement('canvas'), q = w * h <= 262144 && w > 16 ? 2 : 1, g = c.getContext('2d'); c.width = w * q; c.height = h * q; g.scale(q, q); f(g, w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; if (rep) { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(...rep); } return t; };
 
 /* arma muchas piezas de un color en una sola malla */
+/* junta los vértices repetidos: la placa trabaja entre tres y cinco veces menos */
+const SOLD = new WeakMap(), suelda = g => { let q = SOLD.get(g); if (!q) { q = g.clone(); for (const k of Object.keys(q.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'luz') q.deleteAttribute(k); q = mergeVertices(q, 1e-4); SOLD.set(g, q); } return q; };
 const CAJAS = new Map();
 class Kit {
   constructor() { this.g = []; if (location.hash === '#medir') (window.piezas ??= []).push(this.d = []); }
   add(geo, c, p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1]) {
-    let g = geo.index ? geo.toNonIndexed() : geo.clone(); const luz = g.attributes.luz; for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+    let g = (geo.index ? geo : suelda(geo)).clone(); const luz = g.attributes.luz; for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
     g.applyMatrix4(new T.Matrix4().compose(new T.Vector3(...p), new T.Quaternion().setFromEuler(new T.Euler(...r)), new T.Vector3(...s)));
     const n = g.attributes.position.count, a = new Float32Array(n * 3), q = new T.Color(c); for (let i = 0; i < n; i++) { a[i * 3] = q.r; a[i * 3 + 1] = q.g; a[i * 3 + 2] = q.b; } if (luz) for (let i = 0; i < n * 3; i++) a[i] *= luz.array[i];
     g.setAttribute('color', new T.BufferAttribute(a, 3)); g.clearGroups(); this.g.push(g); if (this.d) { g.computeBoundingBox(); this.d.push([...g.boundingBox.min.toArray(), ...g.boundingBox.max.toArray(), c]); } return this;
   }
-  box(w, h, d, c, p, r, q = .06) { q = Math.min(q, w / 2.05, h / 2.05, d / 2.05); const e = [w, h, d, q].map(v => v.toFixed(3)).join(); let g = CAJAS.get(e); if (!g) { g = Math.max(w, h, d) < .3 ? new T.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, 2, q); if (CAJAS.size < 400) CAJAS.set(e, g); } return this.add(g, c, p, r); }
+  box(w, h, d, c, p, r, q = .06) { q = Math.min(q, w / 2.05, h / 2.05, d / 2.05); const e = [w, h, d, q].map(v => v.toFixed(3)).join(); let g = CAJAS.get(e); if (!g) { g = Math.max(w, h, d) < .3 ? new T.BoxGeometry(w, h, d) : suelda(new RoundedBoxGeometry(w, h, d, Math.max(w, h, d) < .8 ? 1 : 2, q)); if (CAJAS.size < 400) CAJAS.set(e, g); } return this.add(g, c, p, r); }
   cyl(a, b, h, c, p, r, n = 28) { return this.add(new T.CylinderGeometry(a, b, h, n), c, p, r); }
-  sph(r, c, p, s, e) { const q = Math.max(...(s || [1])) * r * (this.fino ? 2.2 : 1); return this.add(q < .08 ? new T.SphereGeometry(r, 8, 6) : q < .2 ? new T.SphereGeometry(r, 14, 9) : new T.SphereGeometry(r, 20, 13), c, p, e, s); }
+  sph(r, c, p, s, e) { const q = Math.max(...(s || [1])) * r * (this.fino ? 2.2 : 1); return this.add(q < .08 ? new T.SphereGeometry(r, 8, 6) : q < .3 ? new T.SphereGeometry(r, 14, 9) : new T.SphereGeometry(r, 20, 13), c, p, e, s); }
   tor(R, r, c, p, e = [Math.PI / 2, 0, 0], s) { return this.add(new T.TorusGeometry(R, r, 12, 40), c, p, e, s); }
   tube(pts, r, c) { return this.add(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...p))), pts.length * (this.fino ? 5 : 3), r, this.fino && r > .03 ? 12 : 8), c); }
-  build(ink = INK2, mat = VC) { const g = mergeGeometries(this.g), o = new T.Group(), m = new T.Mesh(g, mat); m.castShadow = m.receiveShadow = true; o.add(m); if (ink) o.add(new T.Mesh(g, ink)); return o; }
+  build(ink = INK2, mat = VC) { const g = mergeGeometries(this.g.map(q => q.index ? q : mergeVertices(q, 1e-4))), o = new T.Group(), m = new T.Mesh(g, mat); m.castShadow = m.receiveShadow = true; o.add(m); if (ink) o.add(new T.Mesh(g, ink)); return o; }
 }
 const kit = (f, ink, mat) => { const k = new Kit(); k.fino = !!mat; f(k); return k.build(ink, mat); }, fino = (f, ink = INK1) => kit(f, ink, piel);
 
@@ -266,7 +268,7 @@ export const makeScene = (id, o = {}) => { const s = new T.Scene(); BUILD[id](s,
 
 /* ---------- pantalla y fotos ---------- */
 /* puntos por píxel en automático: arranca en la nitidez real de la pantalla (en monitores comunes, con un poco de más) */
-export const auto = n => { const d = devicePixelRatio || 1; return movil ? Math.min(d, [2.75, 2.4, 2.1, 1.8][n]) : d < 1.5 ? [1.5, 1.25, 1.1, 1][n] : Math.min(d, [2.25, 2, 1.6, 1.3][n]); };
+export const PASOS = (() => { const d = devicePixelRatio || 1; return movil ? [1.5, 1.75, 2, 2.3, 2.6].filter((v, i) => !i || v <= d + .15) : d < 1.5 ? [1, 1.25, 1.5] : [1.25, 1.5, 1.75, 2]; })(), auto = n => PASOS[Math.max(0, Math.min(PASOS.length - 1, n))];
 /* borde de sombra parejo con 9 lecturas en vez de 17 */
 { const C = T.ShaderChunk, a = C.shadowmap_pars_fragment, i = a.indexOf('#if defined( SHADOWMAP_TYPE_PCF )'), j = a.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )'); C.shadowmap_pars_fragment = a.slice(0, i) + `#if defined( SHADOWMAP_TYPE_PCF )
   vec2 sp = shadowCoord.xy * shadowMapSize, sb = floor( sp ) + .5, sf = sp - sb, st = 1. / shadowMapSize;
@@ -275,7 +277,7 @@ export const auto = n => { const d = devicePixelRatio || 1; return movil ? Math.
   for ( int j = 0; j < 3; j ++ ) for ( int i = 0; i < 3; i ++ ) shadow += wx[ i ] * wy[ j ] * texture2DCompare( shadowMap, ( sb + vec2( float( i - 1 ), float( j - 1 ) ) ) * st, shadowCoord.z );
 ` + a.slice(j); }
 export const View = class {
-  constructor(cv) { this.r = new T.WebGLRenderer({canvas: cv, antialias: true, stencil: true, powerPreference: 'high-performance'}); this.r.shadowMap.enabled = true; this.r.shadowMap.type = T.PCFShadowMap; this.r.shadowMap.autoUpdate = false; this.low = 0; this.pide = 1; const d = new T.Vector3(-7, 11, 5).normalize(); { const U = new T.Vector3(-1, 0, -1); U.addScaledVector(d, -U.dot(d)).normalize(); this.luz = [new T.Vector3().crossVectors(U, d).normalize(), U, d]; } this.cam = new T.OrthographicCamera(-1, 1, 1, -1, .1, 160); this.at = new T.Vector3(); this.v = new T.Vector3(); this.ray = new T.Raycaster(); this.pl = new T.Plane(new T.Vector3(0, 1, 0), 0); }
+  constructor(cv) { this.r = new T.WebGLRenderer({canvas: cv, antialias: true, stencil: true, powerPreference: 'high-performance'}); this.r.shadowMap.enabled = true; this.r.shadowMap.type = T.PCFShadowMap; this.r.shadowMap.autoUpdate = false; this.low = 2; this.pide = 1; this.r.debug.checkShaderErrors = location.hash === '#medir'; const d = new T.Vector3(-7, 11, 5).normalize(); { const U = new T.Vector3(-1, 0, -1); U.addScaledVector(d, -U.dot(d)).normalize(); this.luz = [new T.Vector3().crossVectors(U, d).normalize(), U, d]; } this.cam = new T.OrthographicCamera(-1, 1, 1, -1, .1, 160); this.at = new T.Vector3(); this.v = new T.Vector3(); this.ray = new T.Raycaster(); this.pl = new T.Plane(new T.Vector3(0, 1, 0), 0); }
   size(w, h) { this.w = w; this.h = h; this.r.setPixelRatio(this.nit || auto(this.low)); this.r.setSize(w, h, false); // alto visible, en pasos: el dibujo entra igual en celular y en PC
     const a = w / h, alto = this.alto = Math.max(this.in ? 12.6 : 12.4, (this.in ? 9 : 8.4) / a); Object.assign(this.cam, {left: -alto * a / 2, right: alto * a / 2, top: alto / 2, bottom: -alto / 2}); this.cam.updateProjectionMatrix(); this.cub = null; }
   lite(n) { this.low = n; this.size(this.w, this.h); }
@@ -286,6 +288,9 @@ export const View = class {
   px(x, y, z) { this.v.set(x, y, z).project(this.cam); return [(this.v.x + 1) / 2 * this.w, (1 - this.v.y) / 2 * this.h, this.v.z < 1]; }
   pick(px, py) { this.ray.setFromCamera(new T.Vector2(px / this.w * 2 - 1, 1 - py / this.h * 2), this.cam); const p = new T.Vector3(); return {o: this.ray.ray.origin.clone(), ground: this.ray.ray.intersectPlane(this.pl, p) ? p : null, box: b => { const q = new T.Vector3(), B = new T.Box3(new T.Vector3(b[0], b[1], b[2]), new T.Vector3(b[3], b[4], b[5])); const h = this.ray.ray.intersectBox(B, q); return h ? q.distanceTo(this.ray.ray.origin) : 0; }}; }
   sombra() { this.pide = 1; }
+  /* antes de empezar, le manda todo el mundo a la placa, de a partes: así no se traba al llegar a un lugar nuevo */
+  async calienta(s, aire) { const N = 8, L = [], c = this.cam, m = c.layers.mask; let k = 0; s.traverse(o => { if (o.isLight) { L.push([o, o.layers.mask, o.frustumCulled, o.visible]); o.layers.enableAll(); } else if (o.isMesh) { L.push([o, o.layers.mask, o.frustumCulled, o.visible]); o.layers.mask = 1 << 20 + k++ % N; o.frustumCulled = false; } }); const V = []; s.traverse(o => { if (!o.visible) { V.push(o); o.visible = true; } }); this.r.setViewport(0, 0, 4, 4);
+    for (let i = 0; i < N; i++) { c.layers.set(20 + i); this.r.render(s, c); if (aire) await aire(); } c.layers.mask = m; for (const [o, a, b, v] of L) { o.layers.mask = a; o.frustumCulled = b; } for (const o of V) o.visible = false; this.size(this.w, this.h); }
   /* sombras de lo que está quieto: un mapa grande que acompaña a la cámara. El siguiente se arma de a pedacitos, en varios cuadros, y recién ahí reemplaza al anterior */
   cubre() { const a = this.w / this.h * this.alto / 2, b = this.alto / 2, [R, U] = this.luz, V = this.v, e = [[1e9, -1e9], [1e9, -1e9]]; for (const y of [-.55, 6.5]) for (const u of [-a, a]) for (const v of [-b, b]) { const l = 2 * y - Math.sqrt(6) * v; V.set((l + Math.SQRT2 * u) / 2, y, (l - Math.SQRT2 * u) / 2); [R, U].forEach((q, i) => { const d = V.dot(q); e[i][0] = Math.min(e[i][0], d); e[i][1] = Math.max(e[i][1], d); }); } const M = 5, r = this.r.capabilities.maxTextureSize >= 8192 ? 4096 : 3072, W = e[0][1] - e[0][0] + 2 * M, H = e[1][1] - e[1][0] + 2 * M, q = Math.min(movil ? 72 : 84, r / W, r / H); return {W, H, M, q, w: Math.round(W * q), h: Math.round(H * q), cu: (e[0][0] + e[0][1]) / 2, cv: (e[1][0] + e[1][1]) / 2}; }
   sombrea(s, ya) {

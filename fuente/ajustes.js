@@ -1,7 +1,7 @@
 // Configuración de este aparato: nitidez de la imagen, con qué se camina (dedo, flechas o joystick), sombras y cuadros por segundo.
 const LS = 'villa-carpincho-ajustes', $ = i => document.getElementById(i);
-export const A = {res: 'auto', ctl: 'dedo', lado: 'izq', tam: 'm', sombras: 1, fps: 0};
-const VALE = {res: ['auto', 'baja', 'media', 'alta', 'max'], ctl: ['dedo', 'flechas', 'joystick'], lado: ['izq', 'der'], tam: ['c', 'm', 'g'], sombras: [0, 1], fps: [0, 1]};
+export const A = {res: 'auto', ctl: 'dedo', lado: 'izq', tam: 'm', sombras: 1, fps: 0, trato: 1};
+const VALE = {res: ['auto', 'baja', 'media', 'alta', 'max'], ctl: ['dedo', 'flechas', 'joystick'], lado: ['izq', 'der'], tam: ['c', 'm', 'g'], sombras: [0, 1], fps: [0, 1], trato: [0, 1]};
 try { const o = JSON.parse(localStorage.getItem(LS) || '{}'); for (const k in VALE) if (VALE[k].includes(o[k])) A[k] = o[k]; } catch (e) {}
 export const poner = (k, v) => { if (!VALE[k].includes(v)) return; A[k] = v; try { localStorage.setItem(LS, JSON.stringify(A)); } catch (e) {} verPalanca(); };
 /* puntos por píxel de pantalla. En automático manda el juego; si no, lo elegido */

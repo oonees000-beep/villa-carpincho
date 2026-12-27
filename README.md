@@ -56,3 +56,5 @@ El pozo se adapta a la gente: cuantos más cavan por día, más cristales pide c
 Bichoblock (el juego de bloques) usa `public/bloques.webp`: los ocho animalitos se modelan en 3D en `fuente/animalitos.js` y se fotografían una sola vez en un navegador; el juego solo copia esas imágenes. Tiene tres dificultades (`NIVELES` en `fuente/juegos.js`), cada una con su premio y su récord.
 
 El suelo se pinta de a baldosas en un ayudante aparte (`fuente/suelo.js`) y las sombras se rehacen repartidas en varios cuadros (`View.sombrea` en `fuente/escena.js`): así se ve nítido y no se traba al caminar. En los barrios hay dos calles y todos los terrenos miran hacia adelante; el número de terreno guardado no cambió.
+
+Intercambios: `servidor/cambios.js` (la mesa y el cierre, que se guarda para los dos en una sola operación) y `fuente/cambio.js` (pantalla). Música: `fuente/musica.py` compone y sintetiza los temas originales de `public/musica`. Chat: `servidor/filtro.js`. Pasar la partida a otro aparato: `servidor/paso.js`.

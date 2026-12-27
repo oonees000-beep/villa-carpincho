@@ -28,7 +28,7 @@
       ]
     },
     {
-      "source": "/(letras|sonidos)/(.*\\.(?:woff2|mp3))",
+      "source": "/(letras|sonidos|musica)/(.*\\.(?:woff2|mp3))",
       "headers": [
         {
           "key": "cache-control",
