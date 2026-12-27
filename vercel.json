@@ -13,6 +13,21 @@
   },
   "headers": [
     {
+      "source": "/(bichos|disfraces)/(.*)",
+      "has": [
+        {
+          "type": "query",
+          "key": "v"
+        }
+      ],
+      "headers": [
+        {
+          "key": "cache-control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
       "source": "/(letras|sonidos)/(.*\\.(?:woff2|mp3))",
       "headers": [
         {
@@ -22,7 +37,7 @@
       ]
     },
     {
-      "source": "/(juego\\.js|carpincho\\.json|ropa\\.json|(?:corre|villa|memes)\\.webp)",
+      "source": "/(juego\\.js|carpincho\\.json|ropa\\.json|(?:corre|villa|memes|fotos)\\.webp)",
       "has": [
         {
           "type": "query",

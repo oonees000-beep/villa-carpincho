@@ -1,99 +1,65 @@
-import numpy as np,base64,json
-from skimage.measure import marching_cubes
-A=lambda *a:np.array(a,'f8')
-def smin(a,b,k):
-    h=np.maximum(k-abs(a-b),0)/k;return np.minimum(a,b)-h**3*k/6
-def bx(p,c,h,r):
-    q=abs(p-c)-h+r;return np.linalg.norm(np.maximum(q,0),axis=-1)+np.minimum(q.max(-1),0)-r
-def ell(p,c,r):
-    q=p-c;k=np.linalg.norm(q/r,axis=-1);m=np.linalg.norm(q/(r*r),axis=-1)+1e-9;return k*(k-1)/m
-def capT(p,a,b):
-    d=b-a;return np.clip(((p-a)@d)/(d@d),0,1)
-def cap(p,a,b,r0,r1):
-    t=capT(p,a,b);return np.linalg.norm(p-a-t[...,None]*(b-a),axis=-1)-(r0+(r1-r0)*t)
-AA,AB=A(.40,1.23,.02),A(.62,.80,.13)
-def ab(p):return np.stack([abs(p[...,0]),p[...,1],p[...,2]],-1)
-def torso(p):
-    # cuerpo sin brazos: van aparte, en el hombro, para que al levantarlos no estiren la piel
-    h=ab(p)
-    d=cap(p,A(0,.74,.01),A(0,1.33,.02),.475,.40)
-    d=smin(d,bx(h,A(0,1.83,.02),A(.42,.37,.42),.31),.32)
-    d=smin(d,bx(h,A(0,1.725,.44),A(.30,.265,.33),.2),.24)
-    d=smin(d,ell(h,A(.30,2.215,-.09),A(.115,.125,.075)),.07)
-    d=smin(d,cap(h,A(.22,.55,0),A(.245,.17,0),.19,.155),.10)
-    d=smin(d,cap(h,A(.245,.115,.0),A(.262,.108,.20),.138,.13),.09)
-    d=smin(d,ell(p,A(0,.62,-.46),A(.08,.08,.08)),.10)
-    return np.maximum(d,-p[...,1])
-def brazo(p):
-    d=cap(p,AA,AB,.168,.118);d=smin(d,ell(p,A(.635,.77,.14),A(.128,.125,.135)),.08)
-    return smin(d,cap(p,A(.555,.80,.20),A(.535,.755,.255),.045,.04),.05) # pulgar
-def body(p):return np.minimum(torso(p),brazo(ab(p)))
-ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
-rng=np.random.default_rng(5);G=rng.random((32,32,32))
-def noise(p):
-    i=np.floor(p).astype(int);f=p-i;f=f*f*(3-2*f);o=0
-    for a in(0,1):
-        for b in(0,1):
-            for c in(0,1):
-                o=o+G[(i[...,0]+a)%32,(i[...,1]+b)%32,(i[...,2]+c)%32]*(f[...,0] if a else 1-f[...,0])*(f[...,1] if b else 1-f[...,1])*(f[...,2] if c else 1-f[...,2])
-    return o
-def mesh(f,lo,hi,st):
-    ax=[np.arange(l,h+st,st) for l,h in zip(lo,hi)];P=np.stack(np.meshgrid(*ax,indexing='ij'),-1)
-    v,t,_,_=marching_cubes(f(P),0,spacing=(st,)*3);v=v+np.array(lo)
-    for _ in range(3): # ajusta al borde exacto
-        e=1e-3;n=np.stack([f(v+e*np.eye(3)[k])-f(v-e*np.eye(3)[k]) for k in range(3)],-1);n/=np.linalg.norm(n,axis=1,keepdims=True)+1e-9;v=v-np.clip(f(v),-st,st)[:,None]*n*.8
-    a,b,c=v[t[:,0]],v[t[:,1]],v[t[:,2]]
-    if (np.einsum('ij,ij->i',np.cross(b-a,c-a),n[t[:,0]])).mean()<0:t=t[:,::-1]
-    return v,n,t
-def weights(v,arm=None):
-    # huesos: 0 cuerpo 1 cabeza 2 brazoI 3 brazoD 4 pataI 5 pataD
-    W=np.zeros((len(v),6))
-    if arm is not None:W[:,arm]=1;return W
-    x,y=v[:,0],v[:,1];head=ss(1.36,1.62,y);leg=ss(.62,.34,y);R=ss(-.07,.07,x)
-    W[:,1]=head;W[:,4]=leg*R;W[:,5]=leg*(1-R);W[:,0]=np.clip(1-W.sum(1),0,1);return W/W.sum(1,keepdims=True)
-def junta(*L):
-    V,N,Tt,Ww,k=[],[],[],[],0
-    for v,n,t,w in L:V.append(v);N.append(n);Tt.append(t+k);Ww.append(w);k+=len(v)
-    return np.vstack(V),np.vstack(N),np.vstack(Tt),np.vstack(Ww)
-def brazos(f,st,lo=(.1,.5,-.3),hi=(.95,1.55,.5)):
-    v,n,t=mesh(f,lo,hi,st);m=A(-1,1,1);return (v,n,t,weights(v,2)),(v*m,n*m,t[:,::-1],weights(v,3))
-def hexc(c):return np.array([(c>>16&255),(c>>8&255),(c&255)])/255.
-def lerp(a,b,t):return a+(b-a)*np.asarray(t)[...,None]
-def color(v):
-    h=ab(v);x,y,z=h.T;b=np.tile(hexc(0xb87a42),(len(v),1))
-    c=lerp(b,b*.80,ss(.1,-.35,z)*.8)
-    c=lerp(c,np.tile(hexc(0xe9bf86),(len(v),1)),.85*ss(.42,.16,np.hypot(x*1.05,(y-.93)*.78))*ss(.18,.36,z)*ss(1.42,1.25,y))
-    sn=bx(h,A(0,1.72,.62),A(.24,.20,.2),.17);c=lerp(b*.60,c,ss(-.02,.17,sn)*.9+.1)
-    c=lerp(c,b*.55,.85*ss(.30,.08,y));c=lerp(c,b*.6,.8*ss(.95,.76,y)*ss(.46,.54,x));c=lerp(c,b*.62,.85*ss(.10,.05,np.linalg.norm((h-A(.30,2.225,-.02))/A(1,1,1.6),axis=1)))
-    c=lerp(c,np.tile(hexc(0xf08a72),(len(v),1)),.7*ss(.12,.03,np.hypot(y-1.775,(z-.37)*.9))*ss(.27,.33,x));return np.clip(c,0,1)
-def pack(v,n,t,c=None,w=None):
-    lo,hi=v.min(0),v.max(0);q=lambda a:base64.b64encode(a.tobytes()).decode()
-    o=dict(n=len(v),lo=lo.round(5).tolist(),hi=hi.round(5).tolist(),p=q(((v-lo)/(hi-lo)*65535).round().astype('<u2')),m=q((n*127).round().astype('i1')),i=q(t.astype('<u2')))
-    if c is not None:o['c']=q((c*255).round().astype('u1'))
-    if w is not None:
-        k=np.argsort(-w,1)[:,:4];ww=np.take_along_axis(w,k,1);ww=(ww/ww.sum(1,keepdims=True)*255).round().astype('u1');o['si']=q(k.astype('u1'));o['sw']=q(ww)
-    print(len(v),len(t));return o
+# Carpincho y ropa. Correr desde la raíz: python3 fuente/malla.py
+from formas import *
 D={}
 L=(-.85,-.05,-.7);H=(.85,2.45,.95)
 v,n,t=mesh(torso,L,H,.061);v,n,t,w=junta((v,n,t,weights(v)),*brazos(brazo,.056));D['cuerpo']=pack(v,n,t,color(v),w)
-AL=np.linalg.norm(AB-AA)
-def manga(g,sl):return lambda p:np.maximum(brazo(p)-g,((p-AA)@(AB-AA)/(AL*AL)-sl)*AL)
-def parte(f,g,y0,y1,st=.066):
-    v,n,t=mesh(lambda p:np.maximum(f(p)-g,np.maximum(p[...,1]-y1,y0-p[...,1])),(-.9,max(-.1,y0-.12),-.75),(.9,min(2.5,y1+.12),.95),st);return v,n,t,weights(v)
-def prenda(n,*L):v,m,t,w=junta(*L);D[n]=pack(v,m,t,None,w)
-prenda('remera',parte(torso,.035,.60,1.47),*brazos(manga(.032,.50),.062))
-prenda('campera',parte(torso,.042,.56,1.47),*brazos(manga(.036,.86),.062))
-prenda('pantalon',parte(torso,.04,.215,.78,.055));prenda('short',parte(torso,.042,.33,.78,.055));prenda('medias',parte(torso,.034,.13,.42,.055))
+AL=np.linalg.norm(AB-AA);AD=(AB-AA)/AL
+def smax(a,b,k):return -smin(-a,-b,k)
+def pliegue(p,y0,y1,q=1.):# ondas suaves de tela, más marcadas cerca del dobladillo y la axila
+    x,y,z=p[...,0],p[...,1],p[...,2];a=np.arctan2(x,z);w=ss(y0+.32,y0+.06,y);return q*(.011*np.sin(a*9+1.3+y*5)*w+.006*np.sin(y*21+a*3)*ss(y0+.05,y0+.2,y)*ss(y1,y1-.2,y))
+def tela(f,g,y0,y1,dob=.034,cue=.0,pl=1.,sub=0):# paño con dobladillo abajo y, si hace falta, elástico arriba
+    def d(p):
+        y=p[...,1];b=f(p)-g;c=smax(b-pliegue(p,y0,y1,pl),np.maximum(y-y1,y0-y),.03)
+        if dob:c=np.minimum(c,smax(b-.017,abs(y-y0-dob)-dob,.022))
+        if cue:c=np.minimum(c,smax(b-.017,abs(y-y1+cue)-cue,.022))
+        return c
+    return d
+def manguita(g,sl,dob=.034):
+    def d(p):t=(p-AA)@AD;b=brazo(p)-g;u=np.arctan2(p[...,2],p[...,1]);return np.minimum(smax(b-.007*np.sin(t*34+u*2)*ss(.05,.2,t),t-sl*AL,.03),smax(b-.016,abs(t-sl*AL+dob)-dob,.022))
+    return d
+def luz(v,n,y0,y1,dob,cue,br=None,sl=0,dm=.034):# sombras pintadas: costuras, axila, abajo
+    h=ab(v);k=np.ones(len(v))
+    if br is None:
+        y=v[:,1];k-=.13*ss(.35,-.8,n[:,1]);k-=.20*ss(.20,.03,np.linalg.norm((h-A(.46,1.12,.02))*A(1,.55,1),axis=1))
+        if dob:k-=.22*ss(.014,.002,abs(y-y0-dob*2-.004))
+        if cue:k-=.22*ss(.014,.002,abs(y-y1+cue*2+.004))
+        a=np.arctan2(v[:,0],v[:,2]);k-=.09*ss(.2,.9,-np.sin(a*9+1.3+y*5))*ss(y0+.34,y0+.1,y)*ss(y0+dob*2,y0+dob*2+.03,y)
+    else:t=(h-AA)@AD;k-=.22*ss(.014,.002,abs(t-sl*AL+dm*2+.004));k-=.12*ss(.35,-.8,n[:,1]);k-=.12*ss(.10,.0,t)*ss(.1,-.3,n[:,0])
+    return np.clip(np.stack([k,k*.985+.0,k*.97+.0],-1),0,1)
+def prenda(n,piezas,mangas=None):
+    V,N,Tt,Cc,Ww,k=[],[],[],[],[],0
+    for f,g,y0,y1,st,dob,cue,pl in piezas:
+        v,m,t=mesh(tela(f,g,y0,y1,dob,cue,pl),(-.95,max(-.1,y0-.12),-.8),(.95,min(2.5,y1+.12),1.0),st);V.append(v);N.append(m);Tt.append(t+k);Cc.append(luz(v,m,y0,y1,dob,cue));Ww.append(weights(v));k+=len(v)
+    if mangas:
+        g,sl,st=mangas;F=A(-1,1,1);v,m,t=mesh(manguita(g,sl),(.1,.5,-.35),(1.,1.6,.55),st);c=luz(v,m,0,0,0,0,1,sl)
+        for q,a in((v,2),(v*F,3)):V.append(q);N.append(m if a==2 else m*F);Tt.append((t if a==2 else t[:,::-1])+k);Cc.append(c);Ww.append(weights(v,a));k+=len(v)
+    D[n]=pack(np.vstack(V),np.vstack(N),np.vstack(Tt),np.vstack(Cc),np.vstack(Ww))
+prenda('remera',[(torso,.036,.60,1.475,.052,.034,.026,1.)],(.034,.50,.05))
+prenda('campera',[(torso,.05,.55,1.50,.052,.045,.036,1.2)],(.042,.88,.05))
+prenda('pantalon',[(torso,.042,.215,.78,.048,.034,.034,.5)]);prenda('short',[(torso,.046,.33,.78,.048,.028,.034,.5)]);prenda('medias',[(torso,.034,.10,.35,.044,0,.026,.0)])
 def pie(p):
     h=ab(p);return smin(cap(h,A(.245,.125,-.02),A(.264,.115,.215),.165,.155),cap(h,A(.24,.17,0),A(.235,.27,0),.165,.18),.06)
-def zapa(p):return np.maximum(pie(p),np.maximum(.012-p[...,1],p[...,1]-.31))
-v,n,t=mesh(zapa,(-.55,-.05,-.3),(.55,.42,.5),.052);D['zapas']=pack(v,n,t,None,weights(v))
-def cara(p):return bx(p,A(0,1.785,.78),A(.47,.315,.60),.24)
-def capucha(p):return np.maximum(torso(p)-.05,-cara(p))
-v,n,t=mesh(capucha,(-.95,-.12,-.8),(.95,2.55,1.05),.066);v[:,1]=np.maximum(v[:,1],-.02);v,n,t,w=junta((v,n,t,weights(v)),*brazos(lambda p:brazo(p)-.042,.064));D['mono']=pack(v,n,t,None,w)
+def zapa(p):
+    h=ab(p);d=smax(pie(p)+0,np.maximum(.012-p[...,1],p[...,1]-.315),.02);d=np.minimum(d,smax(pie(p)-.016,abs(p[...,1]-.30)-.028,.02));return np.minimum(d,smax(pie(p)-.012,np.maximum(p[...,1]-.075,.0-p[...,1]),.02))
+v,n,t=mesh(zapa,(-.55,-.05,-.3),(.55,.42,.5),.044);k=1-.2*ss(.012,.002,abs(v[:,1]-.082))-.2*ss(.012,.002,abs(v[:,1]-.265))-.1*ss(.3,-.8,n[:,1]);D['zapas']=pack(v,n,t,np.clip(np.stack([k,k,k],-1),0,1),weights(v))
+def bota(p):return np.minimum(zapa(p),np.minimum(smax(torso(p)-.052,np.maximum(p[...,1]-.36,.2-p[...,1]),.025),smax(torso(p)-.072,abs(p[...,1]-.335)-.028,.02)))
+v,n,t=mesh(bota,(-.6,-.05,-.35),(.6,.55,.5),.044);k=1-.2*ss(.012,.002,abs(v[:,1]-.082))-.2*ss(.012,.002,abs(v[:,1]-.302))-.1*ss(.3,-.8,n[:,1])-.10*ss(.03,.0,abs(v[:,0]))*0;D['botas']=pack(v,n,t,np.clip(np.stack([k,k,k],-1),0,1),weights(v))
+def emp(z):
+    a,b=.05,.6
+    for _ in range(30):
+        m=(a+b)/2;a,b=(m,b) if zapa(A(.255,m,z))<0 else (a,m)
+    return round(float(a),3)
+D['empeine']=[emp(z) for z in np.linspace(.10,.36,14)]
 def pon(p):
-    h=ab(p);y=p[...,1];k=np.clip((1.5-y)/.72,0,1);r=.36+.42*k**.8;d=(np.hypot(p[...,0]/1.05,p[...,2]/.88)-r)*.7;return np.maximum(np.minimum(d,np.where(y>.8,torso(p)-.03,9)),np.maximum(y-1.48,.80+.03*np.sin(np.arctan2(p[...,0],p[...,2])*14)-y))
-v,n,t=mesh(pon,(-1,.7,-.9),(1,1.6,.9),.068);w=weights(v);w[:,0]+=w[:,2:].sum(1);w[:,2:]=0;D['poncho']=pack(v,n,t,None,w)
+    h=ab(p);y=p[...,1];k=np.clip((1.5-y)/.72,0,1);r=.40+.40*k**.72;an=np.arctan2(p[...,0],p[...,2]);d=(np.hypot(p[...,0]/1.05,p[...,2]/.88)-r-.022*np.sin(an*8+.6)*k)*.7;return smax(np.minimum(d,np.where(y>.8,torso(p)-.03,9)),np.maximum(y-1.48,.80+.03*np.sin(an*14)-y),.02)
+v,n,t=mesh(pon,(-1,.7,-.9),(1,1.6,.9),.058);w=weights(v);w[:,0]+=w[:,2:].sum(1);w[:,2:]=0;an=np.arctan2(v[:,0],v[:,2]);k=1-.14*ss(.1,.9,-np.sin(an*8+.6))*ss(1.4,1.0,v[:,1])-.12*ss(.3,-.8,n[:,1]);D['poncho']=pack(v,n,t,np.clip(np.stack([k,k,k],-1),0,1),w)
+def zt(x,y):# hasta dónde llega el frente del cuerpo: sirve para apoyar botones, cierres y bolsillos
+    a,b=.0,1.0
+    if torso(A(x,y,0))>0:return 0
+    for _ in range(30):
+        m=(a+b)/2;a,b=(m,b) if torso(A(x,y,m))<0 else (a,m)
+    return round(float(a),3)
+D['frente']=[[zt(x,y) for x in np.linspace(0,.44,12)] for y in np.linspace(.2,1.5,27)];D['atras']=[[round(float(max([z for z in np.linspace(0,.9,181) if torso(A(x,y,-z))<0] or [0])),3) for x in np.linspace(0,.44,12)] for y in np.linspace(.2,1.5,27)]
 def tree(p):
     s=lambda c,r:np.linalg.norm(p-A(*c),axis=-1)-r
     d=s((0,2.25,0),.92)
@@ -114,4 +80,4 @@ def zf(x,y):
 D['boca']=[[round(x,3),round(1.64-.05*np.sin(abs(x)*20.9),4),round(zf(x,1.64-.05*np.sin(abs(x)*20.9)),4)] for x in np.linspace(-.15,.15,17)]
 D['linea']=[[0,y,round(zf(0,y),4)] for y in(1.64,1.68,1.73)];D['nariz']=[.12,1.855,round(zf(.12,1.855),4)]
 D['cuerpoZ']=[round(zf(0,1.0),3)]
-ap=['pantalon','short','medias','zapas','mono'];json.dump({k:D.pop(k) for k in ap},open('public/ropa.json','w'),separators=(',',':'));json.dump(D,open('public/carpincho.json','w'),separators=(',',':'));import os;print(os.path.getsize('public/carpincho.json'),D['nariz'],D['boca'][8])
+ap=['remera','campera','poncho','pantalon','short','medias','zapas','botas','frente','atras','empeine'];json.dump({k:D.pop(k) for k in ap},open('public/ropa.json','w'),separators=(',',':'));json.dump(D,open('public/carpincho.json','w'),separators=(',',':'));import os;print(os.path.getsize('public/carpincho.json'),D['nariz'],D['boca'][8])

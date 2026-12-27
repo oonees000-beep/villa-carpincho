@@ -42,3 +42,5 @@ En `fuente/juegos.js`, dibujados en 2D. Los carpinchos son figuritas sacadas del
 ## Clanes
 
 Sacados por ahora. La última versión con clanes está en la rama `con-clanes`.
+
+`fuente/formas.py` (formas suaves), `fuente/bichos.py` (mascotas → `public/bichos`), `fuente/disfraces.py` (disfraces → `public/disfraces`) y `fuente/costura.js` (terminaciones de la ropa). Los modelos de mascotas y disfraces se bajan recién cuando alguien los usa; la tienda muestra `public/fotos.webp`.
