@@ -1,7 +1,7 @@
 // Mundo 3D con acabado de dibujo animado
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {mergeGeometries, mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
 
 let M, GEO = {}; export const movil = matchMedia('(pointer:coarse)').matches;
 const INK = 0x3a2219;
@@ -53,17 +53,22 @@ export const panza = (x, y, g = .05) => lee(FR, x, y) + g, espalda = (x, y, g = 
 /* la ropa grande baja después, sin demorar la entrada */
 let ROPAP; export const loadRopa = () => ROPAP ??= bajaRopa().catch(e => { ROPAP = null; throw e; });
 const bajaRopa = async () => { const r = await fetch(document.querySelector('link[href^="ropa.json"]')?.href || 'ropa.json'); if (!r.ok) throw Error('ropa.json'); const J = await r.json(); abrir(J, ['remera', 'campera', 'poncho', 'pantalon', 'short', 'medias', 'zapas', 'botas']); FR = J.frente; AT = J.atras; EM = J.empeine; shots.clear(); tiras.clear(); };
-export const load = async () => { const r = await fetch(document.querySelector('link[href^="carpincho.json"]')?.href || 'carpincho.json'); if (!r.ok) throw Error('carpincho.json'); M = await r.json(); abrir(M, ['cuerpo', 'copa', 'hoja', 'nube']); };
-export const tex = (w, h, f, rep) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; if (rep) { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(...rep); } return t; };
+export const load = async () => { const r = await fetch(document.querySelector('link[href^="carpincho.json"]')?.href || 'carpincho.json'); if (!r.ok) throw Error('carpincho.json'); M = await r.json(); abrir(M, ['cuerpo', 'copa', 'nube']); GEO.hoja = follaje(); };
+/* copa de árbol: globos de hojas que se funden entre sí, con la luz de arriba ya puesta en el color */
+const follaje = () => { const L = [[0, .62, 0, .92], [.72, .1, .28, .74], [-.74, .06, .2, .76], [.18, -.02, .78, .74], [-.16, .02, -.78, .74], [.62, .05, -.56, .66], [-.58, .02, -.6, .64], [-.42, .1, .7, .62], [.42, .62, .4, .62], [-.46, .58, .22, .62], [0, -.42, 0, .86]];
+  const b = new T.IcosahedronGeometry(1, 8); b.deleteAttribute('uv'); b.deleteAttribute('normal'); const g = mergeVertices(b, 1e-4), p = g.attributes.position, d = new T.Vector3(), C = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { d.fromBufferAttribute(p, i).normalize(); let s = 0; const k = 13; for (const [x, y, z, r] of L) { const m = d.x * x + d.y * y + d.z * z, q = m * m - (x * x + y * y + z * z - r * r); if (q > 0) s += Math.exp(k * (m + Math.sqrt(q))); } const r = Math.log(s) / k; p.setXYZ(i, d.x * r * .98, 2.36 + d.y * r * .94, d.z * r * .98); }
+  g.computeVertexNormals(); const n = g.attributes.normal; for (let i = 0; i < p.count; i++) { const y = (p.getY(i) - 1.1) / 2.7, v = Math.max(0, Math.min(1, y)) * .22 + n.getY(i) * .1; C[i * 3] = .84 + v * 1.15; C[i * 3 + 1] = .86 + v * .62; C[i * 3 + 2] = .9 + v * .1; } g.setAttribute('luz', new T.BufferAttribute(C, 3)); return g; };
+export const tex = (w, h, f, rep) => { const c = document.createElement('canvas'), q = w * h <= 262144 && w > 16 ? 2 : 1, g = c.getContext('2d'); c.width = w * q; c.height = h * q; g.scale(q, q); f(g, w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; if (rep) { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(...rep); } return t; };
 
 /* arma muchas piezas de un color en una sola malla */
 const CAJAS = new Map();
 class Kit {
   constructor() { this.g = []; if (location.hash === '#medir') (window.piezas ??= []).push(this.d = []); }
   add(geo, c, p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1]) {
-    let g = geo.index ? geo.toNonIndexed() : geo.clone(); for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+    let g = geo.index ? geo.toNonIndexed() : geo.clone(); const luz = g.attributes.luz; for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
     g.applyMatrix4(new T.Matrix4().compose(new T.Vector3(...p), new T.Quaternion().setFromEuler(new T.Euler(...r)), new T.Vector3(...s)));
-    const n = g.attributes.position.count, a = new Float32Array(n * 3), q = new T.Color(c); for (let i = 0; i < n; i++) { a[i * 3] = q.r; a[i * 3 + 1] = q.g; a[i * 3 + 2] = q.b; }
+    const n = g.attributes.position.count, a = new Float32Array(n * 3), q = new T.Color(c); for (let i = 0; i < n; i++) { a[i * 3] = q.r; a[i * 3 + 1] = q.g; a[i * 3 + 2] = q.b; } if (luz) for (let i = 0; i < n * 3; i++) a[i] *= luz.array[i];
     g.setAttribute('color', new T.BufferAttribute(a, 3)); g.clearGroups(); this.g.push(g); if (this.d) { g.computeBoundingBox(); this.d.push([...g.boundingBox.min.toArray(), ...g.boundingBox.max.toArray(), c]); } return this;
   }
   box(w, h, d, c, p, r, q = .06) { q = Math.min(q, w / 2.05, h / 2.05, d / 2.05); const e = [w, h, d, q].map(v => v.toFixed(3)).join(); let g = CAJAS.get(e); if (!g) { g = Math.max(w, h, d) < .3 ? new T.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, 2, q); if (CAJAS.size < 400) CAJAS.set(e, g); } return this.add(g, c, p, r); }
@@ -112,7 +117,7 @@ export class Avatar {
     this.o = new T.Group(); this.g = new T.Group(); this.o.add(this.g); this.look = {}; this.at = {}; this.p = 0; this.sitK = 0; this.ry = 0;
     const B = PIV.map(() => new T.Bone()); B.slice(1).forEach((b, i) => { b.position.set(...PIV[i + 1]); B[0].add(b); }); this.B = B; this.g.add(B[0]); this.g.updateMatrixWorld(true); this.sk = new T.Skeleton(B);
     const id = ref = ref % 250 + 1, m = toon({vertexColors: true, stencilWrite: true, stencilRef: id, stencilZPass: T.ReplaceStencilOp}); if (tint) m.color.set(tint);
-    this.body = this.skin(GEO.cuerpo, m); this.body.castShadow = this.body.receiveShadow = !movil; if (movil) { REDONDA ??= new T.Mesh(new T.CircleGeometry(.62, 20).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({color: 0x2a3a1a, transparent: true, opacity: .26, depthWrite: false})); this.mancha = REDONDA.clone(); this.mancha.position.y = .03; this.o.add(this.mancha); }
+    this.body = this.skin(GEO.cuerpo, m); this.body.receiveShadow = !movil; { REDONDA ??= new T.Mesh(new T.CircleGeometry(.62, 20).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({color: 0x2a3a1a, transparent: true, opacity: .26, depthWrite: false})); this.mancha = REDONDA.clone(); this.mancha.position.y = .03; this.o.add(this.mancha); }
     this.line = this.skin(GEO.cuerpo, inkMat(.026, {stencilWrite: true, stencilRef: id, stencilFunc: T.NotEqualStencilFunc})); this.line.renderOrder = 5;
     this.eyes = new T.Group(); this.eyes.add(EYES(), GLINT()); this.hang(1, FACE()); this.hang(1, this.eyes);
     this.eyes.position.y = 0;
@@ -123,9 +128,9 @@ export class Avatar {
   set(look) {
     if (!GEO.liso) { const g = GEO.liso = GEO.cuerpo.clone(), p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 2.13 && Math.abs(p.getX(i)) > .14) p.setY(i, 2.13); } // sin orejas, para las capuchas
     const d = look.disfraz && (TRAJES[look.disfraz] || (traerTraje(look.disfraz), null)); this.body.geometry = this.line.geometry = d || SINOREJAS.has(look.cabeza) ? GEO.liso : GEO.cuerpo; for (const s in SLOT_BONE) { const k = (d && TAPA.includes(s) ? null : s === 'disfraz' && !d ? null : look[s]) || null; if (this.look[s] === k) continue; this.look[s] = k; (this.at[s] || []).forEach(o => o.removeFromParent()); this.at[s] = [];
-      if (s === 'disfraz' && k) { const a = this.skin(d.geo, piel); a.castShadow = a.receiveShadow = !movil; this.at[s].push(a, this.skin(d.geo, INK1), ...d.q.map(([b, o]) => this.hang(b, o.clone()))); continue; } if (!k || !MK[k]) continue; const r = MK[k](); for (const e of Array.isArray(r) ? r : [r]) {
-        if (e.cloth || e.geo) { const g = e.geo || GEO[e.cloth]; if (!g) continue; const a = this.skin(g, e.mat); a.castShadow = a.receiveShadow = !movil; this.at[s].push(a, this.skin(g, INK1)); }
-        else { const o = e.o || e, b = e.b ?? SLOT_BONE[s]; if (movil) o.traverse(q => { q.castShadow = q.receiveShadow = false; }); this.at[s].push(this.hang(b, o)); } } }
+      if (s === 'disfraz' && k) { const a = this.skin(d.geo, piel); a.receiveShadow = !movil; this.at[s].push(a, this.skin(d.geo, INK1), ...d.q.map(([b, o]) => this.hang(b, o.clone()))); continue; } if (!k || !MK[k]) continue; const r = MK[k](); for (const e of Array.isArray(r) ? r : [r]) {
+        if (e.cloth || e.geo) { const g = e.geo || GEO[e.cloth]; if (!g) continue; const a = this.skin(g, e.mat); a.receiveShadow = !movil; this.at[s].push(a, this.skin(g, INK1)); }
+        else { const o = e.o || e, b = e.b ?? SLOT_BONE[s]; o.traverse(q => { q.castShadow = false; if (movil) q.receiveShadow = false; }); this.at[s].push(this.hang(b, o)); } } }
   }
   /* Cada articulación tiene un destino y va hacia él; encima se suma el paso, que avanza según la velocidad real. */
   empuje(v) { this.sv += v; }
@@ -257,13 +262,22 @@ export const BUILD = {
     [['ddoge', 3.55], ['dmeimei', 4.6], ['ddino', 5.65]].forEach(([d, x]) => traerTraje(d).then(() => { const m = new Avatar(); m.set({disfraz: d}); m.pose(1, {calm: 1, ya: 1}); m.o.position.set(x, 1.02, -3.5); m.o.scale.setScalar(.5); m.o.rotation.y = .45; m.o.traverse(o => { o.castShadow = false; }); s.add(m.o); }));
   },
 };
-export const makeScene = (id, o = {}) => { const s = new T.Scene(); BUILD[id](s, o); s.add(new T.HemisphereLight(0xeaf6ff, 0xc9b28e, 1.75)); const l = new T.DirectionalLight(0xfff3dc, 2.35); l.position.set(-6, 11, 8); l.castShadow = true; l.shadow.mapSize.setScalar(2048); Object.assign(l.shadow.camera, {left: -19, right: 19, top: 19, bottom: -19, near: 1, far: 60}); l.shadow.bias = -.0006; l.shadow.normalBias = .035; s.add(l, l.target); s.sun = l; return s; };
+export const makeScene = (id, o = {}) => { const s = new T.Scene(); BUILD[id](s, o); s.add(new T.HemisphereLight(0xeaf6ff, 0xc9b28e, 1.75)); const l = new T.DirectionalLight(0xfff3dc, 2.35); l.position.set(-6, 11, 8); l.castShadow = true; l.shadow.bias = -.0006; l.shadow.normalBias = .035; s.add(l, l.target); s.sun = l; return s; };
 
 /* ---------- pantalla y fotos ---------- */
+/* puntos por píxel en automático: arranca en la nitidez real de la pantalla (en monitores comunes, con un poco de más) */
+export const auto = n => { const d = devicePixelRatio || 1; return movil ? Math.min(d, [2.75, 2.4, 2.1, 1.8][n]) : d < 1.5 ? [1.5, 1.25, 1.1, 1][n] : Math.min(d, [2.25, 2, 1.6, 1.3][n]); };
+/* borde de sombra parejo con 9 lecturas en vez de 17 */
+{ const C = T.ShaderChunk, a = C.shadowmap_pars_fragment, i = a.indexOf('#if defined( SHADOWMAP_TYPE_PCF )'), j = a.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )'); C.shadowmap_pars_fragment = a.slice(0, i) + `#if defined( SHADOWMAP_TYPE_PCF )
+  vec2 sp = shadowCoord.xy * shadowMapSize, sb = floor( sp ) + .5, sf = sp - sb, st = 1. / shadowMapSize;
+  vec3 wx = vec3( .5 * ( .5 - sf.x ) * ( .5 - sf.x ), .75 - sf.x * sf.x, .5 * ( .5 + sf.x ) * ( .5 + sf.x ) ), wy = vec3( .5 * ( .5 - sf.y ) * ( .5 - sf.y ), .75 - sf.y * sf.y, .5 * ( .5 + sf.y ) * ( .5 + sf.y ) );
+  shadow = 0.;
+  for ( int j = 0; j < 3; j ++ ) for ( int i = 0; i < 3; i ++ ) shadow += wx[ i ] * wy[ j ] * texture2DCompare( shadowMap, ( sb + vec2( float( i - 1 ), float( j - 1 ) ) ) * st, shadowCoord.z );
+` + a.slice(j); }
 export const View = class {
-  constructor(cv) { this.r = new T.WebGLRenderer({canvas: cv, antialias: true, stencil: true, powerPreference: 'high-performance'}); this.r.shadowMap.enabled = true; this.r.shadowMap.type = movil ? T.PCFShadowMap : T.PCFSoftShadowMap; this.r.shadowMap.autoUpdate = false; this.n = 0; this.low = 0; this.pide = 1; const d = new T.Vector3(-7, 11, 5).normalize(); this.luz = [new T.Vector3().crossVectors(new T.Vector3(0, 1, 0), d).normalize(), new T.Vector3(), d]; this.luz[1].crossVectors(d, this.luz[0]).normalize(); this.foco = new T.Vector3(1e9, 0, 0); this.cam = new T.OrthographicCamera(-1, 1, 1, -1, .1, 160); this.at = new T.Vector3(); this.v = new T.Vector3(); this.ray = new T.Raycaster(); this.pl = new T.Plane(new T.Vector3(0, 1, 0), 0); }
-  size(w, h) { this.w = w; this.h = h; this.r.setPixelRatio(this.nit || Math.min(devicePixelRatio || 1, (movil ? [2, 1.75, 1.5, 1.5] : [2, 1.5, 1.25, 1])[this.low])); this.r.setSize(w, h, false); // alto visible, en pasos: el dibujo entra igual en celular y en PC
-    const a = w / h, alto = this.alto = Math.max(this.in ? 12.6 : 12.4, (this.in ? 9 : 8.4) / a); Object.assign(this.cam, {left: -alto * a / 2, right: alto * a / 2, top: alto / 2, bottom: -alto / 2}); this.cam.updateProjectionMatrix(); }
+  constructor(cv) { this.r = new T.WebGLRenderer({canvas: cv, antialias: true, stencil: true, powerPreference: 'high-performance'}); this.r.shadowMap.enabled = true; this.r.shadowMap.type = T.PCFShadowMap; this.r.shadowMap.autoUpdate = false; this.low = 0; this.pide = 1; const d = new T.Vector3(-7, 11, 5).normalize(); { const U = new T.Vector3(-1, 0, -1); U.addScaledVector(d, -U.dot(d)).normalize(); this.luz = [new T.Vector3().crossVectors(U, d).normalize(), U, d]; } this.cam = new T.OrthographicCamera(-1, 1, 1, -1, .1, 160); this.at = new T.Vector3(); this.v = new T.Vector3(); this.ray = new T.Raycaster(); this.pl = new T.Plane(new T.Vector3(0, 1, 0), 0); }
+  size(w, h) { this.w = w; this.h = h; this.r.setPixelRatio(this.nit || auto(this.low)); this.r.setSize(w, h, false); // alto visible, en pasos: el dibujo entra igual en celular y en PC
+    const a = w / h, alto = this.alto = Math.max(this.in ? 12.6 : 12.4, (this.in ? 9 : 8.4) / a); Object.assign(this.cam, {left: -alto * a / 2, right: alto * a / 2, top: alto / 2, bottom: -alto / 2}); this.cam.updateProjectionMatrix(); this.cub = null; }
   lite(n) { this.low = n; this.size(this.w, this.h); }
   /* cámara isométrica: siempre desde la misma esquina, sin perspectiva */
   sigue(x, z, k, inside) { if (this.in !== inside) { this.in = inside; this.size(this.w, this.h); } this.at.lerp(this.v.set(x, inside ? 1.3 : .55, z), k); const D = 45; this.cam.position.set(this.at.x + D * .5, this.at.y + D * .5 * 1, this.at.z + D * .5); this.cam.lookAt(this.at.x, this.at.y, this.at.z); }
@@ -272,7 +286,19 @@ export const View = class {
   px(x, y, z) { this.v.set(x, y, z).project(this.cam); return [(this.v.x + 1) / 2 * this.w, (1 - this.v.y) / 2 * this.h, this.v.z < 1]; }
   pick(px, py) { this.ray.setFromCamera(new T.Vector2(px / this.w * 2 - 1, 1 - py / this.h * 2), this.cam); const p = new T.Vector3(); return {o: this.ray.ray.origin.clone(), ground: this.ray.ray.intersectPlane(this.pl, p) ? p : null, box: b => { const q = new T.Vector3(), B = new T.Box3(new T.Vector3(b[0], b[1], b[2]), new T.Vector3(b[3], b[4], b[5])); const h = this.ray.ray.intersectBox(B, q); return h ? q.distanceTo(this.ray.ray.origin) : 0; }}; }
   sombra() { this.pide = 1; }
-  draw(s) { if (s !== this.s) { this.s = s; this.pide = 1; this.foco.x = 1e9; } if (s.sun) { s.sun.castShadow = this.low < 3; const c = s.sun.shadow.camera, tx = (c.right - c.left) / s.sun.shadow.mapSize.x, paso = movil ? Math.round(3 / tx) * tx : tx, [R, U, N] = this.luz; if (!movil || this.foco.distanceTo(this.at) > 2.6) { this.foco.copy(this.at); const q = this.at, e = [R, U, N].map((a, i) => i < 2 ? Math.round(q.dot(a) / paso) * paso : Math.round(q.dot(a) / 3) * 3); this.cen ??= new T.Vector3(); this.cen.set(0, 0, 0).addScaledVector(R, e[0]).addScaledVector(U, e[1]).addScaledVector(N, e[2]); this.pide = 1; } if (this.pide || !movil || ++this.n % 150 === 0) { this.r.shadowMap.needsUpdate = true; this.pide = 0; } s.sun.target.position.copy(this.cen); s.sun.position.copy(this.cen).addScaledVector(this.luz[2], 26); } this.r.render(s, this.cam); }
+  /* sombras de lo que está quieto: un mapa grande que acompaña a la cámara. El siguiente se arma de a pedacitos, en varios cuadros, y recién ahí reemplaza al anterior */
+  cubre() { const a = this.w / this.h * this.alto / 2, b = this.alto / 2, [R, U] = this.luz, V = this.v, e = [[1e9, -1e9], [1e9, -1e9]]; for (const y of [-.55, 6.5]) for (const u of [-a, a]) for (const v of [-b, b]) { const l = 2 * y - Math.sqrt(6) * v; V.set((l + Math.SQRT2 * u) / 2, y, (l - Math.SQRT2 * u) / 2); [R, U].forEach((q, i) => { const d = V.dot(q); e[i][0] = Math.min(e[i][0], d); e[i][1] = Math.max(e[i][1], d); }); } const M = 5, r = this.r.capabilities.maxTextureSize >= 8192 ? 4096 : 3072, W = e[0][1] - e[0][0] + 2 * M, H = e[1][1] - e[1][0] + 2 * M, q = Math.min(movil ? 72 : 84, r / W, r / H); return {W, H, M, q, w: Math.round(W * q), h: Math.round(H * q), cu: (e[0][0] + e[0][1]) / 2, cv: (e[1][0] + e[1][1]) / 2}; }
+  sombrea(s, ya) {
+    const c = this.cub ??= this.cubre(), [R, U, N] = this.luz, S = this.som ??= {t: [], cam: new T.OrthographicCamera(-1, 1, 1, -1, 1, 70), mat: new T.MeshDepthMaterial({depthPacking: T.RGBADepthPacking, side: T.BackSide}), en: new T.Vector3(1e9, 0, 0), i: 0, n: 0}, G = 6;
+    if (S.w !== c.w || S.h !== c.h) { S.t.forEach(t => t.dispose()); S.t = [0, 1].map(() => new T.WebGLRenderTarget(c.w, c.h, {minFilter: T.NearestFilter, magFilter: T.NearestFilter, generateMipmaps: false})); S.w = c.w; S.h = c.h; S.n = 0; ya = 1; }
+    const lejos = S.en.distanceTo(this.at); if (lejos > c.M) ya = 1; if (ya) S.n = 0; if (!S.n) { if (!ya && !this.pide && lejos < 2) return; this.pide = 0; S.n = G; S.va = this.at.clone(); let k = 0; s.traverse(o => { if (o.isMesh && o.castShadow) { o.layers.mask = o.layers.mask & 1 | 1 << 10 + k++ % G; } });
+      const a = Math.round((this.at.dot(R) + c.cu) * c.q) / c.q, b = Math.round((this.at.dot(U) + c.cv) * c.q) / c.q, d = Math.round(this.at.dot(N)); S.cam.position.set(0, 0, 0).addScaledVector(R, a).addScaledVector(U, b).addScaledVector(N, d + 34); S.cam.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(R, U, N)); Object.assign(S.cam, {left: -c.w / c.q / 2, right: c.w / c.q / 2, top: c.h / c.q / 2, bottom: -c.h / c.q / 2}); S.cam.updateProjectionMatrix(); S.cam.updateMatrixWorld(); }
+    const r = this.r, fo = s.background, ac = r.autoClear, cs = s.sun.castShadow, at = S.t[1 - S.i]; s.background = null; s.overrideMaterial = S.mat; r.autoClear = false; s.sun.castShadow = false; r.setRenderTarget(at);
+    do { if (S.n === G) { r.getClearColor(this.cc ??= new T.Color()); const al = r.getClearAlpha(); r.setClearColor(0xffffff, 1); r.clear(); r.setClearColor(this.cc, al); } S.n--; S.cam.layers.set(10 + S.n); r.render(s, S.cam); } while (ya && S.n);
+    r.setRenderTarget(null); s.background = fo; s.overrideMaterial = null; r.autoClear = ac; s.sun.castShadow = cs;
+    if (!S.n) { S.i = 1 - S.i; S.en.copy(S.va); const h = s.sun.shadow; h.map = at; h.mapSize.set(c.w, c.h); h.matrix.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(S.cam.projectionMatrix).multiply(S.cam.matrixWorldInverse); }
+  }
+  draw(s) { const otra = s !== this.s; if (otra) { if (this.s && this.s.sun) this.s.sun.shadow.map = null; this.s = s; } if (s.sun && s.sun.castShadow) { s.updateMatrixWorld(); this.sombrea(s, otra || !s.sun.shadow.map); } if (s.sun) { s.sun.target.position.set(0, 0, 0); s.sun.position.copy(this.luz[2]).multiplyScalar(26); } this.r.render(s, this.cam); }
 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 let SR, SS, SC, SA; const shots = new Map();

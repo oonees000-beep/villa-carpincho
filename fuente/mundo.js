@@ -1,5 +1,6 @@
 // El mundo abierto: 68 × 52 pasos, con la plaza en el medio. Los datos de acá sirven para dibujar, chocar, nadar y para el mapa.
-import {T, Kit, kit, GEO, toon, VC, INK2, INK1, tex, rnd, waterT, lamp, dock, house, tower, bird, prism, BUILD} from './escena.js';
+import {T, Kit, kit, GEO, toon, VC, INK2, INK1, tex, rnd, waterT, lamp, dock, house, tower, bird, prism, BUILD, movil} from './escena.js';
+import {armarSuelo} from './suelo.js';
 import {furniture} from './escena.js';
 import {mascota, traer} from './mascotas.js';
 import {PORTAL, POZO, armarPortal, armarPozo, pintarPozo} from './portal.js';
@@ -46,19 +47,24 @@ export const ZONAS = [
 export const zona = (x, z) => ZONAS.find(q => q.in(x, z));
 
 /* ---------- piso ---------- */
-const mancha = (g, x, z, rx, rz, c, s) => { const r = rnd(s), f = [r() * 6, r() * 6, r() * 6]; g.fillStyle = c; g.beginPath(); for (let i = 0; i <= 90; i++) { const a = i / 90 * 6.2832, k = 1 + .07 * Math.sin(a * 3 + f[0]) + .05 * Math.sin(a * 7 + f[1]) + .025 * Math.sin(a * 13 + f[2]); g.lineTo(x + Math.cos(a) * rx * k, z + Math.sin(a) * rz * k); } g.fill(); };
-const linea = (g, P, w, c) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.beginPath(); P.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.stroke(); };
+const mancha = (g, x, z, rx, rz, c, s) => { const r = rnd(s), f = [r() * 6, r() * 6, r() * 6]; g.fillStyle = c; g.beginPath(); for (let i = 0; i <= 220; i++) { const a = i / 220 * 6.2832, k = 1 + .07 * Math.sin(a * 3 + f[0]) + .05 * Math.sin(a * 7 + f[1]) + .025 * Math.sin(a * 13 + f[2]); g.lineTo(x + Math.cos(a) * rx * k, z + Math.sin(a) * rz * k); } g.fill(); };
+const linea = (g, P, w, c) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(...P[0]); for (let i = 1; i < P.length - 1; i++) g.quadraticCurveTo(...P[i], (P[i][0] + P[i + 1][0]) / 2, (P[i][1] + P[i + 1][1]) / 2); g.lineTo(...P[P.length - 1]); g.stroke(); };
 const VARIAS = (() => { const r = rnd(33), L = []; for (let i = 0; i < 520; i++) L.push([r() * 130 - 65, r() * 120 - 60, .7 + r() * 1.7, r()]); return L; })();
-const costa = (g, off, x0, x1) => { g.beginPath(); g.moveTo(x0, 90); for (let x = x0; x <= x1; x += .7) g.lineTo(x, mar(x) + off); g.lineTo(x1, 90); g.fill(); };
+const costa = (g, off, x0, x1) => { g.beginPath(); g.moveTo(x0, 90); for (let x = x0; x <= x1; x += .35) g.lineTo(x, mar(x) + off); g.lineTo(x1, 90); g.fill(); };
 export const piso = (g, x0, z0, x1, z1, agua) => {
   g.fillStyle = '#86cf4e'; g.fillRect(x0, z0, x1 - x0, z1 - z0);
   mancha(g, -34, -18, 22, 18, '#5fae48', 11); mancha(g, -32, 14, 20, 9.5, '#b9d158', 12); mancha(g, 32, 5, 14, 11.5, '#74bf62', 13);
   mancha(g, 38, -26, 20, 19.5, '#dd9a62', 14); mancha(g, 39, -27, 18, 17, '#e8aa70', 15); mancha(g, 0, -32, 16.5, 18.5, '#d3ebf4', 16); mancha(g, 0, -33, 15.5, 18.6, '#f5fcff', 17);
   for (const [x, z, a, k] of VARIAS) { if (x < x0 - 3 || x > x1 + 3 || z < z0 - 3 || z > z1 + 3) continue; const q = zona(x, z).n; g.fillStyle = q === 'Montaña nevada' ? 'rgba(170,215,235,.35)' : q === 'Quebrada' ? (k < .5 ? 'rgba(200,110,60,.22)' : 'rgba(255,220,170,.3)') : k < .5 ? 'rgba(255,255,150,.17)' : 'rgba(30,110,50,.13)'; g.beginPath(); g.ellipse(x, z, a, a * .5, k - .5, 0, 7); g.fill(); }
+  { // matitas de pasto pintadas, para que el verde no quede liso
+    const r = rnd(91); g.lineCap = 'round'; g.lineWidth = .045; for (let i = 0; i < 2600; i++) { const x = r() * 76 - 38, z = r() * 58 - 30, k = r(), c = r(), q = zona(x, z).n; if (q === 'Montaña nevada') { g.fillStyle = k < .5 ? 'rgba(150,200,228,.5)' : '#ffffff'; g.beginPath(); g.ellipse(x, z, .09 + k * .08, .035, 0, 0, 7); g.fill(); continue; } if (q === 'Quebrada') { g.fillStyle = k < .5 ? 'rgba(150,80,40,.3)' : 'rgba(255,225,180,.5)'; g.beginPath(); g.ellipse(x, z, .05 + k * .1, .04 + k * .04, c * 3, 0, 7); g.fill(); continue; } g.strokeStyle = q === 'Bosque' ? (c < .5 ? '#4a9440' : '#77c05c') : q === 'Campo' ? (c < .5 ? '#9db63f' : '#d0e07c') : c < .5 ? '#6cb93d' : '#a9e573'; g.beginPath(); for (const d of [-1, 0, 1]) { const h = .13 + k * .1 - Math.abs(d) * .04; g.moveTo(x + d * .05, z); g.quadraticCurveTo(x + d * .06 - h * .3, z - h * .6, x + d * .12 - h * .6, z - h * .8); } g.stroke(); } }
   g.fillStyle = '#ddb371'; costa(g, -5.4, x0 - 1, x1 + 1); g.fillStyle = '#f6dc9f'; costa(g, -5.15, x0 - 1, x1 + 1);
   for (let i = 0; i < 4; i++) { g.fillStyle = i % 2 ? '#c99a5c' : '#b98748'; g.beginPath(); g.roundRect(-26.4, 14.7 + i * .95, 8.8, .6, .3); g.fill(); } // surcos
   for (const [w, P] of SENDAS) linea(g, P, w + .3, '#d9a566');
   for (const [w, P] of SENDAS) linea(g, P, w, '#f0cb8c');
+  { // piedritas y granitos en los caminos y la arena
+    const r = rnd(17); for (const [w, P] of SENDAS) for (let i = 1; i < P.length; i++) { const [a, b] = P[i - 1], [c, d] = P[i], l = Math.hypot(c - a, d - b) || 1; for (let j = 0; j < l * 2.4; j++) { const t = r(), u = (r() - .5) * w * .84, k = r(), x = a + (c - a) * t - (d - b) / l * u, z = b + (d - b) * t + (c - a) / l * u; if (Math.abs(x) > 38 || z < -30 || z > 26) continue; g.fillStyle = k < .45 ? '#dfb272' : k < .8 ? '#fbe2ae' : '#cfa268'; g.beginPath(); g.ellipse(x, z, .035 + k * .06, .028 + k * .035, k * 6, 0, 7); g.fill(); } }
+    for (let i = 0; i < 620; i++) { const x = r() * 76 - 38, k = r(), z = mar(x) - .3 - r() * 4.5; g.fillStyle = k < .5 ? '#e6c47e' : '#fff0c4'; g.beginPath(); g.ellipse(x, z, .04 + k * .05, .03, 0, 0, 7); g.fill(); } }
   { // paseo de los juegos: una vuelta de baldosas de colores alrededor de la laguna
     const [X, Z] = LAGOS[0], vuelta = (a, b, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(X, Z, a, b, 0, 0, 7); g.fill(); }; vuelta(5.05, 4.2, '#c9a3dc'); vuelta(4.85, 4, '#e8d3f2'); const C = ['#f6e3fb', '#d9bbec', '#ffe9b8', '#c8ecf0']; for (let i = 0; i < 40; i++) { const a = i / 40 * 6.2832 + .02, b = (i + 1) / 40 * 6.2832 - .02; for (const [q, w, m] of [[4.78, 3.93, 0], [4.24, 3.36, 2]]) { g.fillStyle = C[(i + m) % 4]; g.beginPath(); g.ellipse(X, Z, q, w, 0, a, b); g.ellipse(X, Z, q - .48, w - .5, 0, b, a, true); g.fill(); } } }
   pintarPlaza(g);
@@ -71,11 +77,13 @@ export const piso = (g, x0, z0, x1, z1, agua) => {
 };
 
 /* ---------- plantas ---------- */
+/* piso de pino: un cono con el borde ondulado y la luz de arriba en el color */
+const falda = (r, h, cae = 1) => { const N = 26, g = new T.ConeGeometry(r, h, N, 3, true), p = g.attributes.position, C = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const y = p.getY(i) / h + .5, a = Math.atan2(p.getX(i), p.getZ(i)), b = (1 - y) ** 2, o = Math.cos(a * 9), q = 1 + b * .09 * o; p.setXYZ(i, p.getX(i) * q, p.getY(i) + b * .07 * o + (1 - y) * y * -.125 * h * cae, p.getZ(i) * q); C[i * 3] = .84 + y * .34; C[i * 3 + 1] = .88 + y * .2; C[i * 3 + 2] = .94 + y * .06; } g.computeVertexNormals(); g.setAttribute('luz', new T.BufferAttribute(C, 3)); const f = new T.CircleGeometry(r * .97, N).rotateX(Math.PI / 2).translate(0, -h / 2 + .02, 0), L = new Float32Array(f.attributes.position.count * 3).fill(.7); f.setAttribute('luz', new T.BufferAttribute(L, 3)); return mergeGeometries([g, f]); };
 const dos = f => { const k = new Kit(); f(k); return mergeGeometries(k.g); };
 export const planta = () => ({
-  arbol: dos(k => { k.cyl(.17, .27, 1.7, '#9a6238', [0, .85, 0], undefined, 10); k.add(GEO.hoja, '#ffffff'); }),
-  pino: dos(k => { k.cyl(.15, .22, 1, '#8a5636', [0, .5, 0], undefined, 8); for (const [y, r, h] of [[1.35, 1.15, 1.5], [2.15, .9, 1.3], [2.9, .62, 1.15]]) k.add(new T.ConeGeometry(r, h, 14), '#ffffff', [0, y, 0]); }),
-  nevado: dos(k => { k.cyl(.15, .22, 1, '#8a5636', [0, .5, 0], undefined, 8); for (const [y, r, h] of [[1.35, 1.15, 1.5], [2.15, .9, 1.3], [2.9, .62, 1.15]]) { k.add(new T.ConeGeometry(r, h, 14), '#4d9a86', [0, y, 0]); k.add(new T.ConeGeometry(r * .62, h * .6, 14), '#ffffff', [0, y + h * .215, 0]); } }),
+  arbol: dos(k => { k.cyl(.17, .27, 1.7, '#9a6238', [0, .85, 0], undefined, 14); k.add(GEO.hoja, '#ffffff'); }),
+  pino: dos(k => { k.cyl(.15, .22, 1, '#8a5636', [0, .5, 0], undefined, 8); for (const [y, r, h] of [[1.35, 1.15, 1.5], [2.15, .9, 1.3], [2.9, .62, 1.15]]) k.add(falda(r, h), '#ffffff', [0, y, 0]); }),
+  nevado: dos(k => { k.cyl(.15, .22, 1, '#8a5636', [0, .5, 0], undefined, 8); for (const [y, r, h] of [[1.35, 1.15, 1.5], [2.15, .9, 1.3], [2.9, .62, 1.15]]) { k.add(falda(r, h, 0), '#4d9a86', [0, y, 0]); k.add(falda(r * .7, h * .62, 0), '#ffffff', [0, y + h * .235, 0]); } }),
   palmera: dos(k => { for (let i = 0; i < 6; i++) k.cyl(.15 - i * .01, .19 - i * .01, .6, i % 2 ? '#b98350' : '#a87244', [Math.pow(i / 5, 2) * .55, .3 + i * .52, 0], [0, 0, -i * .035], 9); for (let i = 0; i < 7; i++) { const a = i * .9; k.sph(.8, i % 2 ? '#5fb845' : '#4aa23c', [.55 + Math.cos(a) * .75, 3.15 - (i % 2) * .08, Math.sin(a) * .75], [1, .12, .3], [0, -a, 0]); } for (const [x, z] of [[.4, .2], [.7, .15], [.55, -.15]]) k.sph(.14, '#8a5636', [x, 2.95, z]); }),
   cardon: dos(k => { k.add(new T.CapsuleGeometry(.27, 1.9, 6, 12), '#5fa04c', [0, 1.1, 0]); for (const [s, y, h] of [[1, 1.1, .7], [-1, .8, .55]]) { k.add(new T.CapsuleGeometry(.15, .3, 5, 10), '#5fa04c', [s * .38, y, 0], [0, 0, 1.57]); k.add(new T.CapsuleGeometry(.16, h, 5, 10), '#6cb057', [s * .58, y + h * .55, 0]); } k.sph(.12, '#ff7d92', [0, 2.34, 0]); k.sph(.08, '#ff7d92', [.58, 2.0, 0]); }),
   mata: dos(k => { k.add(GEO.hoja, '#ffffff', [0, -.62, 0], [0, 0, 0], [.55, .36, .55]); }),
@@ -163,7 +171,7 @@ sembrar();
 const YO = {value: new T.Vector3()};
 const calado = m => { const q = m.clone(), antes = m.onBeforeCompile; q.onBeforeCompile = (h, r) => { antes.call(q, h, r); h.uniforms.uYo = YO;
   h.vertexShader = h.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOjo;').replace('#include <project_vertex>', '#include <project_vertex>\nvOjo = -mvPosition.xyz;');
-  h.fragmentShader = h.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vOjo;\nuniform vec3 uYo;').replace('void main() {', 'void main() {\nvec3 yo = -(viewMatrix * vec4(uYo, 1.)).xyz;\nif (vOjo.z < yo.z - .6) { float d = length(vOjo.xy - yo.xy); if (d < 1.55 && (d < 1.1 || mod(floor(gl_FragCoord.x * .5) + floor(gl_FragCoord.y * .5), 2.) < 1.)) discard; }'); };
+  h.fragmentShader = h.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vOjo;\nuniform vec3 uYo;').replace('void main() {', 'void main() {\nvec3 yo = -(viewMatrix * vec4(uYo, 1.)).xyz;\nif (vOjo.z < yo.z - .6) { float d = length(vOjo.xy - yo.xy); if (d < 1.55 && (d < 1.1 || mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.) < 1.)) discard; }'); };
   q.customProgramCacheKey = () => m.customProgramCacheKey() + 'calado' + m.type; return q; };
 
 /* ---------- construcción ---------- */
@@ -177,12 +185,9 @@ const cerro = (k, x, z, r, h, C) => { let y = 0; C.forEach((c, i) => { const a =
 BUILD.mundo = (s, o) => {
   s.background = new T.Color('#86cf4e'); s.flow = []; s.gira = []; s.tapan = [];
   const t = waterT.clone(); t.repeat.set(18, 16); t.needsUpdate = true; const w = new T.Mesh(new T.PlaneGeometry(144, 128), new T.MeshBasicMaterial({map: t})); w.rotation.x = -Math.PI / 2; w.position.y = -.05; w.userData.flow = t; s.add(w); s.flow.push(w);
-  // el piso se pinta de a pedazos, cuando te acercás
-  const LADO = 32, L = []; for (let x = -64; x < 64; x += LADO) for (let z = -64; z < 64; z += LADO) L.push({x, z}); const PG = new T.PlaneGeometry(LADO, LADO);
-  s.pintar = (x, z, todos) => { const D = q => Math.max(Math.abs(q.x + 16 - x), Math.abs(q.z + 16 - z)); L.sort((a, b) => D(a) - D(b)); let n = 0; for (const q of L) { const d = D(q); if (q.m) { q.m.visible = d < 46; if (d > 75) { s.remove(q.m); q.m.material.map.dispose(); q.m.material.dispose(); q.m = null; } continue; } if (d > (todos ? 29 : 42) || n >= (todos ? 9 : 1)) continue; n++;
-    const c = document.createElement('canvas'), N = o.fino ? 1024 : 768; c.width = c.height = N; const g = c.getContext('2d'); g.scale(N / LADO, N / LADO); g.translate(-q.x, -q.z); piso(g, q.x, q.z, q.x + LADO, q.z + LADO); const m = new T.CanvasTexture(c); m.colorSpace = T.SRGBColorSpace; m.anisotropy = 4; q.m = new T.Mesh(PG, toon({map: m, alphaTest: .5})); q.m.rotation.x = -Math.PI / 2; q.m.position.set(q.x + 16, 0, q.z + 16); q.m.receiveShadow = true; s.add(q.m); } };
+  const SU = armarSuelo(s, g => piso(g, -64, -64, 64, 64), movil ? 26 : 40); s.pintar = SU.anda;
   /* para la foto del mapa: todo el piso de una vez */
-  s.pisoEntero = () => { const c = document.createElement('canvas'); c.width = c.height = 2048; const g = c.getContext('2d'); g.scale(16, 16); g.translate(64, 64); piso(g, -64, -64, 64, 64, true); const m = new T.CanvasTexture(c); m.colorSpace = T.SRGBColorSpace; const q = new T.Mesh(new T.PlaneGeometry(128, 128), new T.MeshBasicMaterial({map: m})); q.rotation.x = -Math.PI / 2; const antes = L.filter(e => e.m).map(e => [e.m, e.m.visible]); antes.forEach(e => e[0].visible = false); s.add(q); return () => { s.remove(q); q.geometry.dispose(); q.material.dispose(); m.dispose(); antes.forEach(([a, v]) => a.visible = v); }; };
+  s.pisoEntero = () => { const c = document.createElement('canvas'); c.width = c.height = 2048; const g = c.getContext('2d'); g.scale(16, 16); g.translate(64, 64); piso(g, -64, -64, 64, 64, true); const m = new T.CanvasTexture(c); m.colorSpace = T.SRGBColorSpace; const q = new T.Mesh(new T.PlaneGeometry(128, 128), new T.MeshBasicMaterial({map: m})); q.rotation.x = -Math.PI / 2; SU.ver(false); s.add(q); return () => { s.remove(q); q.geometry.dispose(); q.material.dispose(); m.dispose(); SU.ver(true); }; };
   // plantas por zona de 16 × 16, así solo se dibuja lo que se ve
   const G = planta(), K = new Map(), M4 = new T.Matrix4(), V = new T.Vector3(), C = new T.Color(), meter = (t, x, z, q, a, c) => { const k = Math.floor(x / 14) + ',' + Math.floor(z / 14) + ',' + t; if (!K.has(k)) K.set(k, []); K.get(k).push([x, z, q, a, c]); };
   for (const [t, x, z, q, a, c] of ARBOLES) meter(t, x, z, q, a, c);

@@ -5,7 +5,7 @@ const VALE = {res: ['auto', 'baja', 'media', 'alta', 'max'], ctl: ['dedo', 'flec
 try { const o = JSON.parse(localStorage.getItem(LS) || '{}'); for (const k in VALE) if (VALE[k].includes(o[k])) A[k] = o[k]; } catch (e) {}
 export const poner = (k, v) => { if (!VALE[k].includes(v)) return; A[k] = v; try { localStorage.setItem(LS, JSON.stringify(A)); } catch (e) {} verPalanca(); };
 /* puntos por píxel de pantalla. En automático manda el juego; si no, lo elegido */
-const ESC = d => d >= 2 ? {baja: 1, media: 1.5, alta: 2, max: Math.max(2.5, Math.min(d, 3))} : {baja: .7, media: 1, alta: 1.5, max: 2};
+const ESC = d => d >= 2 ? {baja: 1.25, media: 1.75, alta: Math.min(d, 2.5), max: Math.min(Math.max(d, 2.5), 3.5)} : {baja: .7, media: 1, alta: 1.5, max: 2};
 export const nitidez = (auto, q = A.res) => q === 'auto' ? auto : ESC(devicePixelRatio || 1)[q];
 /* ---------- flechas y joystick ---------- un solo control: la dirección sale de dónde está el dedo respecto del centro */
 export const palanca = {x: 0, y: 0};
