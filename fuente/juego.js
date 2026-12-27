@@ -3,7 +3,9 @@ import {load,Avatar,Motas,View,makeScene,furniture,shot,shotFurn,tex,T} from './
 import {sala} from './sala.js';
 import {LIM,wet,deck,zona,ZONAS,PUERTAS,MONEDAS,ARBOLES,cercaDe,piso,destapar,enMapa} from './mundo.js';
 const $=i=>document.getElementById(i),K='#3a2219',TAU=Math.PI*2,rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const calm=matchMedia('(prefers-reduced-motion: reduce)');
+// Los carpinchos se animan siempre. Si el sistema pide menos movimiento, solo se calma lo decorativo, y se puede prender en Gestos.
+const menos=matchMedia('(prefers-reduced-motion: reduce)');let efec=null;try{efec=localStorage.getItem('villa-carpincho-efectos')}catch(e){}
+const calm={get matches(){return efec===null?menos.matches:efec==='0'}},verFx=()=>document.documentElement.classList.toggle('calma',calm.matches);verFx();menos.addEventListener?.('change',verFx);
 /* ---------- datos ---------- */
 const N1=['Yuyo','Chipá','Camalote','Totora','Irupé','Tereré','Ceibo','Junco','Mburucuyá','Pastito','Laguna','Bizcocho'],N2=['Veloz','Tranqui','Nadador','Mojado','Matero','Valiente','Saltarín','Remolón','Curioso','Risueño'];
 const SAY=['¡Hola!','¿Jugamos?','¡Vamos al río!','¡Qué buena ropa!','Sí','No','¡Gracias!','¡Buenísimo!','¿Un mate?','¡Sumate a mi clan!','Jajaja','¡Chau!'];
@@ -112,7 +114,7 @@ const draw=dt=>{const s=scene(sc),q=SC[sc];view.sigue(q.ab?me.x:me.x*.45-.5,q.ab
  for(const a of L){if(!a.av){a.av=new Avatar(a.npc?['#fff','#ffe9d2','#f3dcc8','#ffeccf'][Math.floor(a.ph)%4]:null);a.av.o.scale.setScalar(TAM);s.add(a.av.o)}if(a.av.lk!==JSON.stringify(a.look)){a.av.lk=JSON.stringify(a.look);a.av.set(a.look)}
   if(a.et&&T0>a.et){a.emo=null;a.et=0}const wet=!!(q.wet&&q.wet(a.x,a.z)),dy=q.deck&&q.deck(a.x,a.z)?.33:0;a.y=(a.y||0)+(dy-(a.y||0))*.3;a.av.o.position.set(a.x,a.y,a.z);if(a.walk)a.av.mira(a.dir,Math.min(1,dt*20));else if((a.q=(a.q||0)+dt)>1.200||a.emo!=null||a.sit)a.av.mira(a===me?.785:.785*(1+Math.round(1.200*Math.sin(a.ph||1))),Math.min(1,dt*9));if(a.walk)a.q=0;
   if(a.wet!==undefined&&wet!==a.wet){motas.tira(a.x,.1,a.z,'#c9f2ff',wet?14:8,1.700,3,.07);if(wet)motas.onda(a.x,a.z,1.300);if(a===me)suena(wet?'chapuzon':'sacudir')}
-  a.av.pose(T0+(a.ph||0),{dt,walk:a.walk&&!calm.matches,run:a.run,emo:a.emo,sit:a.sit&&!wet,swim:wet,calm:calm.matches});a.wet=wet;
+  a.av.pose(T0+(a.ph||0),{dt,walk:a.walk,run:a.run,emo:a.emo,sit:a.sit&&!wet,swim:wet});a.wet=wet;
   const zo=q.ab?zona(a.x,a.z).n:'',su=wet?'agua':dy||q.in?'madera':zo==='Montaña nevada'?'nieve':zo==='Playa'||zo==='Quebrada'?'arena':'pasto';if(a.av.piso){if(a===me)suena('paso',su);if(!calm.matches&&q.ab&&!dy&&(a.run||su==='nieve'||su==='arena'))motas.tira(a.x,.04,a.z,su==='nieve'?'#ffffff':su==='arena'?'#e9c68a':'#d8e8a8',a.run?3:1,.5,.7,.075)}
   if(wet&&!calm.matches&&(a.on=(a.on||0)-dt)<0){a.on=a.walk?.28:1.100;motas.onda(a.x,a.z,a.walk?.8:1);if(a.walk){motas.tira(a.x,.05,a.z,'#d9f7ff',2,.8,1.700,.045);if(a===me)suena('paso','agua')}}
   if(a.emo===0){if(a.av.aire)a.al=1;else if(a.al){a.al=0;if(q.ab&&!wet)motas.tira(a.x,.04,a.z,'#e6dcb8',5,.9,.8,.08);if(a===me)suena('caer')}}else a.al=0}
@@ -159,7 +161,7 @@ $('b-map').onclick=()=>open('Mapa',b=>{const w=el(b,'canvas');w.width=1000;w.hei
  el(b,'p',`Monedas escondidas de hoy: ${mon().length} de ${MONEDAS.length}. Caminá para encontrarlas.`).style.margin='0 0 10px';
  const go=(t,f)=>btn(r1,t,()=>{$('pn').close();f()});el(b,'h2','Viajar').style.margin='0 0 10px';const r1=el(b,'div',null,'row');for(const z of ZONAS)go(z.n,()=>{suena('viajar');goTo('mundo',[z.x,z.z])});for(const k of['tienda','club','casa'])go(SC[k].n,()=>goTo(k)).className='go';
  el(b,'h2','Minijuegos').style.margin='6px 0 10px';const r=el(b,'div',null,'row');for(const k in GM)btn(r,GM[k].n,()=>{$('pn').close();play(k)},'go')});
-$('b-emo').onclick=()=>open('Gestos',b=>{const q=el(b,'div',null,'row');EMO.forEach((s,i)=>{const x=btn(q,s,()=>{me.tx=me.x;me.tz=me.z;me.then=null;if(me.sit)setSit(0);emote(me,i);send({e:[i,++eseq]});$('pn').close();suena(i===0?'salto':'gesto')},'go');x.dataset.son='no'})});
+$('b-emo').onclick=()=>open('Gestos',b=>{const q=el(b,'div',null,'row');EMO.forEach((s,i)=>{const x=btn(q,s,()=>{me.tx=me.x;me.tz=me.z;me.then=null;if(me.sit)setSit(0);emote(me,i);send({e:[i,++eseq]});$('pn').close();suena(i===0?'salto':'gesto')},'go');x.dataset.son='no'});const f=btn(b,calm.matches?'Prender todos los efectos':'Usar menos efectos',()=>{efec=calm.matches?'1':'0';try{localStorage.setItem('villa-carpincho-efectos',efec)}catch(e){}verFx();$('pn').close()});f.style.marginTop='6px'});
 let ultimo=0;$('chat').onsubmit=e=>{e.preventDefault();const t=LIMPIO($('ct').value);if(!t){top2.focus();return}if(Date.now()-ultimo<900){suena('error');return}ultimo=Date.now();$('ct').value='';dice(me,t);renglon(nameOf(S.name),t,null,'#b9720a');send({t:[t,++mseq]});suena('enviar');if(matchMedia('(pointer:coarse)').matches)$('ct').blur()};
 $('ct').onkeydown=e=>{e.stopPropagation();if(e.key==='Escape')top2.focus()};$('ct').onkeyup=e=>e.stopPropagation();$('ct').onfocus=()=>{for(const k in keys)delete keys[k];$('caja').classList.add('abierta')};$('ct').onblur=()=>$('caja').classList.remove('abierta');
 const son=()=>{$('b-son').setAttribute('aria-pressed',conSonido());$('b-son').ariaLabel=conSonido()?'Apagar sonido':'Prender sonido';$('b-son').querySelector('.x').style.display=conSonido()?'none':''};$('b-son').onclick=()=>{ponerSonido(!conSonido());son()};son();

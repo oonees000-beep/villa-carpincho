@@ -136,10 +136,10 @@ export class Avatar {
     const q = this.sa, M = m(rap), v = n => { q[n] = q[n] === undefined ? D[n] : q[n] + (D[n] - q[n]) * M; return q[n] + (S[n] || 0); };
     // paso: patas que se levantan, caderas y hombros cruzados, cabeza que compensa
     const kp = o.swim ? 0 : k, z = .72 + .28 * kr, lev = (.075 + .05 * kr) * kp, br = calm ? 0 : sin(t * 2.2) * .012 * (1 - k), sy = this.sq + (S.sy || 0) + br + (kp ? (abs(c2) - .55) * .055 * kp : 0);
-    this.sa = q; r.position.set(0, v('by') + add + (.055 + .05 * kr) * abs(c2) * kp, 0); r.rotation.set(v('bx') + (.05 + .2 * kr) * kp, v('bg') + f * .1 * kp, v('bz') + c2 * .05 * kp - this.giro * .22 * k); r.scale.set(1 - sy * .55, 1 + sy, 1 - sy * .55);
+    this.sa = q; r.position.set(0, v('by') + add + (.08 + .05 * kr) * abs(c2) * kp, 0); r.rotation.set(v('bx') + (.05 + .2 * kr) * kp, v('bg') + f * .1 * kp, v('bz') + c2 * .05 * kp - this.giro * .22 * k); r.scale.set(1 - sy * .55, 1 + sy, 1 - sy * .55);
     h.rotation.set(v('hx') - (.03 + .13 * kr) * kp + abs(f) * .05 * kp, v('hy') - f * .07 * kp + this.giro * .3 * k, v('hz') - c2 * .05 * kp);
     al.rotation.set(v('alx') - f * (this.look.mano ? .22 : z) * kp, 0, v('alz') + (.1 + .22 * kr) * kp); ar.rotation.set(v('arx') + f * z * kp, 0, v('arz') - (.1 + .22 * kr) * kp);
-    ll.rotation.set(v('llx') + f * (.78 + .22 * kr) * kp, 0, v('llz')); lr.rotation.set(v('lrx') - f * (.78 + .22 * kr) * kp, 0, v('lrz')); ll.position.y = PIV[4][1] + Math.max(0, -c2) * lev; lr.position.y = PIV[5][1] + Math.max(0, c2) * lev;
+    ll.rotation.set(v('llx') + f * (1 + .15 * kr) * kp, 0, v('llz')); lr.rotation.set(v('lrx') - f * (1 + .15 * kr) * kp, 0, v('lrz')); ll.position.y = PIV[4][1] + Math.max(0, -c2) * lev; lr.position.y = PIV[5][1] + Math.max(0, c2) * lev;
     this.g.rotation.set(v('gx'), ry2, 0); this.g.position.set(0, v('gy'), v('gz'));
     this.ojo = (this.ojo ?? 1) + ((shut ? .1 : 1) - (this.ojo ?? 1)) * m(30); this.eyes.scale.y = this.ojo; this.eyes.position.y = EY[1] * (1 - this.ojo);
   }
