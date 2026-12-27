@@ -26,10 +26,11 @@ const unpack = o => {
     const u = new Float32Array(o.n * 2); for (let i = 0; i < o.n; i++) { u[i * 2] = p[i * 3] + .5; u[i * 2 + 1] = (p[i * 3 + 1] - .55) / .95; } g.setAttribute('uv', new T.BufferAttribute(u, 2)); }
   return g;
 };
-export const load = async () => { const r = await fetch('carpincho.json'); if (!r.ok) throw Error('carpincho.json'); M = await r.json(); for (const k of ['cuerpo', 'remera', 'campera', 'poncho', 'copa', 'hoja', 'nube']) GEO[k] = unpack(M[k]); };
+export const load = async () => { const r = await fetch(document.querySelector('link[href^="carpincho.json"]')?.href || 'carpincho.json'); if (!r.ok) throw Error('carpincho.json'); M = await r.json(); for (const k of ['cuerpo', 'remera', 'campera', 'poncho', 'copa', 'hoja', 'nube']) GEO[k] = unpack(M[k]); };
 export const tex = (w, h, f, rep) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; if (rep) { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(...rep); } return t; };
 
 /* arma muchas piezas de un color en una sola malla */
+const CAJAS = new Map();
 class Kit {
   constructor() { this.g = []; if (location.hash === '#medir') (window.piezas ??= []).push(this.d = []); }
   add(geo, c, p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1]) {
@@ -38,7 +39,7 @@ class Kit {
     const n = g.attributes.position.count, a = new Float32Array(n * 3), q = new T.Color(c); for (let i = 0; i < n; i++) { a[i * 3] = q.r; a[i * 3 + 1] = q.g; a[i * 3 + 2] = q.b; }
     g.setAttribute('color', new T.BufferAttribute(a, 3)); g.clearGroups(); this.g.push(g); if (this.d) { g.computeBoundingBox(); this.d.push([...g.boundingBox.min.toArray(), ...g.boundingBox.max.toArray(), c]); } return this;
   }
-  box(w, h, d, c, p, r, q = .06) { return this.add(new RoundedBoxGeometry(w, h, d, 2, Math.min(q, w / 2.05, h / 2.05, d / 2.05)), c, p, r); }
+  box(w, h, d, c, p, r, q = .06) { q = Math.min(q, w / 2.05, h / 2.05, d / 2.05); const e = [w, h, d, q].map(v => v.toFixed(3)).join(); let g = CAJAS.get(e); if (!g) { g = Math.max(w, h, d) < .3 ? new T.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, 2, q); if (CAJAS.size < 400) CAJAS.set(e, g); } return this.add(g, c, p, r); }
   cyl(a, b, h, c, p, r, n = 28) { return this.add(new T.CylinderGeometry(a, b, h, n), c, p, r); }
   sph(r, c, p, s, e) { const q = Math.max(...(s || [1])) * r; return this.add(q < .08 ? new T.SphereGeometry(r, 8, 6) : q < .2 ? new T.SphereGeometry(r, 14, 9) : new T.SphereGeometry(r, 20, 13), c, p, e, s); }
   tor(R, r, c, p, e = [Math.PI / 2, 0, 0], s) { return this.add(new T.TorusGeometry(R, r, 12, 40), c, p, e, s); }

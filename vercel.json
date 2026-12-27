@@ -20,6 +20,21 @@
           "value": "public, max-age=2592000"
         }
       ]
+    },
+    {
+      "source": "/(juego\\.js|carpincho\\.json|corre\\.webp)",
+      "has": [
+        {
+          "type": "query",
+          "key": "v"
+        }
+      ],
+      "headers": [
+        {
+          "key": "cache-control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
     }
   ]
 }
