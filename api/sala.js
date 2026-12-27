@@ -4,7 +4,7 @@ import http from 'node:http';
 import { createHash } from 'node:crypto';
 import { WebSocketServer } from 'ws';
 
-const LUGARES = new Set(['plaza', 'rio', 'tienda', 'club', 'casa']);
+const LUGARES = new Set(['mundo', 'tienda', 'club', 'casa']);
 const RANURAS = ['cabeza', 'cara', 'cuello', 'cuerpo', 'mano'];
 const MAX = 80, MAX_IP = 10, GRACIA = 5000, RITMO = 80;
 
@@ -19,7 +19,7 @@ const limpiar = (p, q) => {
   if (q.l && typeof q.l === 'object') { const l = {}; for (const r of RANURAS) if (typeof q.l[r] === 'string' && /^[a-z]{2,12}$/.test(q.l[r])) l[r] = q.l[r]; p.l = l; }
   if (ent(q.c, -1, 3)) p.c = q.c;
   if (LUGARES.has(q.s)) p.s = q.s;
-  for (const k of ['x', 'z']) if (Number.isFinite(q[k])) p[k] = Math.max(-40, Math.min(40, q[k]));
+  for (const k of ['x', 'z']) if (Number.isFinite(q[k])) p[k] = Math.max(-70, Math.min(70, q[k]));
   if (q.q === 0 || q.q === 1) p.q = q.q;
   if (Array.isArray(q.m) && ent(q.m[0], 0, 11) && ent(q.m[1], 0, 1e9)) p.m = q.m.slice(0, 2);
   if (Array.isArray(q.e) && ent(q.e[0], 0, 3) && ent(q.e[1], 0, 1e9)) p.e = q.e.slice(0, 2);

@@ -80,6 +80,7 @@ def tree(p):
     for c,r in[((.72,1.95,.15),.62),((-.72,2,.1),.64),((.1,2,.65),.6),((-.2,2.85,-.05),.62),((.1,2.1,-.6),.6)]:d=smin(d,s(c,r),.25)
     return d-.16*(noise(p*2.6+9)-.4)
 v,n,t=mesh(tree,(-1.7,1,-1.6),(1.7,3.8,1.6),.13);D['copa']=pack(v,n,t)
+v,n,t=mesh(tree,(-1.8,1,-1.7),(1.8,3.9,1.7),.27);D['hoja']=pack(v,n,t)
 def cloud(p):
     d=ell(p,A(0,0,0),A(2.6,1.35,1.5))
     for c,r in[((2.3,-.35,0),(1.9,.95,1.3)),((-2.4,-.4,0),(2,.9,1.3)),((.9,.8,0),(1.4,1.1,1.2))]:d=smin(d,ell(p,A(*c),A(*r)),.6)
@@ -93,4 +94,4 @@ def zf(x,y):
 D['boca']=[[round(x,3),round(1.64-.05*np.sin(abs(x)*20.9),4),round(zf(x,1.64-.05*np.sin(abs(x)*20.9)),4)] for x in np.linspace(-.15,.15,17)]
 D['linea']=[[0,y,round(zf(0,y),4)] for y in(1.64,1.68,1.73)];D['nariz']=[.12,1.855,round(zf(.12,1.855),4)]
 D['cuerpoZ']=[round(zf(0,1.0),3)]
-json.dump(D,open('carpincho.json','w'),separators=(',',':'));import os;print(os.path.getsize('carpincho.json'),D['nariz'],D['boca'][8])
+json.dump(D,open('public/carpincho.json','w'),separators=(',',':'));import os;print(os.path.getsize('public/carpincho.json'),D['nariz'],D['boca'][8])
