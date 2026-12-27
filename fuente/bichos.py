@@ -33,7 +33,7 @@ class M:# pinta por capas
         q=np.linalg.norm((s.h-A(*c))/A(*r),axis=1);e=b/min(r);return s.capa(col,ss(1+e,1-e,q))
     def sombra(s,a=.16):# más oscuro abajo y en los pliegues, más claro arriba
         k=1-a*ss(.25,-.75,s.n[:,1]);s.c=np.clip(s.c*k[:,None]+.035*ss(.55,1,s.n[:,1])[:,None],0,1);return s
-def refina(v,n,t,pinta,F,veces=2,tope=.22):
+def refina(v,n,t,pinta,F,veces=2,tope=.13):
     c=pinta(v,n)
     for _ in range(veces):
         q=c[t];dif=np.max([abs(q[:,i]-q[:,(i+1)%3]).max(1) for i in range(3)],0);s=dif>tope

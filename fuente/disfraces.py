@@ -31,8 +31,8 @@ def trajin(b,base,pinta,borde=None,st=.056,box=((-1.1,-.1,-1.35),(1.1,2.95,1.1))
             if b.talon:m.capa(borde,ss(.008,-.004,abs(v[:,1]-.315)-.036))
         if borde and br and b.puños:m.capa(borde,ss(.008,-.004,puño(ab(v))))
         m.sombra(sombra);k=1-.22*ss(.16,.02,np.linalg.norm((ab(v)-A(.46,1.16,.02))*A(1,.6,1),axis=1))*(0 if br else 1)-.14*ss(.12,.0,abs(v[:,1]-1.44))*ss(.0,.3,v[:,2])*(0 if br else 1);m.c=np.clip(m.c*k[:,None],0,1);return m.c
-    v,n,t=mesh(b.f,*box,st);v[:,1]=np.maximum(v[:,1],-.02);v,n,t,c=refina(v,n,t,lambda v,n:P(v,n),b.f,2,.34)
-    av,an,at=mesh(b.g,(.1,.45,-.35),(1.0,1.6,.55),.054);av,an,at,ac=refina(av,an,at,lambda v,n:P(v,n,True),b.g,2,.34);F=A(-1,1,1);k=len(v)
+    v,n,t=mesh(b.f,*box,st);v[:,1]=np.maximum(v[:,1],-.02);v,n,t,c=refina(v,n,t,lambda v,n:P(v,n),b.f,2,.24)
+    av,an,at=mesh(b.g,(.1,.45,-.35),(1.0,1.6,.55),.054);av,an,at,ac=refina(av,an,at,lambda v,n:P(v,n,True),b.g,2,.24);F=A(-1,1,1);k=len(v)
     V=np.vstack([v,av,av*F]);N=np.vstack([n,an,an*F]);T_=np.vstack([t,at+k,at[:,::-1]+k+len(av)]);CC=np.vstack([c,ac,P(av*F,an*F,True)]);return V,N,T_,CC,[k,k+len(av)],b
 D_={}
 def disfraz(f):D_['d'+f.__name__.lstrip('_')]=f;return f

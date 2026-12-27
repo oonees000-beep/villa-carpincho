@@ -1,9 +1,8 @@
 // Terminaciones de la ropa: láminas de tela, cuellos, cierres, botones, bolsillos, cordones y anteojos que calzan en la cara.
-import {T, kit, toon, tex, INK1, MK, flower, cloth, piel, panza, espalda, empeine, extru, punta, movil} from './escena.js';
+import {T, kit, toon, tex, INK1, MK, flower, cloth, piel, panza, espalda, empeine, extru, punta} from './escena.js';
 const K1 = f => kit(f, INK1, piel), {sin, cos, PI, abs, max, min, hypot} = Math, V = (x, y, z) => new T.Vector3(x, y, z), osc = (c, q) => '#' + new T.Color(c).multiplyScalar(q).getHexString();
 /* lámina de tela con espesor: f(u, v) da el punto, c(u, v) el color; u puede cerrar en círculo */
 const lamina = (k, f, c, {nu = 14, nv = 10, e = .014, aro = false, redondo = false} = {}) => {
-  if (movil && nu > 20) nu = Math.max(20, Math.round(nu * .62)); // en el celular, menos detalle
   const P = [], C = [], I = [], q = new T.Color(), W = nu + 1, N = W * (nv + 1), D = 1e-3, a = V(), b = V(), m = V(), sq = (u, v) => { if (!redondo) return [u, v]; const x = u * 2 - 1, y = v * 2 - 1, n = (Math.pow(abs(x), 5) + Math.pow(abs(y), 5)) ** .2 || 1, g = max(abs(x), abs(y)); return [(x / n * g + 1) / 2, (y / n * g + 1) / 2]; };
   for (const s of [1, -1]) for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const [u, v] = sq(i / nu, j / nv), p = V(...f(u, v)); a.set(...f(min(1, u + D), v)).sub(b.set(...f(max(0, u - D), v))); const t = a.clone(); a.set(...f(u, min(1, v + D))).sub(b.set(...f(u, max(0, v - D)))); m.crossVectors(t, a).normalize(); const borde = !aro && (i === 0 || i === nu) || j === 0 || j === nv ? .25 : 1; p.addScaledVector(m, s * e * borde); P.push(p.x, p.y, p.z); q.set(typeof c === 'function' ? c(u, v) : c); C.push(q.r, q.g, q.b); }
   const cara = (A, B, F, G, s) => s > 0 ? I.push(A, B, G, A, G, F) : I.push(A, G, B, A, F, G); for (const s of [0, 1]) for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const o = s * N + j * W + i; cara(o, o + 1, o + W, o + W + 1, s ? -1 : 1); }
