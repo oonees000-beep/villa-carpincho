@@ -1,5 +1,5 @@
 // Sala en vivo de Villa Carpincho: reparte dónde está cada jugador, qué lleva puesto y qué frase o gesto eligió.
-// No hay texto libre: nombres, frases y gestos viajan como números y se comprueban acá.
+// Nombres y gestos viajan como números y se comprueban acá. El chat pasa por un filtro y no se guarda.
 import http from 'node:http';
 import { createHash } from 'node:crypto';
 import { WebSocketServer } from 'ws';
@@ -21,13 +21,18 @@ const limpiar = (p, q) => {
   if (LUGARES.has(q.s)) p.s = q.s;
   for (const k of ['x', 'z']) if (Number.isFinite(q[k])) p[k] = Math.max(-70, Math.min(70, q[k]));
   if (q.q === 0 || q.q === 1) p.q = q.q;
-  if (Array.isArray(q.m) && ent(q.m[0], 0, 11) && ent(q.m[1], 0, 1e9)) p.m = q.m.slice(0, 2);
-  if (Array.isArray(q.e) && ent(q.e[0], 0, 3) && ent(q.e[1], 0, 1e9)) p.e = q.e.slice(0, 2);
+  if (Array.isArray(q.e) && ent(q.e[0], 0, 7) && ent(q.e[1], 0, 1e9)) p.e = q.e.slice(0, 2);
 };
+// chat: texto corto, sin enlaces, correos ni teléfonos; no se guarda, sale una vez y se borra
+const LINK = /(https?:|www\.|\b[\w-]+\s*\.\s*(com|net|org|ar|io|gg|me|tv|app|xyz|ly)\b|[\w.+-]+\s*@\s*[\w-]+)\S*/gi, TEL = /(?:\+?\d[\s().-]*){7,}/g;
+const FEO = /\b(put[oa]s?|puti?t[oa]s?|hij[oa]s? de put[ao]|hdp|pelotud[oa]s?|forr[oa]s?|conchud[oa]s?|la concha de tu \S+|mog[oó]lic[oa]s?|trol[oa]s?|marac[oa]s?|maric[oó]n(es)?|mierda|verga|pij[ao]s?|culiad[oa]s?|suicid[aá]te|matate|nigger|faggot|fuck\w*|bitch)(?=$|[^\p{L}])/giu;
+const texto = v => String(v).normalize('NFKC').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 90).replace(LINK, '···').replace(TEL, '···').replace(FEO, w => '*'.repeat(Math.min(6, w.length)));
+const hablar = (j, t) => { const n = Date.now(); if (!Array.isArray(t) || typeof t[0] !== 'string' || !ent(t[1], 0, 1e9)) return; j.ch = Math.min(4, (j.ch ?? 4) + (n - (j.ct || n)) / 2500); j.ct = n; if (j.ch < 1) return; j.ch--; const x = texto(t[0]); if (x) j.p.t = [x, t[1]]; };
 const enviar = (ws, o) => { if (ws && ws.readyState === 1 && ws.bufferedAmount < 262144) ws.send(typeof o === 'string' ? o : JSON.stringify(o)); };
 const repartir = () => {
   reloj = null; if (!sucios.size && !idos.size) return;
   const m = JSON.stringify({ t: 'c', u: [...sucios].filter(i => gente.has(i)).map(i => [i, gente.get(i).p]), x: [...idos] });
+  for (const i of sucios) if (gente.has(i)) delete gente.get(i).p.t;
   sucios = new Set(); idos = new Set(); for (const j of gente.values()) enviar(j.ws, m);
 };
 const avisar = () => { reloj ??= setTimeout(repartir, RITMO); };
@@ -52,7 +57,7 @@ wss.on('connection', (ws, req) => {
       enviar(ws, { t: 'h', yo: id, u: [...gente].filter(([i]) => i !== id).map(([i, q]) => [i, q.p]) }); sucios.add(id); return avisar();
     }
     const j = gente.get(yo); if (!j || j.ws !== ws) return; const n = Date.now(); j.fichas = Math.min(40, j.fichas + (n - j.t) / 50); j.t = n; if (j.fichas < 1) return; j.fichas--; j.vivo = true;
-    if (o.p && typeof o.p === 'object') { limpiar(j.p, o.p); sucios.add(yo); avisar(); }
+    if (o.p && typeof o.p === 'object') { limpiar(j.p, o.p); if (o.p.t) hablar(j, o.p.t); sucios.add(yo); avisar(); }
   });
   ws.on('close', () => { clearTimeout(espera); const j = yo && gente.get(yo); if (j && j.ws === ws) { j.ws = null; j.adios = setTimeout(sacar, GRACIA, yo); } });
 });

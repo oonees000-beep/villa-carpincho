@@ -78,7 +78,7 @@ const PIV = [[0, 0, 0], [0, 1.45, 0], [.40, 1.23, .02], [-.40, 1.23, .02], [.22,
 const FACE = () => kit(k => { const n = M.nariz; for (const s of [-1, 1]) { k.sph(.036, '#1b0f0c', [s * n[0], n[1], n[2] - .008], [1, 1.35, .5]); } k.tube(M.boca, .0125, '#1b0f0c'); k.tube(M.linea, .0125, '#1b0f0c'); }, null);
 const EYES = () => kit(k => { for (const s of [-1, 1]) { k.sph(.097, '#170c0a', [s * EY[0], EY[1], EY[2]], [.9, 1.15, .95]); } }, null);
 const GLINT = (() => { let g; return () => { if (!g) { const L = []; for (const s of [-1, 1]) { L.push(new T.SphereGeometry(.03, 12, 8).translate(s * EY[0] + .012, EY[1] + .035, EY[2] + .078), new T.SphereGeometry(.014, 10, 6).translate(s * EY[0] - .024, EY[1] - .035, EY[2] + .085)); } g = mergeGeometries(L); } return new T.Mesh(g, new T.MeshBasicMaterial({color: 0xffffff})); }; })();
-let ref = 0;
+let ref = 0; const ss = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 export class Avatar {
   constructor(tint) {
     this.o = new T.Group(); this.g = new T.Group(); this.o.add(this.g); this.look = {}; this.at = {}; this.p = 0; this.sitK = 0; this.ry = 0;
@@ -95,23 +95,66 @@ export class Avatar {
     for (const s in SLOT_BONE) { const k = look[s] || null; if (this.look[s] === k) continue; this.look[s] = k; (this.at[s] || []).forEach(o => o.removeFromParent()); this.at[s] = [];
       if (!k) continue; const r = MK[k](); if (r.cloth) { const a = this.skin(GEO[r.cloth], r.mat); a.castShadow = a.receiveShadow = true; this.at[s] = [a, this.skin(GEO[r.cloth], INK1)]; } else this.at[s] = [this.hang(SLOT_BONE[s], r)]; }
   }
+  /* Cada articulación tiene un destino y va hacia él; encima se suma el paso, que avanza según la velocidad real. */
+  empuje(v) { this.sv += v; }
   pose(t, o = {}) {
-    const [r, h, al, ar, ll, lr] = this.B, w = o.walk ? 1 : 0, calm = o.calm; this.p += (w - this.p) * .25; const k = this.p, f = Math.sin(t * 10), e = o.emo;
-    const sit = o.sit && !o.walk && e == null ? 1 : 0; this.sitK += (sit - this.sitK) * .2; const S = this.sitK;
-    const br = calm ? 0 : Math.sin(t * 2.2) * .012; r.position.set(0, -.40 * S + Math.abs(Math.cos(t * 10)) * .06 * k, 0); r.rotation.set(-.06 * S, 0, f * .045 * k); r.scale.set(1 - br * .5, 1 + br, 1 - br * .5);
-    h.rotation.set(.03 * Math.sin(t * 1.7) * (1 - k), calm ? 0 : Math.sin(t * .6) * .08 * (1 - k), -f * .05 * k); al.rotation.set(-f * .6 * k - .45 * S, 0, 0); ar.rotation.set(f * .6 * k - .45 * S, 0, 0);
-    if (this.look.mano) al.rotation.x *= .35;
-    ll.rotation.set(f * .7 * k - 1.38 * S, 0, .16 * S); lr.rotation.set(-f * .7 * k - 1.38 * S, 0, -.16 * S);
-    this.g.rotation.set(0, 0, 0); this.g.position.set(0, 0, 0); let shut = !calm && t % 4.3 < .13;
-    if (e === 0) { const j = Math.abs(Math.sin(t * 5.5)); r.position.y = j * .75; al.rotation.z = 1.9 * j; ar.rotation.z = -1.9 * j; ll.rotation.x = -.35 * j; lr.rotation.x = .35 * j; }
-    if (e === 1) { const d = Math.sin(t * 7); r.rotation.y = d * .5; r.rotation.z = d * .1; r.position.y = Math.abs(d) * .1; al.rotation.z = 1.5 + d * .6; ar.rotation.z = -1.5 + d * .6; h.rotation.z = -d * .15; ll.rotation.x = d * .3; lr.rotation.x = -d * .3; }
-    if (e === 2) { ar.rotation.z = -2.3 + Math.sin(t * 11) * .3; h.rotation.z = .1; }
-    if (e === 3) { this.g.rotation.x = -Math.PI / 2 * .96; this.g.position.set(0, .5, .9); shut = true; r.scale.y = 1 + Math.sin(t * 1.6) * .025; }
-    if (o.swim) { r.position.y = -1.02 + (calm ? 0 : Math.sin(t * 2.4) * .05); al.rotation.x = -1.2 + f * .5 * k; ar.rotation.x = -1.2 - f * .5 * k; }
-    this.eyes.scale.y = shut ? .12 : 1; this.eyes.position.y = shut ? EY[1] * .88 : 0;
+    const [r, h, al, ar, ll, lr] = this.B, calm = !!o.calm, dt = o.dt || 1 / 60, now = this.sa === undefined || o.ya, e = o.emo == null ? -1 : o.emo, sin = Math.sin, cos = Math.cos, abs = Math.abs;
+    if (now) { this.sa = {}; this.sq = this.sv = 0; this.fase = 0; this.k = this.kr = this.lean = this.giro = 0; this.ryA = this.ry; this.emoA = -1; this.te = 0; this.sitA = this.wetA = false; this.seco = 9; this.ocio = null; this.to = 4 + Math.random() * 6; }
+    const walk = o.walk && !calm ? 1 : 0, run = walk && o.run ? 1 : 0, sit = !!o.sit && !o.walk && e < 0 && !o.swim, m = q => now ? 1 : 1 - Math.exp(-dt * q);
+    // cambios de estado: cada uno da un empujoncito al resorte del cuerpo
+    if (e !== this.emoA) { this.te = 0; this.emoA = e; if (e >= 0) this.sv -= 1.1; } else this.te += dt; const te = this.te;
+    if (sit !== this.sitA) { this.sitA = sit; this.sv += sit ? -2.6 : 2.6; } if (!!o.swim !== this.wetA) { this.wetA = !!o.swim; this.sv -= 2; if (!o.swim && !now) this.seco = 0; } this.seco += dt;
+    if (this.k > .6 && !walk) { if (!this.freno) { this.freno = 1; this.sv -= 1.5; } } else if (walk) this.freno = 0;
+    this.sv += (-230 * this.sq - 15 * this.sv) * dt; this.sq = Math.max(-.3, Math.min(.3, this.sq + this.sv * dt)); if (calm) this.sq = 0;
+    this.k += (walk - this.k) * m(12); this.kr += (run - this.kr) * m(8); const k = this.k, kr = this.kr, antes = sin(this.fase); this.fase += dt * (o.swim ? 7 : 12.5 + 5.5 * kr) * Math.max(walk, k); const f = sin(this.fase), c2 = cos(this.fase); this.piso = walk && !o.swim && antes * f < 0; // toca el suelo: sirve para el sonido y el polvo
+    let dg = this.ry - this.ryA; this.ryA = this.ry; if (dg > 3.14) dg -= 6.2832; if (dg < -3.14) dg += 6.2832; this.giro += (Math.max(-1, Math.min(1, dg / dt * .1)) - this.giro) * m(9);
+    // destinos: cuerpo (y, x, z, giro) · cabeza (x, y, z) · brazos · patas
+    const D = {by: 0, bx: 0, bz: 0, bg: 0, hx: 0, hy: 0, hz: 0, alx: 0, alz: 0, arx: 0, arz: 0, llx: 0, llz: 0, lrx: 0, lrz: 0, gx: 0, gy: 0, gz: 0}, S = {}; let shut = !calm && (t % 4.3 < .12 || t % 9.7 < .1), ry2 = 0, add = 0, rap = 14;
+    const quieto = !walk && e < 0 && !sit && !o.swim && !calm;
+    if (quieto) { // de vez en cuando hace algo solo
+      this.to -= dt; if (this.to < 0) { this.ocio = {n: Math.random() * 5 | 0, t: 0}; this.to = 6 + Math.random() * 9; }
+      D.hy = sin(t * .55) * .12; D.hx = sin(t * 1.3) * .025; D.alz = .05 + sin(t * 2) * .03; D.arz = -.05 - sin(t * 2) * .03;
+      const q = this.ocio; if (q) { q.t += dt; const u = q.t, z = (a, b) => ss(a, a + .25, u) * (1 - ss(b - .25, b, u));
+        if (q.n === 0) { D.hy = .55 * z(0, 1.1) - .55 * z(1.2, 2.4); if (u > 2.5) this.ocio = null; }
+        else if (q.n === 1) { const w = z(0, 1.7); D.arz = -1.95 * w; D.arx = -.5 * w; D.hz = -.2 * w; S.arz = sin(u * 26) * .14 * w; if (u > 1.8) this.ocio = null; }
+        else if (q.n === 2) { const w = z(0, 1.4); D.hx = -.2 * w; S.hx = sin(u * 24) * .05 * w; D.bx = .08 * w; if (u > 1.5) this.ocio = null; }
+        else if (q.n === 3) { const w = z(0, 1.9); D.alz = 2.05 * w; D.arz = -2.05 * w; D.hx = -.25 * w; D.by = .04 * w; shut = shut || w > .5; if (u > 2) { this.ocio = null; this.sv -= 1; } }
+        else { const w = z(0, 1.2); D.bz = sin(u * 5.2) * .08 * w; S.llx = Math.max(0, sin(u * 13)) * -.5 * w; if (u > 1.3) this.ocio = null; } }
+    } else this.ocio = null;
+    if (sit) { D.by = -.41; D.bx = -.05; D.llx = D.lrx = -1.42; D.llz = .2; D.lrz = -.2; D.alx = D.arx = -.55; D.alz = .1; D.arz = -.1; D.hy = sin(t * .5) * .14; D.hz = sin(t * .9) * .05; S.llz = sin(t * 3.1) * .07 * (sin(t * .4) > 0 ? 1 : 0); S.lrz = -S.llz; }
+    if (o.swim) { D.by = -1.03; D.bx = .32 * k; D.hx = -.26 * k; S.by = calm ? 0 : sin(t * 2.3) * .05; S.bz = calm ? 0 : sin(t * 1.6) * .05; D.alx = D.arx = -1.25; D.alz = .5; D.arz = -.5; const w = .16 + .5 * k; S.alx = calm ? 0 : sin(k > .4 ? this.fase : t * 2.6) * w; S.arx = -S.alx; S.alz = calm ? 0 : cos(k > .4 ? this.fase : t * 2.6) * w * .5; S.arz = S.alz; }
+    if (e === 0) { const T = .78, u = te % T / T, a = Math.max(0, Math.min(1, (u - .16) / .62)); if (u < .16) { S.sy = -.2 * sin(u / .16 * 1.57); D.alx = D.arx = .7; } else if (u < .78) { add = 1.05 * 4 * a * (1 - a); S.sy = .13 * (1 - 2 * a) * (a < .5 ? 1 : .3); D.alz = 1.95; D.arz = -1.95; D.llx = -.5; D.lrx = .35; } else { S.sy = -.22 * (1 - (u - .78) / .22); D.alz = .7; D.arz = -.7; } this.aire = add > .05; rap = 26; }
+    if (e === 1) { const b = te * 7.2, n = Math.floor(te / 1.75) % 3, w = sin(b), y = abs(sin(b)); add = y * .1; S.sy = (y - .5) * .1; S.hz = -w * .16; S.llx = Math.max(0, w) * -.55; S.lrx = Math.max(0, -w) * -.55; S.bz = w * .11; if (n === 0) { D.alz = 1.5; D.arz = -1.5; S.alz = w * .75; S.arz = w * .75; S.bg = w * .3; } else if (n === 1) { D.alx = D.arx = -1.5; S.alx = w * .6; S.arx = -w * .6; S.bg = w * .55; } else { D.alz = 1.95; D.arz = -1.95; S.alz = cos(b) * .2; S.arz = -S.alz; ry2 = te % 1.75 / 1.75 * 6.2832; } }
+    if (e === 2) { D.arz = -1.9; D.arx = -.1; S.arz = sin(te * 12.500) * .36; D.hz = .13; D.bz = .06; D.hx = -.05; S.sy = sin(te * 6.25) * .02; }
+    if (e === 3) { D.gx = -1.5; D.gy = .46; D.gz = .85; D.alx = D.arx = -.35; D.alz = .35; D.arz = -.35; D.llz = .16; D.lrz = -.16; shut = shut || te > .5 || now; S.sy = sin(t * 1.7) * .03; S.hz = sin(t * .85) * .03; rap = 7; }
+    if (e === 4) { D.hx = -.3; D.alx = D.arx = -.95; D.alz = -.35; D.arz = .35; S.by = abs(sin(te * 13)) * .05; S.sy = sin(te * 26) * .035; S.hz = sin(te * 13) * .05; D.bx = -.1; shut = true; }
+    if (e === 5) { const w = .5 + .5 * sin(te * 17); D.alx = D.arx = -1.35; D.alz = .1; D.arz = -.1; S.alz = -.62 * (1 - w) + .1; S.arz = -S.alz; S.by = abs(sin(te * 8.500)) * .05; D.hx = -.08; rap = 22; }
+    if (e === 6) { const u = Math.min(1, te / 1.15), q = u * u * (3 - 2 * u); ry2 = q * 12.5664; add = sin(u * 3.1416) * .45; D.alz = u < 1 ? 1.5 : 2; D.arz = -D.alz; S.sy = sin(u * 3.1416) * .08; if (u >= 1 && !this.fing) { this.fing = 1; this.sv -= 2.4; } if (u < 1) this.fing = 0; }
+    if (e === 7) { const w = ss(.2, .6, te % 2.4) * (1 - ss(1.5, 1.9, te % 2.4)); D.alx = -1.2 - .85 * w; D.alz = -.5; D.hx = -.05 - .22 * w; D.bx = -.05 * w; shut = shut || w > .8; D.arx = -.2; rap = 9; }
+    if (this.look.mano && e < 0 && !o.swim) { D.alx = Math.min(D.alx, -.28); D.alz = Math.max(D.alz, .02); }
+    if (this.seco < .75 && !o.swim && !calm) { const w = 1 - this.seco / .75; S.bg = sin(t * 46) * .3 * w; S.hz = (S.hz || 0) + sin(t * 46 + .7) * .22 * w; S.alz = (S.alz || 0) + .5 * w; S.arz = (S.arz || 0) - .5 * w; }
+    const q = this.sa, M = m(rap), v = n => { q[n] = q[n] === undefined ? D[n] : q[n] + (D[n] - q[n]) * M; return q[n] + (S[n] || 0); };
+    // paso: patas que se levantan, caderas y hombros cruzados, cabeza que compensa
+    const kp = o.swim ? 0 : k, z = .72 + .28 * kr, lev = (.075 + .05 * kr) * kp, br = calm ? 0 : sin(t * 2.2) * .012 * (1 - k), sy = this.sq + (S.sy || 0) + br + (kp ? (abs(c2) - .55) * .055 * kp : 0);
+    this.sa = q; r.position.set(0, v('by') + add + (.055 + .05 * kr) * abs(c2) * kp, 0); r.rotation.set(v('bx') + (.05 + .2 * kr) * kp, v('bg') + f * .1 * kp, v('bz') + c2 * .05 * kp - this.giro * .22 * k); r.scale.set(1 - sy * .55, 1 + sy, 1 - sy * .55);
+    h.rotation.set(v('hx') - (.03 + .13 * kr) * kp + abs(f) * .05 * kp, v('hy') - f * .07 * kp + this.giro * .3 * k, v('hz') - c2 * .05 * kp);
+    al.rotation.set(v('alx') - f * (this.look.mano ? .22 : z) * kp, 0, v('alz') + (.1 + .22 * kr) * kp); ar.rotation.set(v('arx') + f * z * kp, 0, v('arz') - (.1 + .22 * kr) * kp);
+    ll.rotation.set(v('llx') + f * (.78 + .22 * kr) * kp, 0, v('llz')); lr.rotation.set(v('lrx') - f * (.78 + .22 * kr) * kp, 0, v('lrz')); ll.position.y = PIV[4][1] + Math.max(0, -c2) * lev; lr.position.y = PIV[5][1] + Math.max(0, c2) * lev;
+    this.g.rotation.set(v('gx'), ry2, 0); this.g.position.set(0, v('gy'), v('gz'));
+    this.ojo = (this.ojo ?? 1) + ((shut ? .1 : 1) - (this.ojo ?? 1)) * m(30); this.eyes.scale.y = this.ojo; this.eyes.position.y = EY[1] * (1 - this.ojo);
   }
   face(a, k = .18) { let d = (a - this.ry) % 6.2832; if (d > Math.PI) d -= 6.2832; if (d < -Math.PI) d += 6.2832; this.ry += d * k; this.o.rotation.y = this.ry; }
   drop() { this.o.removeFromParent(); this.sk.dispose(); this.body.material.dispose(); this.line.material.dispose(); }
+}
+
+/* polvo, gotas y ondas */
+export class Motas {
+  constructor(n = 70) { this.n = n; this.P = []; this.m = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), new T.MeshBasicMaterial({transparent: true, opacity: .85}), n); this.a = new T.InstancedMesh(new T.RingGeometry(.84, 1, 26).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({color: 0xe6fbff, transparent: true, opacity: .75, depthWrite: false}), 20); this.A = []; for (const q of [this.m, this.a]) { q.frustumCulled = false; q.count = 0; } this.C = new T.Color(); this.M = new T.Matrix4(); this.m.setColorAt(0, this.C.set('#fff')); }
+  en(s) { s.add(this.m, this.a); this.P = []; this.A = []; }
+  tira(x, y, z, c, n, f, up, tam) { for (let i = 0; i < n && this.P.length < this.n; i++) { const a = Math.random() * 6.28, q = f * (.4 + Math.random() * .6); this.P.push({x: x + Math.cos(a) * .1, y, z: z + Math.sin(a) * .1, vx: Math.cos(a) * q, vz: Math.sin(a) * q, vy: up * (.5 + Math.random() * .6), g: up > 1.5 ? 9 : .6, t: 0, d: .35 + Math.random() * .3, s: tam * (.6 + Math.random() * .6), c}); } }
+  onda(x, z, r = .8) { if (this.A.length < 20) this.A.push({x, z, r, t: 0}); }
+  anda(dt) { this.P = this.P.filter(p => (p.t += dt) < p.d); this.P.forEach((p, i) => { p.vy -= p.g * dt; p.x += p.vx * dt; p.z += p.vz * dt; p.y = Math.max(.02, p.y + p.vy * dt); const k = p.s * Math.sin(Math.min(1, p.t / p.d * .85 + .15) * 3.1416); this.m.setMatrixAt(i, this.M.makeScale(k, k, k).setPosition(p.x, p.y, p.z)); this.m.setColorAt(i, this.C.set(p.c)); }); this.m.count = this.P.length; this.m.instanceMatrix.needsUpdate = true; this.m.instanceColor.needsUpdate = true;
+    this.A = this.A.filter(p => (p.t += dt) < 1); this.A.forEach((p, i) => { const k = .2 + p.r * (1 - (1 - p.t) ** 2); this.a.setMatrixAt(i, this.M.makeScale(k, 1, k * .9).setPosition(p.x, -.02 + p.t * .001, p.z)); }); this.a.count = this.A.length; this.a.instanceMatrix.needsUpdate = true; this.a.material.opacity = .6; }
 }
 
 /* ---------- muebles ---------- */
@@ -204,7 +247,7 @@ let SR, SS, SC, SA; const shots = new Map();
 const studio = () => { if (SR) return; SR = new T.WebGLRenderer({antialias: true, alpha: true, stencil: true, preserveDrawingBuffer: true}); SR.setPixelRatio(1); SS = new T.Scene(); SS.add(new T.HemisphereLight(0xf2f8ff, 0xd9c2a0, 1.9)); const l = new T.DirectionalLight(0xfff3dc, 2.3); l.position.set(-3, 6, 7); SS.add(l); SC = new T.OrthographicCamera(-1.3, 1.3, 3.08, -.12, .1, 40); };
 const grab = (w, h, s, c) => { SR.setSize(w, h, false); SR.render(s, c); const q = document.createElement('canvas'); q.width = w; q.height = h; q.getContext('2d').drawImage(SR.domElement, 0, 0); return q; };
 /* foto del carpincho: 2.6 × 3.2 unidades */
-export const shot = (look, back) => { const key = JSON.stringify(look) + (back ? 1 : 0); if (shots.has(key)) return shots.get(key); studio(); if (!SA) SA = new Avatar(); SA.set(look); SA.sitK = SA.p = 0; SA.pose(1, {calm: 1}); SA.o.rotation.y = back ? .0 : .3; SS.add(SA.o); SC.position.set(0, 2.2, 12); SC.lookAt(0, 0, 0); SC.position.y += 0; const q = grab(494, 608, SS, SC); SA.o.removeFromParent(); if (shots.size > 80) shots.clear(); shots.set(key, q); return q; };
+export const shot = (look, back) => { const key = JSON.stringify(look) + (back ? 1 : 0); if (shots.has(key)) return shots.get(key); studio(); if (!SA) SA = new Avatar(); SA.set(look); SA.pose(1, {calm: 1, ya: 1}); SA.o.rotation.y = back ? .0 : .3; SS.add(SA.o); SC.position.set(0, 2.2, 12); SC.lookAt(0, 0, 0); SC.position.y += 0; const q = grab(494, 608, SS, SC); SA.o.removeFromParent(); if (shots.size > 80) shots.clear(); shots.set(key, q); return q; };
 export const shotFurn = k => { const key = 'm' + k; if (shots.has(key)) return shots.get(key); studio(); const o = furniture(k); SS.add(o); const c = new T.OrthographicCamera(-1.9, 1.9, 1.63, -1.63, .1, 40); c.position.set(3, 5.4, 9); c.lookAt(0, k === 'lampara' ? 1.15 : .7, 0); const q = grab(420, 360, SS, c); o.removeFromParent(); shots.set(key, q); return q; };
 export const shotScene = (s, x = 0) => { studio(); const c = new T.PerspectiveCamera(34, 1.17, .5, 120); c.position.set(x, 6.2, 13.5); c.lookAt(x, 1.5, -.8); return grab(420, 360, s, c); };
 export {T, Kit, kit, GEO, toon, VC, INK2, INK1, rnd, waterT, lamp, dock, house, tower, bird, prism};

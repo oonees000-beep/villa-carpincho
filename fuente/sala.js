@@ -21,7 +21,7 @@ export const sala = () => {
   for (const n of ['pointerdown', 'keydown']) addEventListener(n, () => { act = Date.now(); if (!document.hidden) dormir(false); }, true);
   setInterval(() => { if (Date.now() - act > 600000) dormir(true); }, 15000);
   return {
-    presence: async q => { Object.assign(p, q); Object.assign(sucio, q); cola ??= setTimeout(() => { cola = null; if (ws && ws.readyState === 1 && ws.yo) { ws.send(JSON.stringify({ p: sucio })); sucio = {}; } }, 60); },
+    presence: async q => { for (const i in q) if (i !== 't') p[i] = q[i]; Object.assign(sucio, q); cola ??= setTimeout(() => { cola = null; if (ws && ws.readyState === 1 && ws.yo) { ws.send(JSON.stringify({ p: sucio })); sucio = {}; } }, 60); },
     onPeers: f => { oir = f; abrir(); }, onEstado: f => { estado = f; }
   };
 };
