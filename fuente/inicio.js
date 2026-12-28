@@ -1,5 +1,6 @@
 // Pantalla de inicio: aparece antes de cargar el mundo. Acá se entra con Google, se elige el nombre y recién después se abre el juego.
 import * as CU from './cuenta.js';
+import { botonDiscord } from './discord.js';
 const $ = i => document.getElementById(i); let op, abierta = false, clave = '', paso = 'inicio', propio = '', entrando = false, tarde = false, saludado = false, oyeNombre = null, listo = null;
 export const enInicio = () => abierta;
 const el = (p, e, x, c) => { const q = document.createElement(e); if (x != null) q.textContent = x; if (c) q.className = c; p.append(q); return q; }, boton = (p, t, f, c, id) => { const b = el(p, 'button', t, c); b.type = 'button'; b.onclick = f; if (id) b.id = id; return b; };
@@ -12,12 +13,12 @@ const como = () => { const S = op.S; if (CU.conCuenta() && CU.eligiendo()) retur
 /* se vuelve a dibujar solo si cambió algo: así el botón de Google no parpadea */
 export const pinta = () => {
   if (!abierta || entrando) return; const S = op.S, m = como(), k = [m, op.nombre(), S.coins, CU.disponible()].join('|'); if (k === clave) return; clave = k; const c = $('in'); c.replaceChildren(); c.dataset.m = m;
-  if (m === 'nuevo') { chapa(''); if (CU.disponible() || !tarde) google(c); el(c, 'p', 'Con Google, tu partida te sigue a cualquier aparato.', 'in-t'); boton(c, 'Jugar sin cuenta', () => { paso = 'nombre'; pinta(); }, '', 'in-sin'); pie(c, [['Tengo un código', op.codigo], ['Reglas', op.reglas]]); legal(c); if (CU.disponible()) CU.pideBoton(); }
+  if (m === 'nuevo') { chapa(''); if (CU.disponible() || !tarde) google(c); el(c, 'p', 'Con Google, tu partida te sigue a cualquier aparato.', 'in-t'); boton(c, 'Jugar sin cuenta', () => { paso = 'nombre'; pinta(); }, '', 'in-sin'); botonDiscord(c, 'Unite al Discord'); pie(c, [['Tengo un código', op.codigo], ['Reglas', op.reglas]]); legal(c); if (CU.disponible()) CU.pideBoton(); }
   else if (m === 'nombre') { chapa(propio || op.nombre()); el(c, 'h2', 'Elegí tu nombre'); const f = el(c, 'form', null, 'in-f'), i = el(f, 'input'); i.id = 'in-i'; i.maxLength = 16; i.placeholder = 'Escribí el tuyo'; i.ariaLabel = 'Tu nombre en el juego'; i.autocomplete = 'off'; i.spellcheck = false; i.value = propio; i.oninput = () => { propio = limpio(i.value); falla(''); chapa(propio || op.nombre()); }; const d = boton(f, 'Al azar', () => { propio = i.value = ''; falla(''); op.azar(); clave = [m, op.nombre(), S.coins, CU.disponible()].join('|'); chapa(op.nombre()); }); d.id = 'in-az';
     el(c, 'p', 'Lo ven todos. No pongas tu nombre real ni tu apellido.', 'in-t'); const e = el(c, 'p', '', 'in-e'); e.id = 'in-e'; e.hidden = true; e.setAttribute('role', 'alert'); const b = boton(c, 'Entrar al mundo', () => entrar(), 'go gde', 'i-go'); f.onsubmit = q => { q.preventDefault(); b.click(); }; if (!CU.conCuenta()) pie(c, [['Volver', () => { paso = 'inicio'; pinta(); }]]); }
   else if (m === 'trae') { chapa(''); el(c, 'h2', 'Buscando tu partida…'); el(c, 'p', 'Un segundito.', 'in-t'); }
   else if (m === 'dos') { chapa(''); el(c, 'h2', 'Encontramos dos partidas'); boton(c, 'Elegir con cuál seguir', CU.elegirDeNuevo, 'go gde'); }
-  else { chapa(''); el(c, 'h2', `¡Hola, ${op.nombre()}!`); const q = el(c, 'p', null, 'in-d'); el(q, 'i', null, 'coin'); q.append(S.coins.toLocaleString('es-AR') + ' naranjas'); boton(c, 'Entrar al mundo', () => entrar(), 'go gde', 'i-go');
+  else { chapa(''); el(c, 'h2', `¡Hola, ${op.nombre()}!`); const q = el(c, 'p', null, 'in-d'); el(q, 'i', null, 'coin'); q.append(S.coins.toLocaleString('es-AR') + ' naranjas'); boton(c, 'Entrar al mundo', () => entrar(), 'go gde', 'i-go'); botonDiscord(c, 'Unite al Discord');
     if (m === 'cuenta') { el(c, 'p', CU.alDia() ? 'Tu cuenta de Google está lista.' : 'Sin conexión. Tu cuenta se pone al día cuando vuelva.', 'in-t'); pie(c, [['Usar otra cuenta', CU.cerrarSesion]]); } else { if (CU.disponible()) { el(c, 'p', 'Para no perder tu partida, guardala en tu cuenta:', 'in-t'); google(c); CU.pideBoton(); } pie(c, [['Tengo un código', op.codigo], ['Reglas', op.reglas]]); } }
 };
 export const nombreDice = o => { if (oyeNombre) oyeNombre(o); };

@@ -18,6 +18,7 @@ import * as CA from './cambio.js';
 import * as CU from './cuenta.js';
 import * as INI from './inicio.js';
 import * as AV from './avisos.js';
+import {botonDiscord} from './discord.js';
 import * as GU from './guia.js';
 import {minero} from './minero.js';
 import {A as AJ,poner as ajusta,nitidez,palanca,prepararPalanca,mostrar} from './ajustes.js';
@@ -333,6 +334,7 @@ AV.usar({get S(){return S},IT,FU,MASCOTAS,toast,save,thumb:(...a)=>thumb(...a),f
  avisa:()=>{sendMe();paint();if(S.casa&&SCN['b'+S.casa.b])verBarrio(S.casa.b);avisaCasa()},sacaMueble:(k,n)=>{for(let i=S.furn.length-1;i>=0&&n>0;i--)if(S.furn[i].k===k){S.furn.splice(i,1);n--}},cierra:()=>{for(const d of document.querySelectorAll('dialog[open]'))d.close()},
  reinicia:id=>{S={...JSON.parse(JSON.stringify(S0)),name:S.name,apodo:S.apodo,cambio:S.cambio,casa:S.casa,recl:S.recl,alta:S.alta,in:1,tr:S.tr,bz:[...(S.bz||[]),id]};save();CU.subir();toast('Un administrador reinició tu partida');setTimeout(()=>location.reload(),2500)},
  elige:()=>{S.recl=0;save();PARCELA.ir();eligiendoParcela(true);toast('Caminá hasta un terreno libre y reclamalo');const t=setInterval(()=>{if(S.recl||!SC[sc].ba){clearInterval(t);PARCELA.cancela()}},1500)}});
+botonDiscord($('top'),'','chi');
 $('otro').oncancel=e=>e.preventDefault();$('otro-ok').onclick=()=>location.reload();
 $('pn').addEventListener('close',calla);
 const saludo=()=>({...(S.casa||{}),f:misMuebles(),c:S.cerco});
