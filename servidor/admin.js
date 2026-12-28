@@ -1,6 +1,7 @@
-// Panel de administración. Entra solo quien confirma con Google un correo de la lista ADMINS (variable del servidor, no está en el código).
+// Panel de administración. Entra solo quien confirma con Google el correo del administrador. Acá está solo su huella (scrypt con sal), no el correo.
+// Se pueden sumar otros con la variable ADMINS del servidor, separados por coma.
 // Cada pedido se comprueba acá, y todo lo que cambia algo queda anotado en el historial.
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { redis, guardado } from './casas.js';
 import * as casas from './casas.js';
 import * as nombres from './nombres.js';
@@ -10,6 +11,7 @@ import * as ct from './cuentas.js';
 
 const h = (a, b) => createHash('sha256').update(a + ':' + b).digest('hex'), sal = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || 'prueba';
 export const huellaIp = ip => h('ip:' + sal, ip).slice(0, 24);
+const JEFE = '4a11acec34be057fe450e9eb51b48c34:c064db60bb902f123acc5a0e7cc0d9f2950ec60ac0e5c04bf36af594bc6d12ac', probados = new Map(), esJefe = m => { if (!m) return false; if (JEFES().includes(m)) return true; if (probados.size > 500) probados.clear(); if (!probados.has(m)) probados.set(m, new Promise(ok => { const [s, h0] = JEFE.split(':'); scrypt(m, s, 32, { N: 65536, r: 8, p: 1, maxmem: 2 ** 28 }, (e, k) => ok(!e && timingSafeEqual(k, Buffer.from(h0, 'hex')))); })); return probados.get(m); };
 const JEFES = () => String(process.env.ADMINS || '').toLowerCase().split(',').map(s => s.trim()).filter(Boolean);
 const DIA = 864e5, HORAS = 12, YO = randomBytes(5).toString('hex'), dia = (t = Date.now()) => new Date(t - 3 * 36e5).toISOString().slice(0, 10);
 /* ---------- guardado: Redis o, sin él, memoria ---------- */
@@ -77,7 +79,7 @@ const sinTilde = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 
 /* ---------- sesión del panel ---------- */
 const SE = t => 'villa:admin:s:' + h('panel', t).slice(0, 40), MS = new Map(), galleta = r => /(?:^|;\s*)capipanel=([a-f0-9]{64})/.exec(r.headers.cookie || '')?.[1];
-const quienEs = async r => { const t = galleta(r); if (!t) return null; const s = guardado ? await redis('GET', SE(t)) : MS.get(SE(t)); if (!s) return null; const [q, m] = String(s).split('|'); return JEFES().includes(m) ? { q, m, t } : null; };
+const quienEs = async r => { const t = galleta(r); if (!t) return null; const s = guardado ? await redis('GET', SE(t)) : MS.get(SE(t)); if (!s) return null; const [q, m] = String(s).split('|'); return await esJefe(m) ? { q, m, t } : null; };
 const tarro = (r, v, s) => r.setHeader('set-cookie', `capipanel=${v}; Path=/api/sala; HttpOnly; SameSite=Strict; Max-Age=${s}${process.env.VERCEL ? '; Secure' : ''}`);
 const intentos = new Map(), muchos = ip => { const n = Date.now(), v = (intentos.get(ip) || []).filter(t => n - t < 6e5); v.push(n); if (intentos.size > 2000) intentos.clear(); intentos.set(ip, v); return v.length > 15; };
 
@@ -181,7 +183,7 @@ export const panel = ({ gente, enviar, marcar, novedad, charla, abajo }) => {
       if (o.a === 'nonce') return fin(200, { id: ct.CLIENTE, n: ct.nonce() });
       if (o.a === 'entrar') {
         if (muchos(ip)) return fin(429, { e: 'Demasiados intentos. Probá en unos minutos.' }); const d = await ct.comprobante(o.jwt); if (!d) return fin(403, { e: 'No se pudo comprobar la cuenta. Probá de nuevo.' }); const m = String(d.email || '').toLowerCase();
-        if (d.email_verified !== true || !JEFES().includes(m)) return fin(403, { e: 'Esa cuenta de Google no es la de administrador.' }); const t = randomBytes(32).toString('hex'), q = ct.huella(d.sub); if (guardado) await redis('SET', SE(t), q + '|' + m, 'EX', HORAS * 3600); else MS.set(SE(t), q + '|' + m); tarro(res, t, HORAS * 3600); await anota('Entró al panel'); return fin(200, { ok: 1 });
+        if (d.email_verified !== true || !await esJefe(m)) return fin(403, { e: 'Esa cuenta de Google no es la de administrador.' }); const t = randomBytes(32).toString('hex'), q = ct.huella(d.sub); if (guardado) await redis('SET', SE(t), q + '|' + m, 'EX', HORAS * 3600); else MS.set(SE(t), q + '|' + m); tarro(res, t, HORAS * 3600); await anota('Entró al panel'); return fin(200, { ok: 1 });
       }
       const yo = await quienEs(req); if (!yo) return fin(401, { e: 'sesion' }); if (!Object.hasOwn(HACE, o.a)) return fin(404, { e: 'No existe' }); await listo(); const r = await HACE[o.a](o, yo, res); fin(200, r || { ok: 1 });
     } catch (e) { if (e instanceof Mal) return fin(400, { e: e.message }); console.error('panel', o.a, e.message); fin(500, { e: 'No se pudo. Probá de nuevo.' }); }
