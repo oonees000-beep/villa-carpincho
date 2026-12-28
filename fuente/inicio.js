@@ -7,7 +7,7 @@ const chapa = t => { $('in-n').textContent = t || ''; $('in-n').hidden = !t; }, 
 const limpio = t => t.replace(/\s+/g, ' ').trim(), sirve = t => /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9][A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 ]{1,14}[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9]$/.test(t);
 const pie = (p, L) => { const q = el(p, 'p', null, 'in-p'); for (const [t, f] of L) boton(q, t, f); };
 const legal = p => { const q = el(p, 'p', null, 'in-l'), a = (t, h) => { const x = el(q, 'a', t); x.href = h; x.target = '_blank'; x.rel = 'noopener'; }; q.append('Al jugar aceptás los '); a('Términos', '/terminos.html'); q.append(' y la '); a('Privacidad', '/privacidad.html'); q.append('.'); };
-const google = p => { if (CU.enApp()) { el(p, 'p', 'Para entrar con Google, abrí villa-carpincho.vercel.app en Chrome o en Safari.', 'in-t'); return; } const g = el(p, 'div', null, 'ggb'); g.id = 'ggb'; el(g, 'p', 'Conectando…', 'in-t'); };
+const google = p => { if (CU.enApp()) { el(p, 'p', 'Para entrar con Google, abrí capiworld.online en Chrome o en Safari.', 'in-t'); return; } const g = el(p, 'div', null, 'ggb'); g.id = 'ggb'; el(g, 'p', 'Conectando…', 'in-t'); };
 const como = () => { const S = op.S; if (CU.conCuenta() && CU.eligiendo()) return 'dos'; if (CU.conCuenta() && !CU.alDia() && !tarde) return 'trae'; if (S.in) return CU.conCuenta() ? 'cuenta' : 'sigue'; return CU.conCuenta() || paso === 'nombre' ? 'nombre' : 'nuevo'; };
 /* se vuelve a dibujar solo si cambió algo: así el botón de Google no parpadea */
 export const pinta = () => {
