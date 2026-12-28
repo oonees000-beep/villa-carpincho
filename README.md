@@ -1,4 +1,4 @@
-# Villa Carpincho
+# CapiWorld
 
 Mundo virtual de carpinchos en 2.5D isométrico con acabado de dibujo animado. Se juega en el navegador, en celular y PC.
 

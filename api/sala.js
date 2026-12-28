@@ -1,4 +1,4 @@
-// Sala en vivo de Villa Carpincho: reparte dónde está cada jugador, qué lleva puesto y qué frase o gesto eligió.
+// Sala en vivo de CapiWorld: reparte dónde está cada jugador, qué lleva puesto y qué frase o gesto eligió.
 // Nombres y gestos viajan como números y se comprueban acá. El chat pasa por un filtro y no se guarda.
 import http from 'node:http';
 import { createHash } from 'node:crypto';
