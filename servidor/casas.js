@@ -28,6 +28,12 @@ export const ocupar = (o, n, ip, antes) => enFila(async () => {
   for (const [b, l] of L) { k = id(b, l); if (!await tomar(k, c)) continue; porIp.set(ip, q + 1); return [b, l]; }
   return null;
 });
+/* el dueño elige su terreno una sola vez (q: ya eligió). El que le había tocado al entrar queda libre */
+export const reclamar = (o, b, l) => enFila(async () => {
+  await cargar(); const k = deQuien.get(o); if (!k) return { r: 'nada' }; const c = casas.get(k), v = id(b, l); if (c.q) return { r: 'ya', k: partes(k) };
+  if (v === k) { c.q = 1; escribir(k); return { r: 'listo', k: [b, l], antes: null }; } if (!await tomar(v, { ...c, q: 1 })) return { r: 'ocupada' };
+  deQuien.set(o, v); await dejar(k); return { r: 'listo', k: [b, l], antes: partes(k) };
+});
 const pend = new Map(); const escribir = k => { if (!guardado || pend.has(k)) return; pend.set(k, setTimeout(() => { pend.delete(k); if (casas.has(k)) redis('HSET', H, k, JSON.stringify(casas.get(k))).catch(() => { }); }, 1200)); };
 export const cambiar = (o, d) => { const k = deQuien.get(o); if (!k) return null; const c = casas.get(k); if (d.f) c.f = muebles(d.f); if (d.c !== undefined) c.c = color(d.c); if (d.n) c.n = d.n; escribir(k); return partes(k); };
 const ver = c => [c.n, c.f, c.c];
