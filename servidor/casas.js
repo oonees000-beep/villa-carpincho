@@ -22,7 +22,7 @@ const achicar = async k => { const c = casas.get(k); if (!c.p) return; delete c.
 /* cada dueño tiene una sola casa. Los barrios se llenan en orden (1, 2, 3…) y adentro del barrio toca un terreno al azar */
 export const ocupar = (o, n, ip, antes) => enFila(async () => {
   await cargar(); let k = deQuien.get(o); if (k) { const c = casas.get(k); if (n && String(n) !== String(c.n)) { c.n = n; escribir(k); } await achicar(k); return partes(k); }
-  const q = porIp.get(ip) || 0; if (q >= 6) return null; const c = { o, n: n || [0, 0, 1], f: muebles(antes?.f), c: color(antes?.c) }, L = [], int = Number.isInteger;
+  const q = porIp.get(ip) || 0; if (q >= 30) return null; const c = { o, n: n || [0, 0, 1], f: muebles(antes?.f), c: color(antes?.c) }, L = [], int = Number.isInteger;
   if (!guardado && int(antes?.b) && int(antes?.l) && antes.b > 0 && antes.b <= BARRIOS && antes.l >= 0 && antes.l < LOTES) L.push([antes.b, antes.l]);
   for (let b = 1; b <= BARRIOS; b++) L.push(...mezclar(Array.from({ length: LOTES }, (_, l) => [b, l]).filter(([, l]) => !casas.has(id(b, l)))));
   for (const [b, l] of L) { k = id(b, l); if (!await tomar(k, c)) continue; porIp.set(ip, q + 1); return [b, l]; }

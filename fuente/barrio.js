@@ -1,4 +1,5 @@
 // Barrios 1 a 99, en tres zonas (prado, playa y nieve): una calle con 25 terrenos. Cada terreno es pasto, un cerquito bajo, el buzón y una cama de carpincho.
+import {banco, farol} from './adornos.js';
 import {T, Kit, kit, toon, tex, VC, INK2, INK1, rnd, lamp, BUILD, furniture} from './escena.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {planta, flor} from './mundo.js';
@@ -53,12 +54,12 @@ const armar = (s, n) => {
   const M = []; for (let x = -68; x <= 68; x += 2.6) for (const z of [5.2, 14.6, 31.2]) if (z > 30 || !paso(x + .5) && (z > 6 || r() < .42)) M.push([x + r(), z + r() * .5, .8 + r() * .3, r() * 6, zo === 2 ? '#e4f3f9' : zo === 1 ? '#8cc04e' : '#4a9c45']); rep(G.mata, VC, INK2, M, 1);
   for (let i = -6; i <= 7; i++) for (const e of [0, 1, 2, 3]) for (let j = 0; j < 5; j++) F.push([e > 1 ? (i - 1 + r()) * PASO + (Math.abs((i - .5) * PASO) < 6 ? 5 : 0) : (i - .5) * PASO + (r() - .5) * .8, e === 3 ? 10.6 + r() * 2 : e === 2 ? 4 + r() * 3 : CALLES[e] - 3.6 - r() * 7, 1.1 + r() * .5, r() * 6, (zo === 2 ? ['#8fd0f0', '#ffffff', '#c9b8f0', '#6fb8e0'] : ['#ff7d92', '#ffffff', '#ffb35a', '#d9a4f7'])[r() * 4 | 0]]); rep(geo('flor', flor), VC, null, F);
   const pieza = f => { const q = kit(f); s.add(q); q.traverse(m => m.geometry && s.propio.push(m.geometry)); return q; };
-  pieza(k => { for (const [x, z] of FAROLES) if (x < 0) lamp(k, x, z); }); pieza(k => { for (const [x, z] of FAROLES) if (x > 0) lamp(k, x, z); });
-  pieza(k => { for (const [x, z] of BANCOS) { k.box(1.7, .1, .5, '#c98d50', [x, .48, z - 2.1], undefined, .03); k.box(1.7, .42, .09, '#c98d50', [x, .78, z - 2.36], [-.12, 0, 0], .03); for (const q of [-.65, .65]) k.box(.1, .48, .42, '#5b4650', [x + q, .24, z - 2.12]); } });
+  pieza(k => { for (const [x, z] of FAROLES) if (x < 0) farol(k, x, z); }); pieza(k => { for (const [x, z] of FAROLES) if (x > 0) farol(k, x, z); });
+  pieza(k => { for (const [x, z] of BANCOS) banco(k, x, z - 2.12); });
   pieza(k => { // plazoleta y parada
     k.cyl(3.4, 3.4, .06, '#f0cb8c', [0, .02, 6.6], undefined, 40); k.cyl(3.1, 3.1, .08, '#f7dcaa', [0, .02, 6.6], undefined, 40);
     for (const x of [-1.7, 1.7]) k.cyl(.13, .16, 3.2, '#fff4e0', [x, 1.6, 9.2]); k.box(4.2, .95, .28, c, [0, 3.3, 9.2], undefined, .12);
-    k.box(2.6, .12, 1.1, c, [-.2, 2.1, 7.4], undefined, .05); k.box(2.4, 1.3, .08, '#bfeaf5', [-.2, 1.2, 7.85], undefined, .03); for (const x of [-1.35, .95]) k.cyl(.05, .05, 2.1, '#5b4650', [x, 1.05, 7]); k.box(1.9, .1, .45, '#c98d50', [-.2, .5, 7.5]); for (const x of [-.9, .5]) k.box(.09, .5, .35, '#5b4650', [x, .25, 7.5]); k.cyl(.04, .05, 2.4, '#5b4650', [1.75, 1.2, 6.8]); k.cyl(.36, .36, .07, c, [1.75, 2.45, 6.8], [Math.PI / 2, 0, 0]); k.cyl(.24, .24, .09, '#ffffff', [1.75, 2.45, 6.8], [Math.PI / 2, 0, 0]);
+    k.box(2.6, .12, 1.1, c, [-.2, 2.1, 7.4], undefined, .05); k.box(2.4, 1.3, .08, '#bfeaf5', [-.2, 1.2, 7.85], undefined, .03); for (const x of [-1.35, .95]) k.cyl(.05, .05, 2.1, '#5b4650', [x, 1.05, 7]); banco(k, -.2, 7.42, Math.PI, 1.9); k.cyl(.04, .05, 2.4, '#5b4650', [1.75, 1.2, 6.8]); k.cyl(.36, .36, .07, c, [1.75, 2.45, 6.8], [Math.PI / 2, 0, 0]); k.cyl(.24, .24, .09, '#ffffff', [1.75, 2.45, 6.8], [Math.PI / 2, 0, 0]);
   });
   { const t = tex(512, 96, g => { g.fillStyle = '#fff4e0'; g.fillRect(0, 0, 512, 96); g.fillStyle = '#3a2219'; g.font = '400 70px "Lilita One",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Barrio ' + n, 256, 52); }), m = new T.Mesh(geo('letrero', () => new T.PlaneGeometry(3.85, .72)), new T.MeshBasicMaterial({map: t})); m.position.set(0, 3.3, 9.36); s.add(m); s.propio.push(t, m.material); }
   // lo que hay en cada terreno
