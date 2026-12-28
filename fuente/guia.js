@@ -31,6 +31,8 @@ const ir = k => {
 };
 const sigue = () => { let k = n + 1; while (P[k] && P[k].si && !P[k].si()) k++; if (P[k]) ir(k); else fin(true); };
 const fin = bien => { op.fin(bien); n = -1; chau = 1; globo.classList.remove('ve'); anillo.style.opacity = 0; const g = G; const al = setInterval(() => cuadro(true), 40); setTimeout(() => clearInterval(al), 950); pio.style.transition = 'transform .9s cubic-bezier(.5,0,.9,.6)'; pio.style.transform = `translate(${innerWidth + 90}px,${-90}px)`; setTimeout(() => g.remove(), 950); };
+/* con la pantalla acostada el globo va a un costado, y se cambia de lado solo si taparía el círculo */
+let lado = 0; const costado = (tx, W, w, m) => { if (!lado && tx < m + w + 40) lado = 1; else if (lado && tx > W - w - m - 40) lado = 0; return lado ? W - w - m : m; };
 const cuadro = v => { const t = performance.now(), c = v ? VUELO[Math.floor(t / 62) % 6] : t % 3400 < 150 ? 1 : 0; foto.style.backgroundPositionX = c * 20 + '%'; };
 /* se llama en cada cuadro del mundo */
 export const anda = (dt, ve) => {
@@ -38,9 +40,9 @@ export const anda = (dt, ve) => {
   if (acto) { const t = q.boton(); acto.hidden = !t; const s = globo.querySelector('.gu-s'); if (s) s.hidden = !!t; if (t && acto.textContent !== t) acto.textContent = t; }
   const W = innerWidth, H = innerHeight, d = q.d() || {x: W / 2, y: H / 2, w: 0, h: 0}, w = globo.offsetWidth, h = globo.offsetHeight || alto, m = 10; const tx = Math.max(24, Math.min(W - 24, d.x)), ty = Math.max(90, Math.min(H - 60, d.y)), arriba = ty > H * .42;
   /* nada de esto tapa los botones de abajo. Cuando hay que caminar, el globo va abajo, o arriba si la pantalla es bajita (y a un costado si está acostada), para ver al carpincho y al círculo */
-  const c = rect('ct'), piso = W < 1280 && c && c.y > H * .4 ? c.y - c.h / 2 - 12 : H - 84, alta = q.suelo && H < 640, gx = alta && W > H ? m : Math.max(m, Math.min(W - w - m, (q.suelo ? W / 2 : tx) - w / 2)), gy = alta ? 80 : q.suelo ? piso - h : arriba ? Math.max(96, Math.min(piso - h, ty - d.h / 2 - 20 - h)) : Math.min(piso - h, ty + d.h / 2 + 94); globo.style.transform = `translate(${gx}px,${gy}px)`;
+  const c = rect('ct'), piso = W < 1280 && c && c.y > H * .4 ? c.y - c.h / 2 - 12 : H - 84, alta = q.suelo && H < 640, gx = alta && W > H ? costado(tx, W, w, m) : Math.max(m, Math.min(W - w - m, (q.suelo ? W / 2 : tx) - w / 2)), gy = alta ? 80 : q.suelo ? piso - h : arriba ? Math.max(96, Math.min(piso - h, ty - d.h / 2 - 20 - h)) : Math.min(piso - h, ty + d.h / 2 + 94); globo.style.transform = `translate(${gx}px,${gy}px)`;
   /* Pío se para en el borde del globo, del lado de lo que está mostrando; si quedaría encima del carpincho, se corre a la punta */
-  const py = alta ? gy + h - 16 : gy - PISO; let px = Math.max(gx, Math.min(gx + w - L, tx - L / 2)); if (n && py < H / 2 + 60 && py + L > H / 2 - 60 && px < W / 2 + 40 && px + L > W / 2 - 40) px = tx < W / 2 ? gx : gx + w - L; if (alta && W > H) px = gx;
+  const py = alta ? gy + h - 16 : gy - PISO; let px = Math.max(gx, Math.min(gx + w - L, tx - L / 2)); if (n && py < H / 2 + 60 && py + L > H / 2 - 60 && px < W / 2 + 40 && px + L > W / 2 - 40) px = tx < W / 2 ? gx : gx + w - L; if (alta && W > H) px = gx > W / 2 ? gx + w - L : gx;
   if (vuela > 0) { vuela = Math.max(0, 1 - (performance.now() - desde.t) / 750); const u = 1 - vuela, e = u * u * (3 - 2 * u); dir = px >= desde.x ? 1 : -1; x = desde.x + (px - desde.x) * e; y = desde.y + (py - desde.y) * e - Math.sin(u * Math.PI) * 46; if (!vuela) { globo.classList.add('ve'); suena('tic'); } } else { x = px; y = py; if (Math.abs(tx - x - L / 2) > 14) dir = tx > x + L / 2 ? 1 : -1; }
   cuadro(vuela > 0); pio.style.transform = `translate(${x}px,${y}px) scaleX(${dir})`;
   const v = n > 0 && !vuela; anillo.style.opacity = v ? 1 : 0; anillo.className = q.suelo ? 'su' : ''; const aw = q.suelo ? 84 : Math.max(44, d.w + 12), ah = q.suelo ? 48 : Math.max(44, d.h + 12); anillo.style.width = aw + 'px'; anillo.style.height = ah + 'px'; anillo.style.transform = `translate(${d.x - aw / 2}px,${d.y - ah / 2}px)`;
