@@ -1,0 +1,8 @@
+// Deja los modelos de personajes con menos triángulos sin que se note: agrega a cada archivo un índice liviano ("l").
+import {MeshoptSimplifier as S} from 'meshoptimizer'; import fs from 'fs';
+await S.ready; const R = process.argv[2], b = s => { const q = Buffer.from(s, 'base64'); return q.buffer.slice(q.byteOffset, q.byteOffset + q.length); };
+const uno = (o, k, r, e) => { const q = new Uint16Array(b(o.p)), p = new Float32Array(o.n * 3), i = Uint32Array.from(new Uint16Array(b(o.i))); for (let j = 0; j < o.n * 3; j++) p[j] = o.lo[j % 3] + q[j] / 65535 * (o.hi[j % 3] - o.lo[j % 3]);
+  const m = new Int8Array(b(o.m)), c = o.c && new Uint8Array(b(o.c)), a = new Float32Array(o.n * 6); for (let j = 0; j < o.n; j++) for (let h = 0; h < 3; h++) { a[j * 6 + h] = m[j * 3 + h] / 127; a[j * 6 + 3 + h] = c ? c[j * 3 + h] / 255 : 0; }
+  const [l, er] = S.simplifyWithAttributes(i, p, 3, a, 6, [.3, .3, .3, 1, 1, 1], null, Math.floor(i.length / 3 * r) * 3, e, []); o.l = Buffer.from(Uint16Array.from(l).buffer).toString('base64'); console.log(k, i.length / 3, '→', l.length / 3, er.toFixed(4)); };
+for (const f of ['carpincho', 'ropa']) { const F = `${R}/public/${f}.json`, M = JSON.parse(fs.readFileSync(F)); for (const k in M) if (M[k]?.i && M[k].p && M[k].c) uno(M[k], k, .4, .02); fs.writeFileSync(F, JSON.stringify(M)); }
+for (const d of ['bichos', 'disfraces']) for (const x of fs.readdirSync(`${R}/public/${d}`)) if (x.endsWith('.json')) { const F = `${R}/public/${d}/${x}`, o = JSON.parse(fs.readFileSync(F)); if (!o.i || !o.p || !o.n) { console.log('salteo', x); continue; } uno(o, x, .4, .02); fs.writeFileSync(F, JSON.stringify(o)); }

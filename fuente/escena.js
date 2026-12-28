@@ -25,10 +25,13 @@ const unpack = o => {
   for (let i = 0; i < o.n * 3; i++) { const k = i % 3; p[i] = o.lo[k] + q[i] / 65535 * (o.hi[k] - o.lo[k]); nn[i] = m[i] / 127; }
   g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('normal', new T.BufferAttribute(nn, 3)); g.setIndex(new T.BufferAttribute(new Uint16Array(b64(o.i)), 1));
   if (o.c) { const c = new Uint8Array(b64(o.c)), f = new Float32Array(c.length), t = new T.Color(); for (let i = 0; i < c.length; i += 3) { t.setRGB(c[i] / 255, c[i + 1] / 255, c[i + 2] / 255, T.SRGBColorSpace); f[i] = t.r; f[i + 1] = t.g; f[i + 2] = t.b; } g.setAttribute('color', new T.BufferAttribute(f, 3)); }
+  if (o.l) g.userData.l = new T.BufferAttribute(new Uint16Array(b64(o.l)), 1);
   if (o.si) { g.setAttribute('skinIndex', new T.BufferAttribute(new Uint8Array(b64(o.si)), 4)); g.setAttribute('skinWeight', new T.BufferAttribute(new Uint8Array(b64(o.sw)), 4, true));
     const u = new Float32Array(o.n * 2); for (let i = 0; i < o.n; i++) { u[i * 2] = p[i * 3] + .5; u[i * 2 + 1] = (p[i * 3 + 1] - .55) / .95; } g.setAttribute('uv', new T.BufferAttribute(u, 2)); }
   return g;
 };
+/* la misma pieza con menos triángulos (herramientas/alivia.mjs): para el contorno y para los demás, donde no se nota */
+const LEVES = new WeakMap(); export const leve = g => { if (!g.userData.l) return g; let q = LEVES.get(g); if (!q) { q = new T.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(g.userData.l); LEVES.set(g, q); } return q; };
 const UVS = {pantalon: [.9, .1, .75], short: [.9, .3, .55], medias: [.9, .1, .32]}, abrir = (M, L) => { for (const k of L) if (M[k]) { const g = GEO[k] = unpack(M[k]), q = UVS[k]; if (q) { const p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) * q[0] + .5, (p.getY(i) - q[1]) / q[2]); } } };
 /* disfraces: cada uno es una piel entera (fuente/disfraces.py) que se baja recién cuando alguien se lo pone */
 const TRAJES = {}, PIDE = {}; let alLlegar = () => {}; export const cuandoLlegue = f => { alLlegar = f; }; export const hayTraje = k => !!TRAJES[k];
@@ -73,13 +76,15 @@ class Kit {
     const n = g.attributes.position.count, a = new Float32Array(n * 3), q = new T.Color(c); for (let i = 0; i < n; i++) { a[i * 3] = q.r; a[i * 3 + 1] = q.g; a[i * 3 + 2] = q.b; } if (luz) for (let i = 0; i < n * 3; i++) a[i] *= luz.array[i];
     g.setAttribute('color', new T.BufferAttribute(a, 3)); g.clearGroups(); this.g.push(g); if (this.d) { g.computeBoundingBox(); this.d.push([...g.boundingBox.min.toArray(), ...g.boundingBox.max.toArray(), c]); } return this;
   }
-  box(w, h, d, c, p, r, q = .06) { q = Math.min(q, w / 2.05, h / 2.05, d / 2.05); const e = [w, h, d, q].map(v => v.toFixed(3)).join(); let g = CAJAS.get(e); if (!g) { g = Math.max(w, h, d) < .3 ? new T.BoxGeometry(w, h, d) : suelda(new RoundedBoxGeometry(w, h, d, Math.max(w, h, d) < .8 ? 1 : 2, q)); if (CAJAS.size < 400) CAJAS.set(e, g); } return this.add(g, c, p, r); }
-  cyl(a, b, h, c, p, r, n = 28) { return this.add(new T.CylinderGeometry(a, b, h, n), c, p, r); }
+  box(w, h, d, c, p, r, q = .06) { q = Math.min(q, w / 2.05, h / 2.05, d / 2.05); const e = [w, h, d, q].map(v => v.toFixed(3)).join(); let g = CAJAS.get(e); if (!g) { g = Math.max(w, h, d) < .3 ? new T.BoxGeometry(w, h, d) : suelda(new RoundedBoxGeometry(w, h, d, Math.max(w, h, d) < .8 || Math.min(w, h, d) < .2 ? 1 : 2, q)); if (CAJAS.size < 400) CAJAS.set(e, g); } return this.add(g, c, p, r); }
+  cyl(a, b, h, c, p, r, n = Math.max(a, b) < .13 && !this.fino ? 10 : Math.max(a, b) < .3 && !this.fino ? 16 : 28) { return this.add(new T.CylinderGeometry(a, b, h, n), c, p, r); }
   sph(r, c, p, s, e) { const q = Math.max(...(s || [1])) * r * (this.fino ? 2.2 : 1); return this.add(q < .08 ? new T.SphereGeometry(r, 8, 6) : q < .3 ? new T.SphereGeometry(r, 14, 9) : new T.SphereGeometry(r, 20, 13), c, p, e, s); }
-  tor(R, r, c, p, e = [Math.PI / 2, 0, 0], s) { return this.add(new T.TorusGeometry(R, r, 12, 40), c, p, e, s); }
+  tor(R, r, c, p, e = [Math.PI / 2, 0, 0], s) { return this.add(new T.TorusGeometry(R, r, r < .06 && !this.fino ? 6 : 12, R < .45 && !this.fino ? 20 : 40), c, p, e, s); }
   tube(pts, r, c) { return this.add(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...p))), pts.length * (this.fino ? 5 : 3), r, this.fino && r > .03 ? 12 : 8), c); }
   build(ink = INK2, mat = VC) { const g = mergeGeometries(this.g.map(q => q.index ? q : mergeVertices(q, 1e-4))), o = new T.Group(), m = new T.Mesh(g, mat); m.castShadow = m.receiveShadow = true; o.add(m); if (ink) o.add(new T.Mesh(g, ink)); return o; }
 }
+/* lo mismo, pero en pedazos de 12 × 12 pasos: así solo se dibuja lo que entra en la pantalla */
+const zonas = (s, f) => { const K = new Kit(), Z = new Map(); f(K); for (const g of K.g) { g.computeBoundingBox(); const b = g.boundingBox, c = Math.floor((b.min.x + b.max.x) / 24) + ',' + Math.floor((b.min.z + b.max.z) / 24); if (!Z.has(c)) Z.set(c, []); Z.get(c).push(g); } for (const L of Z.values()) { const k = new Kit(); k.d = null; k.g = L; s.add(k.build()); } };
 const kit = (f, ink, mat) => { const k = new Kit(); k.fino = !!mat; f(k); return k.build(ink, mat); }, fino = (f, ink = INK1) => kit(f, ink, piel);
 
 /* ---------- ropa y accesorios (en coordenadas del carpincho parado) ---------- */
@@ -115,23 +120,24 @@ const EYES = () => kit(k => { for (const s of [-1, 1]) { k.sph(.097, '#170c0a', 
 const GLINT = (() => { let g; return () => { if (!g) { const L = []; for (const s of [-1, 1]) { L.push(new T.SphereGeometry(.03, 12, 8).translate(s * EY[0] + .012, EY[1] + .035, EY[2] + .078), new T.SphereGeometry(.014, 10, 6).translate(s * EY[0] - .024, EY[1] - .035, EY[2] + .085)); } g = mergeGeometries(L); } return new T.Mesh(g, new T.MeshBasicMaterial({color: 0xffffff})); }; })();
 let ref = 0; const ss = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 export class Avatar {
-  constructor(tint) {
+  constructor(tint, lejos) { this.lj = lejos;
     this.o = new T.Group(); this.g = new T.Group(); this.o.add(this.g); this.look = {}; this.at = {}; this.p = 0; this.sitK = 0; this.ry = 0;
     const B = PIV.map(() => new T.Bone()); B.slice(1).forEach((b, i) => { b.position.set(...PIV[i + 1]); B[0].add(b); }); this.B = B; this.g.add(B[0]); this.g.updateMatrixWorld(true); this.sk = new T.Skeleton(B);
     const id = ref = ref % 250 + 1, m = toon({vertexColors: true, stencilWrite: true, stencilRef: id, stencilZPass: T.ReplaceStencilOp}); if (tint) m.color.set(tint);
     this.body = this.skin(GEO.cuerpo, m); this.body.receiveShadow = !movil; { REDONDA ??= new T.Mesh(new T.CircleGeometry(.62, 20).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({color: 0x2a3a1a, transparent: true, opacity: .26, depthWrite: false})); this.mancha = REDONDA.clone(); this.mancha.position.y = .03; this.o.add(this.mancha); }
-    this.line = this.skin(GEO.cuerpo, inkMat(.026, {stencilWrite: true, stencilRef: id, stencilFunc: T.NotEqualStencilFunc})); this.line.renderOrder = 5;
+    this.line = this.skin(GEO.cuerpo, inkMat(.026, {stencilWrite: true, stencilRef: id, stencilFunc: T.NotEqualStencilFunc}), 1); this.line.renderOrder = 5;
     this.eyes = new T.Group(); this.eyes.add(EYES(), GLINT()); this.hang(1, FACE()); this.hang(1, this.eyes);
     this.eyes.position.y = 0;
   }
-  skin(geo, mat) { const s = new T.SkinnedMesh(geo, mat); s.bind(this.sk, new T.Matrix4()); s.frustumCulled = false; this.g.add(s); return s; }
+  piel(g) { return this.lj ? leve(g) : g; }
+  skin(geo, mat, tinta) { const s = new T.SkinnedMesh(tinta ? leve(geo) : this.piel(geo), mat); s.bind(this.sk, new T.Matrix4()); s.frustumCulled = false; this.g.add(s); return s; }
   hang(b, o) { const w = new T.Group(); w.position.set(-PIV[b][0], -PIV[b][1], -PIV[b][2]); w.add(o); this.B[b].add(w); return w; }
   /* viste al personaje. Un disfraz es de cuerpo entero: mientras está puesto no se ve la ropa de abajo */
   set(look) {
     if (!GEO.liso) { const g = GEO.liso = GEO.cuerpo.clone(), p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 2.13 && Math.abs(p.getX(i)) > .14) p.setY(i, 2.13); } // sin orejas, para las capuchas
-    const d = look.disfraz && (TRAJES[look.disfraz] || (traerTraje(look.disfraz), null)); this.body.geometry = this.line.geometry = d || SINOREJAS.has(look.cabeza) ? GEO.liso : GEO.cuerpo; for (const s in SLOT_BONE) { const k = (d && TAPA.includes(s) ? null : s === 'disfraz' && !d ? null : look[s]) || null; if (this.look[s] === k) continue; this.look[s] = k; (this.at[s] || []).forEach(o => o.removeFromParent()); this.at[s] = [];
-      if (s === 'disfraz' && k) { const a = this.skin(d.geo, piel); a.receiveShadow = !movil; this.at[s].push(a, this.skin(d.geo, INK1), ...d.q.map(([b, o]) => this.hang(b, o.clone()))); continue; } if (!k || !MK[k]) continue; const r = MK[k](); for (const e of Array.isArray(r) ? r : [r]) {
-        if (e.cloth || e.geo) { const g = e.geo || GEO[e.cloth]; if (!g) continue; const a = this.skin(g, e.mat); a.receiveShadow = !movil; this.at[s].push(a, this.skin(g, INK1)); }
+    const d = look.disfraz && (TRAJES[look.disfraz] || (traerTraje(look.disfraz), null)); { const q = d || SINOREJAS.has(look.cabeza) ? GEO.liso : GEO.cuerpo; this.body.geometry = this.piel(q); this.line.geometry = leve(q); } for (const s in SLOT_BONE) { const k = (d && TAPA.includes(s) ? null : s === 'disfraz' && !d ? null : look[s]) || null; if (this.look[s] === k) continue; this.look[s] = k; (this.at[s] || []).forEach(o => o.removeFromParent()); this.at[s] = [];
+      if (s === 'disfraz' && k) { const a = this.skin(d.geo, piel); a.receiveShadow = !movil; this.at[s].push(a, this.skin(d.geo, INK1, 1), ...d.q.map(([b, o]) => this.hang(b, o.clone()))); continue; } if (!k || !MK[k]) continue; const r = MK[k](); for (const e of Array.isArray(r) ? r : [r]) {
+        if (e.cloth || e.geo) { const g = e.geo || GEO[e.cloth]; if (!g) continue; const a = this.skin(g, e.mat); a.receiveShadow = !movil; this.at[s].push(a, this.skin(g, INK1, 1)); }
         else { const o = e.o || e, b = e.b ?? SLOT_BONE[s]; o.traverse(q => { q.castShadow = false; if (movil) q.receiveShadow = false; }); this.at[s].push(this.hang(b, o)); } } }
   }
   /* Cada articulación tiene un destino y va hacia él; encima se suma el paso, que avanza según la velocidad real. */
@@ -270,13 +276,10 @@ export const makeScene = (id, o = {}) => { const s = new T.Scene(); BUILD[id](s,
 /* ---------- pantalla y fotos ---------- */
 /* puntos por píxel en automático: arranca en la nitidez real de la pantalla (en monitores comunes, con un poco de más) */
 export const PASOS = (() => { const d = devicePixelRatio || 1; return movil ? [1.5, 1.75, 2, 2.3, 2.6].filter((v, i) => !i || v <= d + .15) : d < 1.5 ? [1, 1.25, 1.5] : [1.25, 1.5, 1.75, 2]; })(), auto = n => PASOS[Math.max(0, Math.min(PASOS.length - 1, n))];
-/* borde de sombra parejo con 9 lecturas en vez de 17 */
-{ const C = T.ShaderChunk, a = C.shadowmap_pars_fragment, i = a.indexOf('#if defined( SHADOWMAP_TYPE_PCF )'), j = a.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )'); C.shadowmap_pars_fragment = a.slice(0, i) + `#if defined( SHADOWMAP_TYPE_PCF )
-  vec2 sp = shadowCoord.xy * shadowMapSize, sb = floor( sp ) + .5, sf = sp - sb, st = 1. / shadowMapSize;
-  vec3 wx = vec3( .5 * ( .5 - sf.x ) * ( .5 - sf.x ), .75 - sf.x * sf.x, .5 * ( .5 + sf.x ) * ( .5 + sf.x ) ), wy = vec3( .5 * ( .5 - sf.y ) * ( .5 - sf.y ), .75 - sf.y * sf.y, .5 * ( .5 + sf.y ) * ( .5 + sf.y ) );
-  shadow = 0.;
-  for ( int j = 0; j < 3; j ++ ) for ( int i = 0; i < 3; i ++ ) shadow += wx[ i ] * wy[ j ] * texture2DCompare( shadowMap, ( sb + vec2( float( i - 1 ), float( j - 1 ) ) ) * st, shadowCoord.z );
-` + a.slice(j); }
+/* borde de sombra parejo con 4 lecturas: la comparación la hace la placa, que además mezcla las vecinas sola */
+{ const C = T.ShaderChunk; let a = C.shadowmap_pars_fragment.replace('uniform sampler2D directionalShadowMap', 'uniform sampler2DShadow directionalShadowMap').replace('float getShadow( sampler2D shadowMap', 'float getShadow( sampler2DShadow shadowMap'); const i = a.indexOf('#if defined( SHADOWMAP_TYPE_PCF )'), f = a.indexOf('#endif', i); C.shadowmap_pars_fragment = a.slice(0, i) + `vec2 st = 1. / shadowMapSize, sp = shadowCoord.xy * shadowMapSize + .5, sb = floor( sp ), sf = sp - sb, w0 = 3. - 2. * sf, w1 = 1. + 2. * sf, u0 = ( sb - .5 + ( 2. - sf ) / w0 - 1. ) * st, u1 = ( sb - .5 + sf / w1 + 1. ) * st;
+  shadow = ( w0.x * w0.y * texture( shadowMap, vec3( u0, shadowCoord.z ) ) + w1.x * w0.y * texture( shadowMap, vec3( u1.x, u0.y, shadowCoord.z ) ) + w0.x * w1.y * texture( shadowMap, vec3( u0.x, u1.y, shadowCoord.z ) ) + w1.x * w1.y * texture( shadowMap, vec3( u1, shadowCoord.z ) ) ) * .0625;
+` + a.slice(f + 6); }
 export const View = class {
   constructor(cv) { this.r = new T.WebGLRenderer({canvas: cv, antialias: true, stencil: true, powerPreference: 'high-performance'}); this.r.shadowMap.enabled = true; this.r.shadowMap.type = T.PCFShadowMap; this.r.shadowMap.autoUpdate = false; this.low = 2; this.pide = 1; this.r.debug.checkShaderErrors = location.hash === '#medir'; const d = new T.Vector3(-7, 11, 5).normalize(); { const U = new T.Vector3(-1, 0, -1); U.addScaledVector(d, -U.dot(d)).normalize(); this.luz = [new T.Vector3().crossVectors(U, d).normalize(), U, d]; } this.cam = new T.OrthographicCamera(-1, 1, 1, -1, .1, 160); this.at = new T.Vector3(); this.v = new T.Vector3(); this.ray = new T.Raycaster(); this.pl = new T.Plane(new T.Vector3(0, 1, 0), 0); }
   size(w, h) { this.w = w; this.h = h; this.r.setPixelRatio(this.nit || auto(this.low)); this.r.setSize(w, h, false); // alto visible, en pasos: el dibujo entra igual en celular y en PC
@@ -295,14 +298,14 @@ export const View = class {
   /* sombras de lo que está quieto: un mapa grande que acompaña a la cámara. El siguiente se arma de a pedacitos, en varios cuadros, y recién ahí reemplaza al anterior */
   cubre() { const a = this.w / this.h * this.alto / 2, b = this.alto / 2, [R, U] = this.luz, V = this.v, e = [[1e9, -1e9], [1e9, -1e9]]; for (const y of [-.55, 6.5]) for (const u of [-a, a]) for (const v of [-b, b]) { const l = 2 * y - Math.sqrt(6) * v; V.set((l + Math.SQRT2 * u) / 2, y, (l - Math.SQRT2 * u) / 2); [R, U].forEach((q, i) => { const d = V.dot(q); e[i][0] = Math.min(e[i][0], d); e[i][1] = Math.max(e[i][1], d); }); } const M = 8, r = this.r.capabilities.maxTextureSize >= 8192 ? 4096 : 3072, W = e[0][1] - e[0][0] + 2 * M, H = e[1][1] - e[1][0] + 2 * M, q = Math.min(movil ? 72 : 84, r / W, r / H); return {W, H, M, q, w: Math.round(W * q), h: Math.round(H * q), cu: (e[0][0] + e[0][1]) / 2, cv: (e[1][0] + e[1][1]) / 2}; }
   sombrea(s, ya) {
-    const c = this.cub ??= this.cubre(), [R, U, N] = this.luz, S = this.som ??= {t: [], cam: new T.OrthographicCamera(-1, 1, 1, -1, 1, 70), mat: new T.MeshDepthMaterial({depthPacking: T.RGBADepthPacking, side: T.BackSide}), en: new T.Vector3(1e9, 0, 0), i: 0, n: 0}, G = 4;
-    if (S.w !== c.w || S.h !== c.h) { S.t.forEach(t => t.dispose()); S.t = [0, 1].map(() => new T.WebGLRenderTarget(c.w, c.h, {minFilter: T.NearestFilter, magFilter: T.NearestFilter, generateMipmaps: false})); S.w = c.w; S.h = c.h; S.n = 0; ya = 1; }
+    const c = this.cub ??= this.cubre(), [R, U, N] = this.luz, S = this.som ??= {t: [], cam: new T.OrthographicCamera(-1, 1, 1, -1, 1, 70), mat: new T.MeshBasicMaterial({color: 0, side: T.BackSide, colorWrite: false}), en: new T.Vector3(1e9, 0, 0), i: 0, n: 0}, G = 4;
+    if (S.w !== c.w || S.h !== c.h) { S.t.forEach(t => t.dispose()); S.t = [0, 1].map(() => new T.WebGLRenderTarget(c.w, c.h, {minFilter: T.NearestFilter, magFilter: T.NearestFilter, generateMipmaps: false, depthTexture: Object.assign(new T.DepthTexture(c.w, c.h, T.UnsignedIntType), {compareFunction: T.LessEqualCompare, minFilter: T.LinearFilter, magFilter: T.LinearFilter})})); S.w = c.w; S.h = c.h; S.n = 0; ya = 1; }
     const lejos = S.en.distanceTo(this.at); if (lejos > c.M) ya = 1; if (ya) S.n = 0; if (!S.n) { if (!ya && !this.pide && lejos < 4.5) return; this.pide = 0; S.n = G; S.va = this.at.clone(); let k = 0; s.traverse(o => { if (o.isMesh && o.castShadow) { o.layers.mask = o.layers.mask & 1 | 1 << 10 + k++ % G; } });
       const a = Math.round((this.at.dot(R) + c.cu) * c.q) / c.q, b = Math.round((this.at.dot(U) + c.cv) * c.q) / c.q, d = Math.round(this.at.dot(N)); S.cam.position.set(0, 0, 0).addScaledVector(R, a).addScaledVector(U, b).addScaledVector(N, d + 34); S.cam.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(R, U, N)); Object.assign(S.cam, {left: -c.w / c.q / 2, right: c.w / c.q / 2, top: c.h / c.q / 2, bottom: -c.h / c.q / 2}); S.cam.updateProjectionMatrix(); S.cam.updateMatrixWorld(); }
     const r = this.r, fo = s.background, ac = r.autoClear, cs = s.sun.castShadow, at = S.t[1 - S.i]; s.background = null; s.overrideMaterial = S.mat; r.autoClear = false; s.sun.castShadow = false; r.setRenderTarget(at);
     do { if (S.n === G) { r.getClearColor(this.cc ??= new T.Color()); const al = r.getClearAlpha(); r.setClearColor(0xffffff, 1); r.clear(); r.setClearColor(this.cc, al); } S.n--; S.cam.layers.set(10 + S.n); r.render(s, S.cam); } while (ya && S.n);
     r.setRenderTarget(null); s.background = fo; s.overrideMaterial = null; r.autoClear = ac; s.sun.castShadow = cs;
-    if (!S.n) { S.i = 1 - S.i; S.en.copy(S.va); const h = s.sun.shadow; h.map = at; h.mapSize.set(c.w, c.h); h.matrix.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(S.cam.projectionMatrix).multiply(S.cam.matrixWorldInverse); }
+    if (!S.n) { S.i = 1 - S.i; S.en.copy(S.va); const h = s.sun.shadow; h.map = {texture: at.depthTexture}; h.mapSize.set(c.w, c.h); h.matrix.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(S.cam.projectionMatrix).multiply(S.cam.matrixWorldInverse); }
   }
   draw(s) { const otra = s !== this.s; if (otra) { if (this.s && this.s.sun) this.s.sun.shadow.map = null; this.s = s; } if (s.sun && s.sun.castShadow) { this.sombrea(s, otra || !s.sun.shadow.map); } if (s.sun) { s.sun.target.position.set(0, 0, 0); s.sun.position.copy(this.luz[2]).multiplyScalar(26); } this.r.render(s, this.cam); }
 };
@@ -324,4 +327,4 @@ export const cuadros = (look, tipo) => { const key = tipo + JSON.stringify(look)
 /* cuadros a medida: 4 × 4.2 unidades, con los pies en y = 0 */
 let CM; export const filmar = (key, look, n, f) => { if (tiras.has(key)) return tiras.get(key); studio(); CM ??= (() => { const c = new T.OrthographicCamera(-2, 2, 3.7, -.5, .1, 40); c.position.set(0, 1, 12); c.lookAt(0, 0, 0); return c; })(); const Q = []; f(o => { if (!o.parent) SS.add(o); Q.push(grab(400, 420, SS, CM)); }); if (tiras.size > 60) tiras.clear(); if (!look.disfraz || TRAJES[look.disfraz]) tiras.set(key, Q); return Q; };
 export const shotFurn = (k, hace = furniture, giro = 0) => { const key = (hace === furniture ? 'm' : 'p') + k; if (shots.has(key)) return shots.get(key); studio(); const o = hace(k); if (!o) return null; if (giro) o.rotation.y = giro; SS.add(o); const c = new T.OrthographicCamera(-1.9, 1.9, 1.63, -1.63, .1, 40); c.position.set(3, 5.4, 9); c.lookAt(0, 0, 0); { const q = new T.Box3().setFromObject(o), a = [], v = new T.Vector3(); c.updateMatrixWorld(); for (const x of [q.min.x, q.max.x]) for (const y of [q.min.y, q.max.y]) for (const z of [q.min.z, q.max.z]) { v.set(x, y, z).applyMatrix4(c.matrixWorldInverse); a.push([v.x, v.y]); } const X = a.map(e => e[0]), Y = a.map(e => e[1]), mx = (Math.min(...X) + Math.max(...X)) / 2, my = (Math.min(...Y) + Math.max(...Y)) / 2, h = Math.max(hace === furniture ? 1 : .3, (Math.max(...Y) - Math.min(...Y)) / 2, (Math.max(...X) - Math.min(...X)) / 2 / 1.1667) * (hace === furniture ? 1.02 : 1.12); Object.assign(c, {left: mx - h * 1.1667, right: mx + h * 1.1667, top: my + h, bottom: my - h}); c.updateProjectionMatrix(); } const q = grab(420, 360, SS, c); o.removeFromParent(); shots.set(key, q); return q; };
-export {punta, extru, unpack, piel, conBrillo, INKF, MK, FU as MUE, flower, cloth, T, Kit, kit, GEO, toon, VC, INK2, INK1, rnd, waterT, lamp, dock, house, tower, bird, prism};
+export {punta, extru, unpack, piel, conBrillo, INKF, MK, FU as MUE, flower, cloth, T, Kit, kit, zonas, GEO, toon, VC, INK2, INK1, rnd, waterT, lamp, dock, house, tower, bird, prism};
