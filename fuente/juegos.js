@@ -259,7 +259,7 @@ const licuados = look => {
   function trazo2(x, y) { g.beginPath(); g.moveTo(x - 6, y); g.lineTo(x - 1, y + 5); g.lineTo(x + 7, y - 6); g.strokeStyle = K; g.lineWidth = 7; g.stroke(); g.strokeStyle = '#5fc93c'; g.lineWidth = 3.6; g.stroke(); }
 };
 
-/* ================= Bichoblock ================= bloques de animales en un tablero de 8 × 8.
+/* ================= CapiBlast ================= bloques de animales en un tablero de 8 × 8.
    Los animalitos se modelan en 3D en animalitos.js y acá se usan sus fotos: 8 filas de 6 caras (centro, izquierda, derecha, pestañeo, feliz, triste) */
 let FB = null, nivel = 1; try { nivel = clamp(+(localStorage.getItem('villa-carpincho-bloques') ?? 1) | 0, 0, 2); } catch (e) {}
 const NIVELES = [ // nombre, color, cuánto valen los puntos en naranjas, tope, usos de deshacer/escoba/pista, jugadas que aguanta la racha, frase
@@ -355,7 +355,7 @@ const bloques = () => {
 
 /* ================= pantalla ================= */
 export const JUEGOS = {
-  bloques: { n: 'Bichoblock', niveles: NIVELES, c: '#4d86e6', crea: bloques, h: 'Llená filas y columnas de animales para que salgan volando.', pc: 'Arrastrá las piezas al tablero. Teclas: 1, 2 y 3 eligen, flechas mueven, espacio pone. Z deshace, E barre, P da una pista.', cel: 'Arrastrá las piezas al tablero. La racha multiplica los puntos. Si te trabás, usá las ayudas.' },
+  bloques: { n: 'CapiBlast', niveles: NIVELES, c: '#4d86e6', crea: bloques, h: 'Llená filas y columnas de animales para que salgan volando.', pc: 'Arrastrá las piezas al tablero. Teclas: 1, 2 y 3 eligen, flechas mueven, espacio pone. Z deshace, E barre, P da una pista.', cel: 'Arrastrá las piezas al tablero. La racha multiplica los puntos. Si te trabás, usá las ayudas.' },
   nado: { n: 'Carrera de nado', c: '#2f8fdc', crea: nado, h: 'Ganales a los otros carpinchos hasta la meta.', pc: 'Flechas arriba y abajo para cambiar de carril. Espacio para saltar los troncos.', cel: 'Deslizá arriba o abajo para cambiar de carril. Tocá Saltar para pasar los troncos.' },
   naranjas: { n: 'Lluvia de naranjas', c: '#f0802e', crea: naranjas, h: 'Juntá naranjas en la canasta y esquivá los panales.', pc: 'Movete con el mouse o con las flechas. Diez seguidas multiplican los puntos.', cel: 'Arrastrá el dedo para moverte. Diez seguidas multiplican los puntos.' },
   torre: { n: 'Torre de pajaritos', c: '#8a6ad8', crea: () => torre(), h: 'Apilá pajaritos lo más alto que puedas.', pc: 'Espacio o clic para soltarlos. Si caen justo al centro, suman más.', cel: 'Tocá la pantalla para soltarlos. Si caen justo al centro, suman más.' },

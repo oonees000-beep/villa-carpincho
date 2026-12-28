@@ -1,4 +1,4 @@
-// Los ocho animalitos de Bichoblock: se modelan en 3D una sola vez, acá, y se guardan como imágenes (public/bloques.webp).
+// Los ocho animalitos de CapiBlast: se modelan en 3D una sola vez, acá, y se guardan como imágenes (public/bloques.webp).
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
