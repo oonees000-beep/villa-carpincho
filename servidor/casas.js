@@ -41,3 +41,10 @@ export const una = (b, l) => { const c = casas.get(id(b, l)); return c && !c.m ?
 export const barrio = async b => { await cargar(); const L = []; for (let l = 0; l < LOTES; l++) { const c = una(b, l); if (c) L.push([l, ...c]); } return L; };
 export const censo = async () => { await cargar(); const n = Array(BARRIOS).fill(0); for (const k of casas.keys()) n[partes(k)[0] - 1]++; return n; };
 export const habitantes = async () => { await cargar(); return deQuien.size; };
+/* ---------- para el panel de administración ---------- */
+export const recargar = () => { casas.clear(); deQuien.clear(); cargado = null; return cargar(); };
+export const duenio = async (b, l) => { await cargar(); const c = casas.get(id(b, l)); return c && !c.m ? { o: c.o, n: c.n } : null; };
+export const detalle = async b => { await cargar(); const L = []; for (let l = 0; l < LOTES; l++) { const c = casas.get(id(b, l)); if (c && !c.m) L.push({ l, n: c.n, m: muebles(c.f).length, q: c.q ? 1 : 0 }); } return L; };
+export const liberar = o => enFila(async () => { await cargar(); const k = deQuien.get(o); if (!k) return null; clearTimeout(pend.get(k)); pend.delete(k); deQuien.delete(o); await dejar(k); return partes(k); });
+export const llevar = (o, b, l) => enFila(async () => { await cargar(); const k = deQuien.get(o), v = id(b, l); if (!k) return { r: 'nada' }; if (v === k) return { r: 'listo', antes: partes(k) }; const c = casas.get(k); if (!await tomar(v, { ...c, q: 1 })) return { r: 'ocupada' }; deQuien.set(o, v); clearTimeout(pend.get(k)); pend.delete(k); await dejar(k); return { r: 'listo', antes: partes(k) }; });
+export const otraVez = async o => { await cargar(); const k = deQuien.get(o); if (!k) return false; const c = casas.get(k); delete c.q; escribir(k); return true; };

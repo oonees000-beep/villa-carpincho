@@ -1,7 +1,7 @@
 // Conexión en vivo con /api/sala. Se vuelve a conectar sola: el servidor corta cada conexión a los pocos minutos.
 export const sala = (duenio, casa) => {
   const k = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
-  let ws = null, p = {}, oir = null, vecinos = null, estado = null, tarda = 400, cola = null, sucio = {}, dormido = false, act = Date.now(), t0, olvido; const otros = new Map();
+  let echado = false, ws = null, p = {}, oir = null, vecinos = null, estado = null, tarda = 400, cola = null, sucio = {}, dormido = false, act = Date.now(), t0, olvido; const otros = new Map();
   const peer = (id, q) => ({ peer: id, kind: 'viewer', sameTab: false, presence: q });
   const vaciar = () => { const l = [...otros.keys()].map(i => peer(i, {})); otros.clear(); if (l.length && oir) oir({ left: l, joined: [], updated: [] }); };
   const abrir = () => {
@@ -10,13 +10,13 @@ export const sala = (duenio, casa) => {
     s.onmessage = e => {
       let o; try { o = JSON.parse(e.data); } catch { return; }
       if (o.t === 'h') { tarda = 400; clearTimeout(olvido); const v = new Set(o.u.map(u => u[0])), j = [], u = [], x = []; for (const i of [...otros.keys()]) if (!v.has(i)) { otros.delete(i); x.push(peer(i, {})); } for (const [i, q] of o.u) { (otros.has(i) ? u : j).push(peer(i, q)); otros.set(i, q); } s.yo = o.yo; oir && oir({ left: x, joined: j, updated: u }); estado && estado(true); if (Object.keys(sucio).length) { s.send(JSON.stringify({ p: sucio })); sucio = {}; } }
-      if (o.t === 'mia' || o.t === 'rec' || o.t === 'b' || o.t === 'c1' || o.t === 'n' || o.t === 'am' || o.t === 'amr' || o.t === 'amn' || o.t === 'nom' || o.t === 'pre' || o.t === 'pz' || o.t === 'pm' || o.t === 'pc' || o.t === 'cv' || o.t === 'ap' || o.t === 'tr' || o.t === 'paso' || o.t === 'mudo' || o.t === 'cta') vecinos && vecinos(o);
+      if (o.t === 'mia' || o.t === 'rec' || o.t === 'b' || o.t === 'c1' || o.t === 'n' || o.t === 'am' || o.t === 'amr' || o.t === 'amn' || o.t === 'nom' || o.t === 'pre' || o.t === 'pz' || o.t === 'pm' || o.t === 'pc' || o.t === 'cv' || o.t === 'ap' || o.t === 'tr' || o.t === 'paso' || o.t === 'mudo' || o.t === 'cta' || o.t === 'buz' || o.t === 'aviso' || o.t === 'aj' || o.t === 'susp') vecinos && vecinos(o);
       if (o.t === 'c') { const j = [], u = []; for (const [i, q] of o.u) { if (i === s.yo) continue; const v = otros.get(i), e = v ? { ...v, ...q } : q; (v ? u : j).push(peer(i, e)); otros.set(i, e); if (e.t) { const { t: _, ...r } = e; otros.set(i, r); } } const x = o.x.filter(i => otros.delete(i)).map(i => peer(i, {})); if (oir && (x.length || j.length || u.length)) oir({ left: x, joined: j, updated: u }); }
     };
     s.onerror = () => {};
-    s.onclose = e => { if (ws !== s) return; ws = null; clearTimeout(olvido); if (e.code === 4004) { vaciar(); estado && estado(false); return; } olvido = setTimeout(() => { vaciar(); estado && estado(false); }, dormido ? 0 : 6000); if (e.code === 4002) tarda = 30000; if (!dormido) { t0 = setTimeout(abrir, tarda * (.7 + Math.random() * .6)); tarda = Math.min(tarda * 2, 30000); } };
+    s.onclose = e => { if (ws !== s) return; ws = null; clearTimeout(olvido); if (e.code === 4004 || e.code === 4005) { dormido = e.code === 4005 || dormido; echado = e.code === 4005; vaciar(); estado && estado(false); return; } olvido = setTimeout(() => { vaciar(); estado && estado(false); }, dormido ? 0 : 6000); if (e.code === 4002) tarda = 30000; if (!dormido) { t0 = setTimeout(abrir, tarda * (.7 + Math.random() * .6)); tarda = Math.min(tarda * 2, 30000); } };
   };
-  const dormir = v => { if (dormido === v) return; dormido = v; if (v) { clearTimeout(t0); ws && ws.close(1000); } else { tarda = 400; abrir(); } };
+  const dormir = v => { if (echado || dormido === v) return; dormido = v; if (v) { clearTimeout(t0); ws && ws.close(1000); } else { tarda = 400; abrir(); } };
   // sin jugar, se desconecta para no gastar el plan gratis
   let oculto; document.addEventListener('visibilitychange', () => { clearTimeout(oculto); if (document.hidden) oculto = setTimeout(dormir, 20000, true); else { act = Date.now(); dormir(false); } });
   for (const n of ['pointerdown', 'keydown']) addEventListener(n, () => { act = Date.now(); if (!document.hidden) dormir(false); }, true);

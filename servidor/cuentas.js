@@ -13,13 +13,15 @@ let ultima = 0; const clave = async kid => { if (!claves || Date.now() > vence) 
 const firma = s => createHmac('sha256', SELLO).update('nonce:' + s).digest('hex').slice(0, 32);
 export const nonce = () => { const s = Date.now().toString(36) + '.' + randomBytes(9).toString('hex'); return s + '.' + firma(s); };
 const usados = new Map(); const nonceBien = async n => { const p = String(n || '').split('.'); if (p.length !== 3) return false; const f = Buffer.from(firma(p[0] + '.' + p[1])), g = Buffer.from(p[2]); if (f.length !== g.length || !timingSafeEqual(f, g) || Date.now() - parseInt(p[0], 36) > 36e5) return false; if (guardado) return await redis('SET', 'villa:nonce:' + p[1], 1, 'NX', 'EX', 3700) === 'OK'; if (usados.has(p[1])) return false; usados.set(p[1], 1); return true; };
-export const verificar = async jwt => {
+/* devuelve los datos del comprobante si lo firmó Google, es para este juego y no se usó antes */
+export const comprobante = async jwt => {
   if (typeof jwt !== 'string' || jwt.length > 5000) return null; const p = jwt.split('.'); if (p.length !== 3) return null; let c, d; try { c = JSON.parse(Buffer.from(p[0], 'base64url')); d = JSON.parse(Buffer.from(p[1], 'base64url')); } catch { return null; }
   if (!c || !d || c.alg !== 'RS256' || typeof c.kid !== 'string') return null; const k = await clave(c.kid); if (!k || k.kty !== 'RSA') return null;
   if (!verify('RSA-SHA256', Buffer.from(p[0] + '.' + p[1]), createPublicKey({ key: k, format: 'jwk' }), Buffer.from(p[2], 'base64url'))) return null;
   const n = Date.now() / 1000; if (!CLIENTE || d.aud !== CLIENTE || !['accounts.google.com', 'https://accounts.google.com'].includes(d.iss) || !(d.exp > n - 30) || !(d.iat < n + 300) || typeof d.sub !== 'string' || !/^\d{3,40}$/.test(d.sub)) return null;
-  return await nonceBien(d.nonce) ? h('google', d.sub) : null;
+  return await nonceBien(d.nonce) ? d : null;
 };
+export const huella = sub => h('google', sub), verificar = async jwt => { const d = await comprobante(jwt); return d && huella(d.sub); };
 /* ---------- partidas: se guardan con un número de versión, para no pisar algo más nuevo de otro aparato ---------- */
 const M = new Map(), MS = new Map();
 export const partida = d => { if (!d || typeof d !== 'object' || !d.S || d.S.v !== 1 || !Array.isArray(d.S.own) || !Array.isArray(d.S.furn) || !Array.isArray(d.S.name) || !/^[a-f0-9]{32}$/.test(d.k)) return null; const s = JSON.stringify({ S: d.S, k: d.k }); return s.length <= 36000 ? s : null; };
@@ -30,13 +32,17 @@ export const crear = async (q, d) => { const c = randomBytes(6).toString('hex');
 export const quien = t => SE(t).slice(-16); const hora = d => { try { const t = JSON.parse(d).S.t; return Number.isFinite(t) ? Math.round(t) : 0; } catch { return 0; } };
 export const guardar = async (q, v, d, w = '') => { const t = hora(d); if (!guardado) { const c = M.get(q); if (!c) return null; if (c.v !== v) { if (!w || c.w !== w) return 0; if (t < (c.t || 0)) return c.v; } c.d = d; c.w = w; c.t = c['m:' + w] = t; return ++c.v; } const r = await redis('EVAL', "local v=redis.call('HGET',KEYS[1],'v') if not v then return -1 end if v~=ARGV[1] then if ARGV[3]=='' or redis.call('HGET',KEYS[1],'w')~=ARGV[3] then return 0 end if tonumber(ARGV[4])<tonumber(redis.call('HGET',KEYS[1],'t') or '0') then return tonumber(v) end end redis.call('HSET',KEYS[1],'d',ARGV[2],'v',v+1,'w',ARGV[3],'t',ARGV[4],'m:'..ARGV[3],ARGV[4]) return v+1", 1, C(q), String(v), d, w, String(t)); return r === -1 ? null : r; };
 export const borrar = async q => { if (guardado) await redis('DEL', C(q)); else M.delete(q); };
+/* ---------- para el panel de administración ---------- */
+export const todas = async () => { if (!guardado) return [...M].map(([q, c]) => [q, String(c.v)]); const K = new Set(); let i = '0'; do { const [s, L] = await redis('SCAN', i, 'MATCH', 'villa:cuenta:*', 'COUNT', 1000); i = String(s); for (const k of L) K.add(k); } while (i !== '0'); const A = [...K], R = []; for (let n = 0; n < A.length; n += 400) { const L = A.slice(n, n + 400), v = await redis('EVAL', "local r={} for i,k in ipairs(KEYS) do r[i]=redis.call('HGET',k,'v') or '' end return r", L.length, ...L); L.forEach((k, j) => { if (v[j]) R.push([k.slice(13), String(v[j])]); }); } return R; };
+export const partidas = async L => { if (!guardado) return L.map(q => [q, String(M.get(q).v), M.get(q).d]); const r = await redis('EVAL', "local r={} for i,k in ipairs(KEYS) do local a=redis.call('HMGET',k,'v','d') r[i*2-1]=a[1] or '' r[i*2]=a[2] or '' end return r", L.length, ...L.map(C)); return L.map((q, i) => [q, String(r[i * 2]), r[i * 2 + 1]]).filter(a => a[2]); };
+export const cerrarTodas = async q => { const c = randomBytes(6).toString('hex'); if (guardado) await redis('EVAL', "if redis.call('EXISTS',KEYS[1])==1 then redis.call('HSET',KEYS[1],'c',ARGV[1]) end return 1", 1, C(q), c); else if (M.has(q)) M.get(q).c = c; };
 /* ---------- sesión: queda en el aparato; en el servidor, solo su huella ---------- */
 export const sesion = async (q, c) => { const t = randomBytes(32).toString('hex'); if (guardado) await redis('SET', SE(t), q + ':' + c, 'EX', DIAS); else MS.set(SE(t), q + ':' + c); return t; };
 export const deSesion = async t => { if (typeof t !== 'string' || !/^[a-f0-9]{64}$/.test(t)) return null; const s = guardado ? await redis('GETEX', SE(t), 'EX', DIAS) : MS.get(SE(t)); if (!s) return null; const [q, c] = s.split(':'), a = await abrir(q, quien(t)); return a && a.c === c ? { q, ...a } : null; };
 export const cerrar = async t => { if (typeof t !== 'string' || !/^[a-f0-9]{64}$/.test(t)) return; if (guardado) await redis('DEL', SE(t)); else MS.delete(SE(t)); };
 /* ---------- pedidos que llegan por la conexión del juego ---------- */
-export const cuentas = (gente, enviar) => {
-  const di = (j, q, o = {}) => enviar(j.ws, { t: 'cta', q, ...o }), tomar = (j, q) => { j.cta = q; for (const o of gente.values()) if (o !== j && o.cta === q) { o.cta = null; di(o, 'otro'); } };
+export const cuentas = (gente, enviar, alEntrar = () => { }) => {
+  const di = (j, q, o = {}) => enviar(j.ws, { t: 'cta', q, ...o }), tomar = (j, q) => { j.cta = q; alEntrar(j); for (const o of gente.values()) if (o !== j && o.cta === q) { o.cta = null; di(o, 'otro'); } };
   return { saluda: j => { if (hay()) di(j, 'id', { id: CLIENTE }); }, async recibe(j, o) {
     if (!hay()) return; const n = Date.now();
     if (o.cta === 'nonce') return di(j, 'nonce', { n: nonce() });

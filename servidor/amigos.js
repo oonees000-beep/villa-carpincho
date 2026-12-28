@@ -11,6 +11,11 @@ const poner = async (k, c, v) => guardado ? await redis('HSET', k, c, v) : void 
 const sacar = async (k, c) => guardado ? await redis('HDEL', k, c) : void mapa(k).delete(c);
 const todo = async k => { if (!guardado) return new Map(mapa(k)); const a = await redis('HGETALL', k), m = new Map(); for (let i = 0; i < a.length; i += 2) m.set(a[i], a[i + 1]); return m; };
 export const guardarPerfil = (f, p) => poner(P, f, JSON.stringify(p));
+/* ---------- para el panel de administración ---------- */
+export const perfiles = async () => { const m = new Map(), mete = (f, s) => { try { m.set(f, JSON.parse(s)); } catch { } }; if (!guardado) { for (const [f, s] of mapa(P)) mete(f, s); return m; } let i = '0'; do { const [s, L] = await redis('HSCAN', P, i, 'COUNT', 1000); i = String(s); for (let k = 0; k < L.length; k += 2) mete(L[k], L[k + 1]); } while (i !== '0'); return m; };
+export const cambiarPerfil = async (f, o) => { let p = null; try { p = JSON.parse(await leer(P, f)); } catch { } if (p) await poner(P, f, JSON.stringify({ ...p, ...o })); };
+export const separar = async (a, b) => { if (!esCodigo(a) || !esCodigo(b)) return; await sacar(K(a), b); await sacar(K(b), a); };
+export const olvidar = async f => { for (const c of (await todo(K(f))).keys()) await sacar(K(c), f); if (guardado) await redis('DEL', K(f)); else M.delete(K(f)); await sacar(P, f); };
 /* estados, vistos por cada uno: a amigos · e pedido enviado · r pedido recibido · x bloqueado */
 export const lista = async f => {
   const L = [...await todo(K(f))].filter(([, e]) => e !== 'x').slice(0, MAX * 2); if (!L.length) return [];

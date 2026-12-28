@@ -16,6 +16,13 @@ export const cambiar = async (f, t) => {
   if (await leer(U, q) !== f && !await reservar(U, q, f)) return { r: 'usado' };
   const t0 = Date.now(); await poner(N, f, JSON.stringify({ n, t: t0 })); if (v && llano(v.n) !== q) await soltar(U, llano(v.n)); if (!v) { const b = base(await leer(B, f)); if (b && llano(dicho(b)) !== q) { await soltar(U, llano(dicho(b))); await soltar(B, f); } } return { r: 'listo', n, hasta: t0 + MES };
 };
+/* ---------- para el panel de administración ---------- */
+export const escrito = n => typeof n === 'string' ? n : Array.isArray(n) && N1[n[0]] && N2[n[1]] ? dicho(n) : 'Sin nombre';
+const soltarNombre = async f => { const v = await mio(f); if (v) { await soltar(U, llano(v.n)); await soltar(N, f); } const b = base(await leer(B, f)); if (b) { await soltar(U, llano(dicho(b))); await soltar(B, f); } };
+export const forzar = async (f, t) => { const n = typeof t === 'string' ? t.normalize('NFC').replace(/\s+/g, ' ').trim() : ''; if (!/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 ]{3,16}$/.test(n)) return { r: 'mal' }; const q = llano(n); if (!q) return { r: 'mal' }; if (await leer(U, q) !== f && !await reservar(U, q, f)) return { r: 'usado' }; const v = await mio(f), b = base(await leer(B, f)); await poner(N, f, JSON.stringify({ n, t: Date.now() })); if (v && llano(v.n) !== q) await soltar(U, llano(v.n)); if (b) { if (llano(dicho(b)) !== q) await soltar(U, llano(dicho(b))); await soltar(B, f); } return { r: 'listo', n }; };
+export const deFabrica = async f => { const v = await mio(f); if (v) { await soltar(U, llano(v.n)); await soltar(N, f); } return asignar(f, [Math.random() * N1.length | 0, Math.random() * N2.length | 0, 1 + (Math.random() * 99 | 0)]); };
+export const permitir = async f => { const v = await mio(f); if (!v) return false; await poner(N, f, JSON.stringify({ n: v.n, t: 0 })); return true; };
+export const olvidar = f => soltarNombre(f);
 /* nombres que da el juego al empezar: también son únicos, así se puede agregar a cualquiera por su nombre */
 const N1 = ['Yuyo', 'Chipá', 'Camalote', 'Totora', 'Irupé', 'Tereré', 'Ceibo', 'Junco', 'Mburucuyá', 'Pastito', 'Laguna', 'Bizcocho'], N2 = ['Veloz', 'Tranqui', 'Nadador', 'Mojado', 'Matero', 'Valiente', 'Saltarín', 'Remolón', 'Curioso', 'Risueño'];
 const dicho = n => `${N1[n[0]]} ${N2[n[1]]} ${n[2]}`, base = t => { try { const n = JSON.parse(t); return Array.isArray(n) && N1[n[0]] && N2[n[1]] && Number.isInteger(n[2]) ? n : null; } catch { return null; } };

@@ -60,3 +60,7 @@ El suelo se pinta de a baldosas en un ayudante aparte (`fuente/suelo.js`) y las 
 Intercambios: `servidor/cambios.js` (la mesa y el cierre, que se guarda para los dos en una sola operación) y `fuente/cambio.js` (pantalla). Música: `fuente/musica.py` compone y sintetiza los temas originales de `public/musica`. Chat: `servidor/filtro.js`. Pasar la partida a otro aparato: `servidor/paso.js`.
 
 Cuentas con Google: `servidor/cuentas.js` y `fuente/cuenta.js`. El ID de cliente está en `servidor/cuentas.js` (es un dato público; no se usa clave secreta) y se puede cambiar con la variable `GOOGLE_CLIENT_ID`.
+
+## Panel de administración
+
+`/admin` (`public/admin.html`, `public/admin.js` y `servidor/admin.js`). Entra solo quien confirma con Google un correo de la variable de entorno `ADMINS` (separados por coma; no va en el código). La sesión dura 12 horas en una cookie que la página no puede leer, y el servidor comprueba cada pedido y lo anota en el historial. Lo que se da o se saca viaja por un buzón (`villa:buz:<código>`) que el juego aplica una sola vez (`fuente/avisos.js`). `public/catalogo.json` lo arma `herramientas/catalogo.mjs`.
