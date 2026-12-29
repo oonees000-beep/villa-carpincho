@@ -148,6 +148,7 @@ wss.on('connection', (ws, req) => {
     }
     if (typeof o.am === 'string') { if (!j.p.f || n - (j.at || 0) < 250) return; j.at = n; return void amistad(j, o); }
     if (o.mejores) { if (n - (j.mj || 0) < 1500) return; j.mj = n; return void tablaDe(j).catch(() => { }); }
+    if (typeof o.viejo === 'number') { if (j.vj || !j.p.f) return; j.vj = 1; return void marcas.traido(j.p.f, o.viejo).then(async q => { if (!q) return; await new Promise(r => setTimeout(r, 1500)); marcas.fresca(); const m = JSON.stringify({ t: 'mej', L: await marcas.mejores() }); for (const x of gente.values()) if (x.p.s === 'mundo') enviar(x.ws, m); }).catch(() => { }); }
     if (typeof o.marca === 'number') { if (j.mk && Number.isFinite(o.marca)) { j.mk.dice = o.marca; marcar1(j); } return; }
     /* empezó a cavar: columna, fila, golpes que faltan y pala. Es solo para que los de abajo vean el gesto */
     if (Array.isArray(o.pg)) { const [c, r, g, k] = o.pg; if (!j.pz || n - (j.gt || 0) < 60 || !ent(c, 0, 63) || !ent(r, 0, 999) || !ent(g, 1, 60) || !ent(k, 0, 9)) return; j.gt = n; const m = JSON.stringify({ t: 'pg', i: yo, d: [c, r, g, k] }); for (const x of abajo()) if (x !== j) enviar(x.ws, m); return; }
