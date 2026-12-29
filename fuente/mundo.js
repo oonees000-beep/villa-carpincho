@@ -4,11 +4,12 @@ import {T, Kit, kit, GEO, toon, VC, INK2, INK1, tex, rnd, waterT, lamp, dock, ho
 import {armarSuelo} from './suelo.js';
 import {furniture} from './escena.js';
 import {mascota, traer} from './mascotas.js';
+import {EST, libreDe, pintarParkour, armarParkour, SOLIDOS} from './parkour.js';
 import {PORTAL, POZO, armarPortal, armarPozo, pintarPozo} from './portal.js';
 import {FUENTE, RX, RZ, SALTO, LICUADOS, BICHOS, CANTEROS, pintarPlaza, armarFuente, armarCanteros, armarSalto, armarLicuados, armarBichos} from './plaza.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
-export const LIM = [-34, 34, -25, 27];
+export const LIM = [-34, 52, -25, 27];
 const curva = (p, n) => new T.CatmullRomCurve3(p.map(([x, z]) => new T.Vector3(x, 0, z))).getPoints(n).map(v => [v.x, v.z]);
 const RIO = curva([[20, -60], [18, -38], [19, -22], [17, -12], [19.5, -2], [18.5, 6], [16, 14], [18, 23], [18, 40]], 80);
 const SENDAS = [
@@ -25,7 +26,7 @@ const SENDAS = [
   [1.7, curva([[27, .4], [28, -7], [26, -14.6]], 24)], [1.6, curva([[22.4, 1], [21.6, 7]], 10)], [1.5, curva([[-12, 3], [-13, 5.6]], 6)]
 ];
 const cerca = (P, x, z) => { let m = 1e9; for (let i = 1; i < P.length; i++) { const [ax, az] = P[i - 1], [bx, bz] = P[i], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))), d = Math.hypot(x - ax - t * dx, z - az - t * dz); if (d < m) m = d; } return m; };
-const LAGOS = [[9.2, 5.6, 3, 2], [28, 7.6, 4.8, 3.8], [-4, -21, 2.6, 1.6], [-20.6, -18, 2.6, 1.7]];
+const LAGOS = [[9.2, 5.6, 3, 2], [28, 7.6, 4.8, 3.8], [-4, -21, 2.6, 1.6], [-20.6, -18, 2.6, 1.7], EST];
 const ANCHO = 2.2, mar = x => 23.2 + Math.sin(x * .3) * .7 + Math.sin(x * .13 + 2) * .5;
 const lago = (x, z, k = 1) => LAGOS.some(l => Math.hypot((x - l[0]) / l[2], (z - l[1]) / l[3]) < k);
 // puentes y muelles: x, z, medio largo, medio ancho
@@ -36,6 +37,7 @@ const orilla = (x, z, m) => lago(x, z, 1 + m * .35) || z > mar(x) - m || cerca(R
 const enSenda = (x, z, m) => SENDAS.some(([w, P]) => cerca(P, x, z) < w / 2 + m);
 
 export const ZONAS = [
+  {n: 'Parkour', x: 36.4, z: 1.4, in: (x, z) => !libreDe(x, z)},
   {n: 'Parque', x: 9.2, z: 9.6, in: (x, z) => x > 6.8 - (z > 4 ? 3.4 : 0) && x < 16.8 && z > (x > 11.8 ? -10 : -5) && z < 14},
   {n: 'Plaza', x: -2, z: 3.6, in: (x, z) => Math.hypot((x - .5) / 16, (z + .2) / 10.6) < 1},
   {n: 'Montaña nevada', x: -1, z: -15.6, in: (x, z) => z < -14 + Math.sin(x * .3) && x > -14 && x < 13.5},
@@ -70,7 +72,7 @@ export const piso = (g, x0, z0, x1, z1, agua) => {
     const [X, Z] = LAGOS[0], vuelta = (a, b, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(X, Z, a, b, 0, 0, 7); g.fill(); }; vuelta(5.05, 4.2, '#c9a3dc'); vuelta(4.85, 4, '#e8d3f2'); const C = ['#f6e3fb', '#d9bbec', '#ffe9b8', '#c8ecf0']; for (let i = 0; i < 40; i++) { const a = i / 40 * 6.2832 + .02, b = (i + 1) / 40 * 6.2832 - .02; for (const [q, w, m] of [[4.78, 3.93, 0], [4.24, 3.36, 2]]) { g.fillStyle = C[(i + m) % 4]; g.beginPath(); g.ellipse(X, Z, q, w, 0, a, b); g.ellipse(X, Z, q - .48, w - .5, 0, b, a, true); g.fill(); } } }
   pintarPlaza(g);
   g.fillStyle = '#bfe4f2'; g.beginPath(); g.ellipse(7.6, -20.6, 4.3, 2.7, 0, 0, 7); g.fill(); g.fillStyle = '#d9f3fb'; g.beginPath(); g.ellipse(7.6, -20.6, 4.05, 2.45, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = .1; for (const [a, b, c, d] of [[5, -21.2, 7, -20.6], [7.6, -22, 9.8, -21.3], [7, -19.4, 9.6, -19.1]]) { g.beginPath(); g.moveTo(a, b); g.quadraticCurveTo((a + c) / 2, b - .5, c, d); g.stroke(); }
-  pintarPozo(g);
+  pintarPozo(g); pintarParkour(g);
   // orillas y agua
   linea(g, RIO, ANCHO * 2 + 1.1, '#d9a566'); linea(g, RIO, ANCHO * 2 + .8, '#f0cb8c'); for (const [k, c] of [[.42, '#d9a566'], [.3, '#f0cb8c']]) { g.fillStyle = c; for (const l of LAGOS) { g.beginPath(); g.ellipse(l[0], l[1], l[2] + k, l[3] + k, 0, 0, 7); g.fill(); } }
   const tapa = f => { if (agua) f('#4db6ea'); else { g.globalCompositeOperation = 'destination-out'; f('#000'); g.globalCompositeOperation = 'source-over'; } };
@@ -104,9 +106,9 @@ const FARDOS = [[-20.4, 9.2], [-22.2, 9.6], [-15.4, 13.6]], NARANJOS = [[9.3, -3
 /* negocios del lado de la pradera: x, z, techo, borde, puerta */
 const LOCALES = [[-11.9, -8.5, '#8a6ad8', '#6a4fb0', '#ff8f9d', 'Mascotas'], [3.6, -9.2, '#f0932e', '#c46f14', '#2f8fdc', 'Mueblería'], [9, -8.9, '#3f7fd0', '#2b5fa4', '#ffc93c', 'Construcciones']];
 /* lugares que todavía se están construyendo: x, z, medio ancho, medio fondo, qué asoma */
-export const CORRALES = [[-31.7, 3.4, 1.9, 2.1, 0], [31.7, -.4, 1.9, 2, 1], [.9, -23.3, 1.6, 1.3, 2], [-31.4, 16.4, 2, 2, 3], [32, -14.4, 1.7, 1.8, 4]];
+export const CORRALES = [[-31.7, 3.4, 1.9, 2.1, 0], [.9, -23.3, 1.6, 1.3, 2], [-31.4, 16.4, 2, 2, 3], [32, -14.4, 1.7, 1.8, 4]];
 const FIJOS = [
-  [...PORTAL, 2.05], [...POZO, 2.7, 2.1], [POZO[0] + 3.1, POZO[1] + 1, .8],
+  ...SOLIDOS, [...PORTAL, 2.05], [...POZO, 2.7, 2.1], [POZO[0] + 3.1, POZO[1] + 1, .8],
   ...LOCALES.map(([x, z]) => [x, z, 1.9, 1.4]), ...CORRALES.map(([x, z, a, b]) => [x, z, a + .1, b + .1]), [-9.35, -7.3, .35], [-9.5, -8.6, .3], [6.3, -7.6, .5, .4], [11.9, -7.6, .55],
   [...FUENTE, 2.5], ...CANTEROS, [...SALTO, 1.3], [LICUADOS[0], LICUADOS[1], 1.25, .62], [BICHOS[0], BICHOS[1], 1.6, .8], [-15.4, -2.5, 2.75, .75], [-15.6, -1.05, 2.05, .75], // terminal y colectivo
   [-7.1, -8.6, 1.9, 1.4], [13.6, -8.6, 1.25], [10.8, -1.4, .85, .5], // tienda, torre, puesto de naranjas
@@ -146,7 +148,7 @@ const lejosDe = (o, x, z) => o.length === 4 ? Math.hypot(Math.max(0, Math.abs(x 
 export const ARBOLES = []; // tipo, x, z, tamaño, giro, color
 let listo = false;
 const sembrar = () => {
-  if (listo) return; listo = true; const r = rnd(77), pon = (t, x, z, q, c, rad) => { if (Math.hypot(x - PORTAL[0], z - PORTAL[1]) < 3.4 || (t !== 'arbol' || q > 1.06 || q < .8) && Math.hypot(x - POZO[0], z - POZO[1]) < 4.4) { r(); return; } ARBOLES.push([t, x, z, q, r() * 6.28, c]); if (rad) poner([x, z, rad]); };
+  if (listo) return; listo = true; const r = rnd(77), pon = (t, x, z, q, c, rad) => { if (!libreDe(x, z) || x > 34 && x + z > 44 && x + z < 60 && z < 14 && t !== 'mata' || Math.hypot(x - PORTAL[0], z - PORTAL[1]) < 3.4 || (t !== 'arbol' || q > 1.06 || q < .8) && Math.hypot(x - POZO[0], z - POZO[1]) < 4.4) { r(); return; } ARBOLES.push([t, x, z, q, r() * 6.28, c]); if (rad) poner([x, z, rad]); };
   FIJOS.forEach(poner);
   const libre = (x, z, m) => !(x > 2.5 && x < 16.8 && z > -6 && z < 14.4) && !(z > -12 && z < -4 && x > -17 && x < 13) && !orilla(x, z, m) && !enSenda(x, z, .5 + m * .5) && !FIJOS.some(f => lejosDe(f, x, z) < .9 + m) && !TABLAS.some(t => Math.abs(x - t[0]) < t[2] + 1.5 && Math.abs(z - t[1]) < t[3] + 1) && !(x > CX0 - 1 && x < CX1 + 1 && z > CZ0 - 1 && z < CZ1 + 1) && !(Math.hypot((x - 7.6) / 5, (z + 20.6) / 3.4) < 1) && !PUERTAS.some(p => Math.hypot(x - p.x, z - p.z) < 2.4) && !MONEDAS.some(p => Math.hypot(x - p[0], z - p[1]) < 1.2);
   for (let i = -58; i < 60; i += 2.5) for (let j = -52; j < 44; j += 2.5) {
@@ -197,7 +199,7 @@ BUILD.mundo = (s, o) => {
     for (const a of [-1.5, 1]) { k.cyl(.33, .33, .2, '#2b2b3a', [x + a, .46, z + 1], [Math.PI / 2, 0, 0], 20); k.cyl(.33, .33, .2, '#2b2b3a', [x + a, .46, z - .3], [Math.PI / 2, 0, 0], 20); k.cyl(.15, .15, .22, '#e9edf2', [x + a, .46, z + 1.01], [Math.PI / 2, 0, 0], 14); } for (const a of [-.1, .8]) k.sph(.09, '#ffe9a8', [x + 1.78, .85, z + a]);
   }), -15.4, -1.4, 2.8, 5);
   zonas(s, k => { for (const [x, z] of FAROLES) farol(k, x, z); for (const q of BANCOS) banco(k, ...q); });
-  { const f = armarFuente(s); s.fuente = f; tapa(f.o, ...FUENTE, 1.5, 4); } zonas(s, armarCanteros); armarSalto(s); tapa(armarBichos(s), ...BICHOS, 1.7, 4); tapa(armarLicuados(s), ...LICUADOS, 1.5, 4); s.portal = armarPortal(s); tapa(s.portal.o, ...PORTAL, 2, 5); armarPozo(s); s.yacares = armarYacares(s);
+  { const f = armarFuente(s); s.fuente = f; tapa(f.o, ...FUENTE, 1.5, 4); } zonas(s, armarCanteros); armarSalto(s); tapa(armarBichos(s), ...BICHOS, 1.7, 4); tapa(armarLicuados(s), ...LICUADOS, 1.5, 4); s.portal = armarPortal(s); tapa(s.portal.o, ...PORTAL, 2, 5); armarPozo(s); armarParkour(s); s.yacares = armarYacares(s);
   // pajaritos de la torre
   s.birds = [[12.4, -7, '#ffc93c'], [14.7, -7, '#6fc0ff'], [15, -7.7, '#ff8f9d']].map(([x, z, c]) => { const b = bird(c); b.position.set(x, 0, z); s.add(b); return b; });
   // naranjal

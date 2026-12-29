@@ -39,7 +39,7 @@ const limpiar = (p, q, fijo) => { // si eligió un nombre propio, manda ese
   for (const k of ['x', 'z']) if (Number.isFinite(q[k])) p[k] = Math.max(-70, Math.min(p.s === 'pozo' ? 260 : 70, q[k]));
   if (q.q === 0 || q.q === 1) p.q = q.q;
   /* dónde estaba al mandar el paso (o) y si va corriendo (r): con eso los demás repiten el camino tal cual */
-  if (Array.isArray(q.o) && Number.isFinite(q.o[0]) && Number.isFinite(q.o[1])) p.o = [Math.max(-70, Math.min(70, q.o[0])), Math.max(-70, Math.min(70, q.o[1]))]; else if ('x' in q || 'z' in q) delete p.o;
+  if (Array.isArray(q.o) && Number.isFinite(q.o[0]) && Number.isFinite(q.o[1])) { p.o = [Math.max(-70, Math.min(70, q.o[0])), Math.max(-70, Math.min(70, q.o[1]))]; if (Number.isFinite(q.o[2]) && q.o[2] > 0) p.o.push(Math.min(9, q.o[2])); /* a qué altura está, en el parkour */ } else if ('x' in q || 'z' in q) delete p.o;
   if (q.r === 0 || q.r === 1) p.r = q.r;
   if (Array.isArray(q.e) && ent(q.e[0], 0, 7) && ent(q.e[1], 0, 1e9)) p.e = q.e.slice(0, 2);
 };
