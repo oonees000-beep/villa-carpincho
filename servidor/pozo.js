@@ -14,13 +14,13 @@ const marca = async (k, g, i) => { if (guardado) return await redis('SETBIT', ll
 const bajar = async L => { if (!guardado) return L.map(c => Buffer.from(mb.get(c) || Buffer.alloc(BYTES))); const r = await fetch(URL_R, { method: 'POST', headers: { authorization: `Bearer ${CLAVE}`, 'Upstash-Encoding': 'base64' }, body: JSON.stringify(['MGET', ...L]), signal: AbortSignal.timeout(4000) }), j = await r.json(); if (!r.ok || j.error) throw Error(j.error || r.status); return j.result.map(s => { const b = Buffer.alloc(BYTES); if (s) Buffer.from(s, 'base64').copy(b); return b; }); };
 
 let E = null, B = [], t1 = 0, t2 = 0, va = null, vb = null; // E: estado, B: bits de cada capa
-/* cada capa abre a las 18 (hora argentina), dos días después de la anterior y solo si la pieza ya está prendida */
+/* cada capa abre a las 18 (hora argentina), dos días después de la anterior y solo si la pieza ya está prendida. Si la terminan de cavar antes, la siguiente se abre en el momento, esté o no prendida la pieza (v) */
 const seis = t => Math.floor((t - ART) / DIA) * DIA + ART + 2 * DIA + 18 * 36e5;
 /* cuánta gente cava: el mayor entre hoy y ayer. Con muchos, la pieza pide más cristales. Lo cavado queda cavado: las capas no se vuelven a llenar nunca */
 const cavan = m => { const h = Math.floor((Date.now() - ART) / DIA); return Math.max(1, Number(m.get('a' + h) || 0), Number(m.get('a' + (h - 1)) || 0)); };
 const pide = (k, n) => Math.round(CAPAS[k][7] * Math.max(1, n / 4));
 const calcular = m => { const p = [], g = [], ab = [Number(m.get('inicio'))]; let sig = 0;
-  for (let k = 0; k < N; k++) { let q = null; try { q = JSON.parse(m.get('p' + k) || 'null'); } catch { } const l = Number(m.get('l' + k) || 0); const f = Number(m.get('n' + k) || 0) || CAPAS[k][7]; p.push([q ? q.n : null, q ? q.t : 0, Math.min(f, Number(m.get('c' + k) || 0)), l, f]); g.push(Number(m.get('g' + k) || 0)); if (l && ab.length === k + 1 && k < N - 1) ab.push(Number(m.get('y' + (k + 1))) || Math.max(l, seis(ab[k]))); }
+  for (let k = 0; k < N; k++) { let q = null; try { q = JSON.parse(m.get('p' + k) || 'null'); } catch { } const l = Number(m.get('l' + k) || 0); const f = Number(m.get('n' + k) || 0) || CAPAS[k][7]; p.push([q ? q.n : null, q ? q.t : 0, Math.min(f, Number(m.get('c' + k) || 0)), l, f]); g.push(Number(m.get('g' + k) || 0)); if ((l || m.has('v' + k)) && ab.length === k + 1 && k < N - 1) ab.push(Number(m.get('y' + (k + 1))) || Math.max(l || Date.now(), seis(ab[k]))); }
   const n = Date.now(), abiertas = ab.filter(t => t <= n).length; if (ab.length > abiertas) sig = ab[abiertas]; return { p, g, ab: abiertas, sig, fin: p[N - 1][3] ? p[N - 1][3] + DIA : 0, s: m.get('semilla'), t: ab, n: cavan(m), pa: m.get('pausa') === '1' ? 1 : 0 }; };
 /* 29/12/2026, pedido del dueño: la primera pieza ya apareció. Se prende, se abre la segunda capa y la primera, que se había vuelto a llenar, queda con túneles. Corre una sola vez */
 const TUNELES = () => { let x = 7; const r = () => (x = (x * 16807) % 2147483647) / 2147483647, S = new Set(), pon = (c, f) => { if (c >= 1 && c < ANCHO - 1 && f >= 0 && f < ALTO) S.add(f * ANCHO + c); };
@@ -33,7 +33,10 @@ let av = null, avisa = async () => { }; export const alAvisar = f => { avisa = f
 let oir = () => { }; export const alCambiar = f => { oir = f; };
 const poner = e => { const a = E; E = e; if (!a) return; if (a.s !== e.s) { B = []; t2 = 0; return; } for (let k = 0; k < N; k++) { if (a.g[k] !== e.g[k]) { B[k] = null; oir('derrumbe', k); } if (!a.p[k][0] && e.p[k][0]) oir('pieza', k); if (!a.p[k][3] && e.p[k][3]) oir('prendida', k); } if (a.ab < e.ab) oir('capa', e.ab - 1); };
 export const estado = async fuerza => { if (E && !fuerza && Date.now() - t1 < 25000) { if (E.sig && E.sig <= Date.now()) { E.ab++; E.sig = 0; oir('capa', E.ab - 1); } return E; } return va ??= (async () => { try { let m = await todo(); if (!m.has('semilla') || !m.has('inicio')) { await uno('semilla', randomBytes(16).toString('hex')); await uno('inicio', String(Date.now())); m = await todo(); } if (!m.has('ancho48')) { await uno('ancho48', '1'); await marca(0, 0, TUBO[0]); } m = await unaVez(m).catch(e => { console.error('pozo', e.message); return m; }); mirarAviso(m); poner(calcular(m)); t1 = Date.now(); return E; } finally { va = null; } })(); };
-export const bits = async fuerza => { await estado(); if (!fuerza && Date.now() - t2 < 8000 && B.filter(Boolean).length >= E.ab) return B; return vb ??= (async () => { try { const n = E.ab, g = E.g.slice(), L = await bajar(Array.from({ length: n }, (_, k) => llave(k, g[k]))); L.forEach((b, k) => { if (g[k] === E.g[k]) B[k] = b; }); t2 = Date.now(); return B; } finally { vb = null; } })(); };
+/* la capa del fondo, ¿quedó toda cavada? entonces se abre la que sigue */
+const toda = k => { const b = B[k]; if (!b) return false; for (let r = 0; r < ALTO; r++) for (let c = 0; c < ANCHO; c++) { const i = r * ANCHO + c; if (!tubo(c) && !(b[i >> 3] & 128 >> (i & 7))) return false; } return true; };
+const siguiente = async () => { const k = E.ab - 1; if (k >= N - 1 || !toda(k)) return; if (!await uno('v' + k, '1')) return void await estado(true); await fijar('y' + (k + 1), String(Date.now() - 1000)); await estado(true); };
+export const bits = async fuerza => { await estado(); if (!fuerza && Date.now() - t2 < 8000 && B.filter(Boolean).length >= E.ab) return B; return vb ??= (async () => { try { const n = E.ab, g = E.g.slice(), L = await bajar(Array.from({ length: n }, (_, k) => llave(k, g[k]))); L.forEach((b, k) => { if (g[k] === E.g[k]) B[k] = b; }); t2 = Date.now(); siguiente().catch(e => console.error('pozo', e.message)); return B; } finally { vb = null; } })(); };
 const abierto = (c, r) => { if (c < 0 || c >= ANCHO || r >= E.ab * ALTO) return false; if (r < 0) return true; if (tubo(c)) return true; const k = capaDe(r), i = (r % ALTO) * ANCHO + c, b = B[k]; return !!b && !!(b[i >> 3] & 128 >> (i & 7)); };
 export const publico = () => ({ ab: E.ab, sig: E.sig, fin: E.fin, p: E.p, g: E.g, ...(E.pa ? { pa: 1 } : {}) });
 export const mapa = () => B.slice(0, E.ab).map(b => (b || Buffer.alloc(BYTES)).toString('base64'));
@@ -65,6 +68,7 @@ export const cavar = async (f, n, c, r, pala) => {
   let nuevo; try { nuevo = await marca(k, g, i); } catch (x) { v.e -= e; throw x; } if (g === E.g[k]) { B[k] ??= Buffer.alloc(BYTES); B[k][i >> 3] |= 128 >> (i & 7); } if (!nuevo) { v.e -= e; return { no: 'roto' }; }
   const q = premio(c, r, g); v.n++; if (q.c) v.c += q.c; escribir(f); let calor = 0;
   if (sitio) { const [a, b] = sitio, d = Math.hypot(a - c, b - r); calor = d <= 1.5 ? 3 : d <= 3 ? 1 : 0; if (d === 0) await uno('n' + k, String(pide(k, E.n))); if (d === 0 && await uno('p' + k, JSON.stringify({ n, t: Date.now() }))) { q.p = k; await estado(true); } }
+  if (r >= (E.ab - 1) * ALTO) await siguiente().catch(e => console.error('pozo', e.message));
   return { q, w: calor };
 };
 /* cristales para prender la pieza que está esperando */

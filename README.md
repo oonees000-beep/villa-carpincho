@@ -49,7 +49,7 @@ Sacados por ahora. La última versión con clanes está en la rama `con-clanes`.
 
 Un solo pozo de 12 capas y un solo portal para toda la villa. `fuente/capas.js` tiene capas, herramientas y durezas (lo usan el juego y el servidor), `servidor/pozo.js` guarda lo cavado, reparte premios y cuida la energía diaria, `fuente/pozo.js` es la pantalla de cavar, `fuente/minero.js` arma las animaciones del carpincho con sus herramientas, `fuente/portal.js` el arco y la boca del pozo, y `fuente/tesoros.js` los 12 tesoros. Dónde está cada pieza sale de una semilla secreta guardada en Redis. Cada capa abre a las 18 (hora argentina), como mínimo dos días después de la anterior, y solo si su pieza ya está prendida.
 
-El pozo se adapta a la gente: cuantos más cavan por día, más cristales pide cada pieza. Lo cavado queda cavado: las capas no se vuelven a llenar.
+El pozo se adapta a la gente: cuantos más cavan por día, más cristales pide cada pieza. Lo cavado queda cavado: las capas no se vuelven a llenar. Cuando una capa queda toda cavada, la siguiente se abre en el momento; si no, dos días después de la anterior y con la pieza prendida.
 
 `fuente/plaza.js` arma el centro (baldosas, fuente, canteros y los puestos de los juegos). `fuente/ajustes.js` guarda la configuración de cada aparato: resolución, controles en pantalla (flechas o joystick), sombras y velocidad. Los minijuegos están todos en `fuente/juegos.js`.
 
