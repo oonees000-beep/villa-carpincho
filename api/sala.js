@@ -55,7 +55,16 @@ const repartir = () => {
   for (const i of sucios) if (gente.has(i)) { const j = gente.get(i); delete j.p.t; delete j.env.t; }
   sucios = new Set(); idos = new Set();
 };
-const novedad = ([b, l]) => { const m = JSON.stringify({ t: 'c1', b, l, d: casas.una(b, l) }); for (const j of gente.values()) if (j.p.s === 'b' + b) enviar(j.ws, m); };
+/* los amigos de cada uno se recuerdan un ratito, para saber en qué casas cerradas puede entrar */
+const susAmigos = async j => { if (!j.p.f) return null; if (!j.am || Date.now() - j.am.t > 3e4) try { j.am = { t: Date.now(), S: await amigos.suyos(j.p.f) }; } catch { return j.am?.S || null; } return j.am.S; };
+const novedad = ([b, l]) => { const L = [...gente.values()].filter(j => j.p.s === 'b' + b); if (!casas.cerrada(b, l)) { const m = JSON.stringify({ t: 'c1', b, l, d: casas.una(b, l) }); for (const j of L) enviar(j.ws, m); return; } for (const j of L) susAmigos(j).then(S => enviar(j.ws, { t: 'c1', b, l, d: casas.una(b, l, j.p.f, S) })); };
+/* la puerta de tu casa: quién entra y a quién invitaste */
+const contarPuerta = async j => { const p = j.duenio && casas.puerta(j.duenio); if (p) enviar(j.ws, { t: 'lla', a: p.a, i: await amigos.llamados(p.i).catch(() => p.i.map(f => [f, [0, 0, 1]])) }); };
+const puerta = async (j, d, n) => {
+  const f = d.invita ?? d.echa; if (f !== undefined && (!amigos.esCodigo(f) || f === j.p.f)) return; if (d.a !== undefined && !ent(d.a, 0, 3)) return;
+  const k = casas.cambiarPuerta(j.duenio, { a: d.a, invita: d.invita, echa: d.echa }); if (!k) return; await contarPuerta(j); novedad(k);
+  if (!d.invita) return; const V = j.iv ??= new Map(); if (n - (V.get(f) || 0) < 20000) return; V.set(f, n); if (V.size > 60) V.clear(); if (await amigos.bloqueado(f, j.p.f)) return; for (const q of conCodigo(f)) enviar(q.ws, { t: 'inv', n: j.p.n, f: j.p.f, h: k });
+};
 const marcar = j => { for (const [i, q] of gente) if (q === j) { sucios.add(i); avisar(); } };
 // ficha pública para la lista de amigos; se guarda de a poco
 const perfil = j => { if (!j.p.f || j.pf) return; j.pf = setTimeout(() => { j.pf = null; amigos.guardarPerfil(j.p.f, { n: j.p.n || [0, 0, 1], l: j.p.l || {}, h: j.p.h || null, t: Date.now() }).catch(() => { }); }, 600); };
@@ -64,7 +73,7 @@ const listar = async j => { if (!j.p.f) return; try { const L = await amigos.lis
 const amistad = async (j, o) => {
   if (o.am === 'lista') return listar(j); let f = o.f; if (o.am === 'pedir' && typeof o.nombre === 'string') try { f = await nombres.buscar(o.nombre); } catch { return enviar(j.ws, { t: 'amr', r: 'error' }); } if (!amigos.esCodigo(f)) return enviar(j.ws, { t: 'amr', r: 'nadie' }); const yo = j.p.f; let r;
   try { if (o.am === 'pedir') { await amigos.guardarPerfil(yo, { n: j.p.n || [0, 0, 1], l: j.p.l || {}, h: j.p.h || null, t: Date.now() }); r = await amigos.pedir(yo, f); } else if (o.am === 'aceptar') r = await amigos.aceptar(yo, f); else if (o.am === 'quitar') r = await amigos.quitar(yo, f); else return; } catch { r = 'error'; }
-  enviar(j.ws, { t: 'amr', r }); listar(j); if (r === 'nuevo' || r === 'amigos' || r === 'fuera') for (const q of conCodigo(f)) { if (r !== 'fuera') enviar(q.ws, { t: 'amn', r, n: j.p.n }); listar(q); }
+  enviar(j.ws, { t: 'amr', r }); if (r === 'amigos' || r === 'fuera') { j.am = null; for (const q of conCodigo(f)) q.am = null; for (const k of [casas.deCodigo(yo), casas.deCodigo(f)]) if (k && casas.cerrada(...k)) novedad(k); } listar(j); if (r === 'nuevo' || r === 'amigos' || r === 'fuera') for (const q of conCodigo(f)) { if (r !== 'fuera') enviar(q.ws, { t: 'amn', r, n: j.p.n }); listar(q); }
 };
 /* la excavación: lo que pasa abajo lo ven los que están abajo; las piezas y las capas nuevas, todos */
 const abajo = () => [...gente.values()].filter(j => j.pz && j.ws), aTodos = o => { const m = JSON.stringify(o); for (const j of gente.values()) enviar(j.ws, m); };
@@ -84,11 +93,11 @@ const excavar = async (j, o) => {
 // terreno propio: la llave del dueño no se comparte ni se guarda, solo su huella
 const casaA = (j, k) => { if (k) j.p.h = k; enviar(j.ws, { t: 'mia', k, g: casas.guardado }); };
 const mudar = (j, o) => {
-  if (typeof o.d !== 'string' || !/^[a-f0-9]{32}$/.test(o.d) || j.duenio) return void (j.duenio && casas.ocupar(j.duenio, j.p.n, j.ip).then(c => c && casaA(j, c)).catch(() => { }));
+  if (typeof o.d !== 'string' || !/^[a-f0-9]{32}$/.test(o.d) || j.duenio) return void (j.duenio && casas.ocupar(j.duenio, j.p.n, j.ip).then(c => { if (c) { casaA(j, c); contarPuerta(j); } }).catch(() => { }));
   const cod = j.p.f = amigos.codigo(o.d), d = j.duenio = createHash('sha256').update('casa:' + o.d).digest('hex').slice(0, 20); if (deFabrica(o.n)) j.p.n = o.n.slice(0, 3);
   admin.listo().then(() => { const b = admin.bloqueado(cod, j.cta, j.ip); if (b) return jefe.echar(j, b); j.mudo = Math.max(j.mudo || 0, admin.callado(cod)); j.mudoA = admin.callado(cod) > 0; return admin.llego(cod).then(() => admin.pendientes(cod)).then(L => { for (const q of L) enviar(j.ws, { t: 'buz', o: q }); }); }).catch(() => { });
   nombres.mio(cod).then(async q => { if (q) j.p.n = q.n; else j.p.n = await nombres.asignar(cod, deFabrica(j.p.n) ? j.p.n : [0, 0, 1]); j.fijo = true; enviar(j.ws, { t: 'nom', r: 'es', ...(q || { a: j.p.n }) }); return casas.ocupar(d, j.p.n, j.ip, o.casa); })
-    .then(c => { trueque.pendiente(j).catch(() => { }); casaA(j, c); perfil(j); listar(j); if (c) novedad(c); marcar(j); }).catch(() => { j.duenio = null; enviar(j.ws, { t: 'mia', k: null, err: 1 }); });
+    .then(c => { trueque.pendiente(j).catch(() => { }); if (c) casas.firmar(d, cod); casaA(j, c); contarPuerta(j); perfil(j); listar(j); if (c) novedad(c); marcar(j); }).catch(() => { j.duenio = null; enviar(j.ws, { t: 'mia', k: null, err: 1 }); });
 };
 const avisar = () => { reloj ??= setTimeout(repartir, RITMO); };
 const sacar = id => { const j = gente.get(id); if (!j) return; trueque.cortar(j); clearTimeout(j.adios); gente.delete(id); if (j.p.f && ![...gente.values()].some(q => q.p.f === j.p.f)) pozo.soltar(j.p.f); sucios.delete(id); idos.add(id); avisar(); if (!gente.size) { clearInterval(pulso); pulso = null; } };
@@ -123,7 +132,7 @@ wss.on('connection', (ws, req) => {
     if (typeof o.buz === 'string') { if (j.p.f) admin.recibido(j.p.f, o.buz).catch(() => { }); return; }
     if (typeof o.tr === 'string' && !admin.ajustes().cambios && o.tr !== 'recibi' && o.tr !== 'chau') return enviar(ws, { t: 'tr', q: 'cerrado' });
     if (typeof o.tr === 'string') return void trueque.recibe(j, o).catch(() => enviar(ws, { t: 'tr', q: 'error' }));
-    if (ent(o.v, 1, casas.BARRIOS)) return void casas.barrio(o.v).then(l => enviar(ws, { t: 'b', b: o.v, l })).catch(() => { });
+    if (ent(o.v, 1, casas.BARRIOS)) return void susAmigos(j).then(S => casas.barrio(o.v, j.p.f, S)).then(l => enviar(ws, { t: 'b', b: o.v, l })).catch(() => { });
     if (o.d) return void mudar(j, o);
     if (!o.am && (typeof o.nombre === 'string' || typeof o.codigo === 'string')) {
       if (!j.p.f || n - (j.nt || 0) < 1200) return enviar(ws, { t: 'nom', r: 'despacio' }); j.nt = n;
@@ -136,7 +145,8 @@ wss.on('connection', (ws, req) => {
     if (Array.isArray(o.reclama)) { const [b, l] = o.reclama; if (!j.duenio || n - (j.rt || 0) < 500 || !ent(b, 1, casas.BARRIOS) || !ent(l, 0, casas.LOTES - 1)) return enviar(ws, { t: 'rec', r: 'nada' }); j.rt = n;
       return void casas.reclamar(j.duenio, b, l).then(q => { enviar(ws, { t: 'rec', r: q.r, k: q.k }); if (q.r !== 'listo') return; j.p.h = q.k; if (q.antes) novedad(q.antes); novedad(q.k); perfil(j); marcar(j); }).catch(() => enviar(ws, { t: 'rec', r: 'nada' })); }
     if (o.casa && typeof o.casa === 'object' && j.duenio) { const k = casas.cambiar(j.duenio, { f: o.casa.f, c: o.casa.c, n: j.p.n }); if (k) novedad(k); return; }
-    if (o.p && typeof o.p === 'object') { const antes = j.p.s; limpiar(j.p, o.p, j.fijo); if (j.z && j.p.s !== antes) presentar(j); if (o.p.t) hablar(j, o.p.t); if (o.p.n || o.p.l) perfil(j); sucios.add(yo); avisar(); }
+    if (o.llave && typeof o.llave === 'object' && j.duenio) { if (n - (j.lt || 0) < 200) return; j.lt = n; return void puerta(j, o.llave, n).catch(() => { }); }
+    if (o.p && typeof o.p === 'object') { const antes = j.p.s; limpiar(j.p, o.p, j.fijo); if (/^b\d/.test(j.p.s || '')) { const q = casas.afuera(+j.p.s.slice(1), j.p.x, j.p.z, j.p.f, j.am?.S); if (q) { if (j.am) [j.p.x, j.p.z] = q; else susAmigos(j); } } if (j.z && j.p.s !== antes) presentar(j); if (o.p.t) hablar(j, o.p.t); if (o.p.n || o.p.l) perfil(j); sucios.add(yo); avisar(); }
   });
   ws.on('close', () => { clearTimeout(espera); const j = yo && gente.get(yo); if (j && j.ws === ws) { trueque.cortar(j); j.ws = null; j.pz = 0; if (j.p.f) pozo.volcar(j.p.f); j.adios = setTimeout(sacar, GRACIA, yo); } });
 });

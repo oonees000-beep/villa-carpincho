@@ -13,6 +13,11 @@ const num = (v, a, b) => Number.isFinite(v) ? Math.round(Math.max(a, Math.min(b,
 export const muebles = f => Array.isArray(f) ? f.slice(0, 25).filter(m => Array.isArray(m) && typeof m[0] === 'string' && /^[a-z]{2,12}$/.test(m[0])).map(m => [m[0], num(m[1], -3.4, 3.4), num(m[2], -2.6, 2.6), Number.isInteger(m[3]) ? (m[3] % 8 + 8) % 8 : 0]) : [];
 const color = c => Number.isInteger(c) && c >= 0 && c < 6 ? c : 0;
 const partes = k => k.split('-').map(Number);
+/* la puerta (a): 0 entra cualquiera, 1 amigos e invitados, 2 solo invitados, 3 nadie más que el dueño. i: códigos de los invitados; y: código público del dueño */
+const acceso = a => Number.isInteger(a) && a >= 0 && a < 4 ? a : 0, invitados = i => Array.isArray(i) ? [...new Set(i.filter(f => typeof f === 'string' && /^[2-9a-hjkmnp-z]{8}$/.test(f)))].slice(0, 50) : [];
+const puede = (c, f, S) => !c.a || !!f && (f === c.y || c.a < 3 && !!c.i?.includes(f) || c.a === 1 && !!S?.has(c.y));
+/* mismo orden que LOTES en fuente/barrio.js */
+const SITIOS = (() => { const L = []; for (let i = -6; i <= 6; i++) { L.push([i * 10.4, -7]); if (i) L.push([i * 10.4, 19.4]); } return L.sort((a, b) => Math.abs(a[0]) - Math.abs(b[0]) || a[1] - b[1] || a[0] - b[0]); })();
 const enFila = f => { const r = cola.catch(() => { }).then(f); cola = r.catch(() => { }); return r; };
 /* reserva una clave: si otro servidor la tomó antes, la anota y avisa que no */
 const tomar = async (k, c) => { if (casas.has(k)) return false; if (guardado && !await redis('HSETNX', H, k, JSON.stringify(c))) { try { meter(k, JSON.parse(await redis('HGET', H, k))); } catch { } return false; } meter(k, c); return true; };
@@ -22,7 +27,7 @@ const achicar = async k => { const c = casas.get(k); if (!c.p) return; delete c.
 /* cada dueño tiene una sola casa. Los barrios se llenan en orden (1, 2, 3…) y adentro del barrio toca un terreno al azar */
 export const ocupar = (o, n, ip, antes) => enFila(async () => {
   await cargar(); let k = deQuien.get(o); if (k) { const c = casas.get(k); if (n && String(n) !== String(c.n)) { c.n = n; escribir(k); } await achicar(k); return partes(k); }
-  const q = porIp.get(ip) || 0; if (q >= 30) return null; const c = { o, n: n || [0, 0, 1], f: muebles(antes?.f), c: color(antes?.c) }, L = [], int = Number.isInteger;
+  const q = porIp.get(ip) || 0; if (q >= 30) return null; const c = { o, n: n || [0, 0, 1], f: muebles(antes?.f), c: color(antes?.c), a: acceso(antes?.a), i: invitados(antes?.i) }, L = [], int = Number.isInteger;
   if (!guardado && int(antes?.b) && int(antes?.l) && antes.b > 0 && antes.b <= BARRIOS && antes.l >= 0 && antes.l < LOTES) L.push([antes.b, antes.l]);
   for (let b = 1; b <= BARRIOS; b++) L.push(...mezclar(Array.from({ length: LOTES }, (_, l) => [b, l]).filter(([, l]) => !casas.has(id(b, l)))));
   for (const [b, l] of L) { k = id(b, l); if (!await tomar(k, c)) continue; porIp.set(ip, q + 1); return [b, l]; }
@@ -36,9 +41,18 @@ export const reclamar = (o, b, l) => enFila(async () => {
 });
 const pend = new Map(); const escribir = k => { if (!guardado || pend.has(k)) return; pend.set(k, setTimeout(() => { pend.delete(k); if (casas.has(k)) redis('HSET', H, k, JSON.stringify(casas.get(k))).catch(() => { }); }, 1200)); };
 export const cambiar = (o, d) => { const k = deQuien.get(o); if (!k) return null; const c = casas.get(k); if (d.f) c.f = muebles(d.f); if (d.c !== undefined) c.c = color(d.c); if (d.n) c.n = d.n; escribir(k); return partes(k); };
-const ver = c => [c.n, c.f, c.c];
-export const una = (b, l) => { const c = casas.get(id(b, l)); return c && !c.m ? ver(c) : null; };
-export const barrio = async b => { await cargar(); const L = []; for (let l = 0; l < LOTES; l++) { const c = una(b, l); if (c) L.push([l, ...c]); } return L; };
+/* lo que ve cada uno: si está cerrada para él, no le llega nada de lo que hay adentro. f: su código; S: los códigos de sus amigos */
+const ver = (c, f, S) => { if (!c.a) return [c.n, c.f, c.c]; const si = puede(c, f, S); return [c.n, si ? c.f : [], c.c, c.a, si ? 1 : 0]; };
+export const una = (b, l, f, S) => { const c = casas.get(id(b, l)); return c && !c.m ? ver(c, f, S) : null; };
+export const barrio = async (b, f, S) => { await cargar(); const L = []; for (let l = 0; l < LOTES; l++) { const c = una(b, l, f, S); if (c) L.push([l, ...c]); } return L; };
+/* ---------- la puerta ---------- */
+export const cerrada = (b, l) => !!casas.get(id(b, l))?.a;
+export const firmar = (o, y) => { const k = deQuien.get(o), c = k && casas.get(k); if (c && c.y !== y) { c.y = y; escribir(k); } };
+export const puerta = o => { const c = casas.get(deQuien.get(o)); return c ? { a: c.a | 0, i: c.i || [] } : null; };
+export const cambiarPuerta = (o, d) => { const k = deQuien.get(o), c = k && casas.get(k); if (!c) return null; if (d.a !== undefined) c.a = acceso(d.a); if (d.invita && !(c.i ||= []).includes(d.invita)) c.i = invitados([d.invita, ...c.i]); if (d.echa) c.i = (c.i || []).filter(f => f !== d.echa); escribir(k); return partes(k); };
+export const deCodigo = f => { for (const [k, c] of casas) if (c.y === f && !c.m) return partes(k); return null; };
+/* si está parado adentro de una casa donde no puede estar, devuelve la vereda de esa casa */
+export const afuera = (b, x, z, f, S) => { const l = SITIOS.findIndex(q => Math.abs(x - q[0]) < 4.4 && Math.abs(z - q[1]) < 3.5), c = l >= 0 && casas.get(id(b, l)); return c && !c.m && !puede(c, f, S) ? [SITIOS[l][0], SITIOS[l][1] + 4.4] : null; };
 export const censo = async () => { await cargar(); const n = Array(BARRIOS).fill(0); for (const k of casas.keys()) n[partes(k)[0] - 1]++; return n; };
 export const habitantes = async () => { await cargar(); return deQuien.size; };
 /* ---------- para el panel de administración ---------- */
