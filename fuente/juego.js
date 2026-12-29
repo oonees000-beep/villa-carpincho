@@ -301,9 +301,11 @@ const rd=()=>{if(!S.rd||typeof S.rd!=='object'||!Array.isArray(S.rd.g))S.rd={d:'
 const faltan=t=>Object.keys(IT).filter(k=>IT[k][0]===t&&!S.own.includes(k));
 const premio=i=>{const r=REGALOS[i];if(r.n)return{n:r.n};const L=r.azar?faltan(r.azar):r.ropa.filter(k=>Object.hasOwn(IT,k)&&!S.own.includes(k)),k=L[r.azar?Math.random()*L.length|0:0];return k?{k,n:r.mas||0}:{n:r.si}};
 const reclamar=()=>{if(!hayRegalo())return;const R=rd(),i=R.n%7,p=premio(i);if(!i)R.g=[];R.g[i]=p;R.n++;R.d=today();S.coins+=p.n;if(p.k)S.own.push(p.k);save();suena('premio');toast(p.k?`¡Ganaste ${IT[p.k][1]}${p.n?` y ${p.n} naranjas`:''}!`:`¡Ganaste ${p.n} naranjas!`);pintaBoton();regalos(1)};
+/* el disfraz sorpresa: el carpincho todo en negro con el signo en el medio */
+const sombra=()=>{capy(140,231,.84,{});g.save();g.globalCompositeOperation='source-in';g.fillStyle='#241510';g.fillRect(0,0,280,240);g.globalCompositeOperation='source-over';g.fillStyle='#ffc933';g.font="96px 'Lilita One',Nunito,sans-serif";g.textAlign='center';g.textBaseline='middle';g.fillText('?',140,150);g.restore()};
 const regalos=sigue=>{const R=rd(),libre=hayRegalo(),hechos=libre?R.n%7:(R.n%7||7);open('Regalo diario',b=>{el(b,'p',libre?'¡Tu regalo de hoy está listo!':'Ya reclamaste el de hoy. Volvé mañana.','nota');const q=el(b,'div',null,'rg');
  for(let i=0;i<7;i++){const ya=i<hechos,hoy=libre?i===hechos:i===hechos-1,p=ya&&R.g[i]||premio(i),c=el(q,'div',null,'rgd'+(ya?' ya':'')+(hoy?' hoy':'')+(i===6?' gr':''));el(c,'b','Día '+(i+1));
-  if(!ya&&REGALOS[i].azar&&p.k){el(el(c,'div',null,'rgn'),'i','?','rgq');el(c,'span','Disfraz sorpresa');const m=el(c,'small');el(m,'i',null,'coin');m.append('+'+p.n)}
+  if(!ya&&REGALOS[i].azar&&p.k){thumb(c,sombra);el(c,'span','Disfraz sorpresa');const m=el(c,'small');el(m,'i',null,'coin');m.append('+'+p.n)}
   else if(p.k&&Object.hasOwn(IT,p.k)){thumb(c,()=>fotoRopa(p.k));el(c,'span',IT[p.k][1]);if(p.n){const m=el(c,'small');el(m,'i',null,'coin');m.append('+'+p.n)}}else{el(el(c,'div',null,'rgn'),'i',null,'coin');el(c,'span',p.n+' naranjas')}
   if(ya)el(c,'em','✓')}
  if(libre)btn(b,'Reclamar',reclamar,'go gde');else{const k=R.g[hechos-1]?.k;if(k&&Object.hasOwn(IT,k)&&!isOn(k))btn(b,'Ponérmelo',()=>{wear(k);toast('¡Te queda genial!');regalos(1)},'go gde')}
