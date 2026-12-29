@@ -112,7 +112,7 @@ const TAM=.66; // tamaño de los carpinchos en el mundo
 const actors=()=>[me,...[...pals.values()].filter(p=>p.s===sc)];
 let dentro=false,dado=false;const send=o=>{if(room&&dentro)room.presence(o).catch(()=>{})};
 /* pasos por segundo: caminando, corriendo y adentro de los locales */
-const ANDA=3.4,CORRE=5.7,ADENTRO=3,vel=(s,run)=>run?CORRE:s.ex?ANDA:ADENTRO;
+const ANDA=3.9,CORRE=6.5,ADENTRO=3.35,vel=(s,run)=>run?CORRE:s.ex?ANDA:ADENTRO;
 const sendPos=()=>send({s:sc,x:r2(me.tx),z:r2(me.tz),q:me.sit,o:[r2(me.x),r2(me.z)],r:(me.r0=me.run?1:0)});
 const sendMe=()=>send({n:S.name,l:S.look,m:S.pet||'',c:-1,i:info()});
 let vecino='';const pon=(i,t)=>{const e=$(i);if(e.dataset.v!==t){e.dataset.v=t;e.textContent=t}},hud=()=>{if(S.in)cara();pon('where',SC[sc].ab?zona(me.x,me.z).n:SC[sc].n);pon('coins',W<430&&S.coins>=1e5?S.coins>=1e6?(S.coins/1e6).toFixed(1).replace('.',',')+' M':(S.coins/1e3|0)+' mil':S.coins.toLocaleString('es-AR'));const n=[...pals.values()].filter(p=>p.s===sc).length;pon('on',vecino||(n?`${n+1} jugadores acá`:vivo?'En línea':''));$('b-exit').hidden=!SC[sc].ba;$('b-edit').hidden=!(me.home=enCasa())&&!edit;$('b-lla').hidden=!me.home||edit;if($('b-lla').dataset.a!==String(S.cierre.a)){$('b-lla').dataset.a=S.cierre.a;$('b-lla').replaceChildren(icono(S.cierre.a?'candado':'abierto',22),PUERTA[S.cierre.a])}if($('b-exit').lastChild.textContent!=='Plaza')$('b-exit').lastChild.textContent='Plaza'};
@@ -190,7 +190,7 @@ const callados=new Set();const renglon=(n,t,k,c)=>{const o=$('log'),d=document.c
 const PM=new Map(),MANCHA=new T.CircleGeometry(.36,18).rotateX(-Math.PI/2),MANCHAM=new T.MeshBasicMaterial({color:0x2a3a1a,transparent:true,opacity:.24,depthWrite:false});
 const siguen=(dt,s,q)=>{const V=new Set();for(const a of actors()){const k=a===me?S.pet:a.mas;if(!k)continue;V.add(a);let p=PM.get(a);if(p&&(p.k!==k||p.s!==s)){p.o.removeFromParent();PM.delete(a);p=null}
   if(!p){if(a!==me&&a.av&&!a.av.o.visible)continue;const m=mascota(k);if(!m)continue;m.traverse(e=>{e.castShadow=false});const o=new T.Group(),b=new T.Mesh(MANCHA,MANCHAM);b.position.y=.035;o.add(b,m);m.scale.setScalar(.7);s.add(o);p={k,s,o,m,b,x:a.x-.8,z:a.z+.5,v:0,ph:rnd(0,6),pa:0,d:.785,y:0};PM.set(a,p)}
-  p.o.visible=!a.oc&&(!a.av||a.av.o.visible);let dx=a.x-p.x,dz=a.z-p.z,d=Math.hypot(dx,dz);if(d>9){p.x=a.x-.8;p.z=a.z+.5;d=1}const va=d>(p.v>.3?1.050:1.350),vm=va?Math.min(a.run?6.400:4.200,(d-.9)*5):0;p.v+=(vm-p.v)*Math.min(1,dt*10);if(p.v>.05&&d>.01){p.x+=dx/d*p.v*dt;p.z+=dz/d*p.v*dt}
+  p.o.visible=!a.oc&&(!a.av||a.av.o.visible);let dx=a.x-p.x,dz=a.z-p.z,d=Math.hypot(dx,dz);if(d>9){p.x=a.x-.8;p.z=a.z+.5;d=1}const va=d>(p.v>.3?1.050:1.350),vm=va?Math.min(a.run?7.200:4.700,(d-.9)*5):0;p.v+=(vm-p.v)*Math.min(1,dt*10);if(p.v>.05&&d>.01){p.x+=dx/d*p.v*dt;p.z+=dz/d*p.v*dt}
   const n=p.v>.35,D=n?p.D=Math.atan2(dx,dz):p.D??.785;let g1=(D-p.d)%TAU;if(g1>Math.PI)g1-=TAU;if(g1<-Math.PI)g1+=TAU;p.d+=g1*Math.min(1,dt*(n?12:4));const f=VUELA.has(k),mo=!!(q.wet&&q.wet(p.x,p.z)),u=T0+p.ph;p.pa+=dt*(n?6+p.v*1.300:0);const salto=n?Math.abs(Math.sin(p.pa)):0,yo=f?.62+(calm.matches?0:Math.sin(u*2.600)*.09):mo?(q.ba?aguaEn(q,p.x,p.z)-.12:-.16):salto*.17+(q.deck&&q.deck(p.x,p.z)?.33:0);p.y+=(yo-p.y)*Math.min(1,dt*16);
   p.o.position.set(p.x,0,p.z);p.m.position.y=p.y;p.m.rotation.set(f&&n?.2:0,p.d,f?Math.sin(u*2.200)*.05:n?Math.sin(p.pa)*.08:0);const h=1+(f?0:n?(salto-.5)*.1:Math.sin(u*2.400)*.018);p.m.scale.set(.7*(2-h),.7*h,.7*(2-h));p.b.visible=!mo}
  for(const[a,p]of PM)if(!V.has(a)||p.s!==s){p.o.removeFromParent();PM.delete(a)}};
