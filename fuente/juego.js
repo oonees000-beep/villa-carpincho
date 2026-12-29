@@ -294,6 +294,22 @@ const inventario=(p=sub.ip,s,sigue)=>{sub.ip=p;if(s)sub.ir=s;const otra=()=>inve
  if(p==='mascotas'){const L=S.pets.filter(k=>Object.hasOwn(MASCOTAS,k));if(!L.length)vacio('Todavía no tenés mascotas.',['mascotas']);else el(b,'p',S.pet?`Te sigue: ${MASCOTAS[S.pet][0]}.`:'Ninguna te está siguiendo.','nota');const q=el(b,'div',null,'g');for(const k of L)venderMasco(q,k,otra)}},sigue)};
 /* la fecha se arma como mucho una vez por segundo: se consulta en cada cuadro */
 let hoyT=0,hoyV='';const today=()=>{const n=Date.now();if(n-hoyT>999){hoyT=n;hoyV=new Date(n).toLocaleDateString('sv')}return hoyV};
+/* ---------- regalo diario: 7 días; si salteás uno no se pierde lo juntado ---------- */
+const REGALOS=[{n:50},{n:80},{ropa:['corflor','gatito','antenas','monote','graduado','marinero','vaquero','aureola'],si:300},{n:150},{ropa:['buzo','rarco','vestidoaz','campleo','rhawai','traje','zdorada','mariposa'],si:400},{n:250},{ropa:['dunicor','dtibu','ddino','dabeja','dastro','dpinguito','dninja','drobot'],mas:200,si:800}];
+const rd=()=>{if(!S.rd||typeof S.rd!=='object'||!Array.isArray(S.rd.g))S.rd={d:'',n:0,g:[]};return S.rd},hayRegalo=()=>today()>rd().d;
+/* qué toca en un casillero: la primera prenda de la lista que todavía no tenés; si ya las tenés todas, naranjas */
+const premio=i=>{const r=REGALOS[i];if(r.n)return{n:r.n};const k=r.ropa.find(k=>Object.hasOwn(IT,k)&&!S.own.includes(k));return k?{k,n:r.mas||0}:{n:r.si}};
+const reclamar=()=>{if(!hayRegalo())return;const R=rd(),i=R.n%7,p=premio(i);if(!i)R.g=[];R.g[i]=p;R.n++;R.d=today();S.coins+=p.n;if(p.k)S.own.push(p.k);save();suena('premio');toast(p.k?`¡Ganaste ${IT[p.k][1]}${p.n?` y ${p.n} naranjas`:''}!`:`¡Ganaste ${p.n} naranjas!`);pintaBoton();regalos(1)};
+const regalos=sigue=>{const R=rd(),libre=hayRegalo(),hechos=libre?R.n%7:(R.n%7||7);open('Regalo diario',b=>{el(b,'p',libre?'¡Tu regalo de hoy está listo!':'Ya reclamaste el de hoy. Volvé mañana.','nota');const q=el(b,'div',null,'rg');
+ for(let i=0;i<7;i++){const ya=i<hechos,hoy=libre?i===hechos:i===hechos-1,p=ya&&R.g[i]||premio(i),c=el(q,'div',null,'rgd'+(ya?' ya':'')+(hoy?' hoy':'')+(i===6?' gr':''));el(c,'b','Día '+(i+1));
+  if(p.k&&Object.hasOwn(IT,p.k)){thumb(c,()=>fotoRopa(p.k));el(c,'span',IT[p.k][1]);if(p.n){const m=el(c,'small');el(m,'i',null,'coin');m.append('+'+p.n)}}else{el(el(c,'div',null,'rgn'),'i',null,'coin');el(c,'span',p.n+' naranjas')}
+  if(ya)el(c,'em','✓')}
+ if(libre)btn(b,'Reclamar',reclamar,'go gde');else{const k=R.g[hechos-1]?.k;if(k&&Object.hasOwn(IT,k)&&!isOn(k))btn(b,'Ponérmelo',()=>{wear(k);toast('¡Te queda genial!');regalos(1)},'go gde')}
+ el(b,'p','Si un día no entrás, no perdés nada: seguís desde donde estabas.','nota')},sigue)};
+const bReg=el($('top'),'button',null,'reg');bReg.type='button';bReg.id='b-reg';bReg.ariaLabel='Regalo diario';bReg.innerHTML='<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path fill="#ff5d73" stroke="#3a2219" stroke-width="1.6" stroke-linejoin="round" d="M4 11h16v10H4zM2.500 7h19v4h-19z"/><path fill="#ffc933" stroke="#3a2219" stroke-width="1.4" stroke-linejoin="round" d="M10.500 7h3v14h-3zM12 7C9 7 6.500 6 6.500 4.300 6.500 2.200 10.500 2 12 7zM12 7c3 0 5.500-1 5.500-2.700C17.500 2.200 13.500 2 12 7z"/></svg><i></i>';bReg.onclick=()=>regalos();
+const pintaBoton=()=>{bReg.lastChild.hidden=!hayRegalo()};
+/* se muestra solo una vez por día, cuando no está haciendo otra cosa */
+setInterval(()=>{pintaBoton();if(!S.in||!view||document.getElementById('load')||sc!=='mundo'||GU.activa()||PZ.activo()||MJ.activo()||!hayRegalo()||S.rdv===today()||document.hidden||document.querySelector('dialog[open]')||/INPUT|TEXTAREA/.test(document.activeElement?.tagName))return;S.rdv=today();save();regalos()},2500);
 const mis=()=>{if(S.mis.d!==today())S.mis={d:today(),n:0,ok:0};return S.mis};
 const mon=()=>{if(!S.mon||S.mon.d!==today()||!Array.isArray(S.mon.l))S.mon={d:today(),l:[]};return S.mon.l};
 prepararMapa({foto:()=>{const s=scene('mundo'),L=[...pals.values(),me].filter(a=>a.av).map(a=>[a.av.o,a.av.o.visible]);L.forEach(a=>a[0].visible=false);const f=s.pisoEntero(),c=view.foto(s,MAPA.w,MAPA.h,MAPA.k);f();L.forEach(a=>a[0].visible=a[1]);return c},
