@@ -182,9 +182,9 @@ const cerro = (k, x, z, r, h, C) => { let y = 0; C.forEach((c, i) => { const a =
 BUILD.mundo = (s, o) => {
   s.background = new T.Color('#86cf4e'); s.flow = []; s.gira = [];
   const t = waterT.clone(); t.repeat.set(18, 16); t.needsUpdate = true; const w = new T.Mesh(new T.PlaneGeometry(144, 128), new T.MeshBasicMaterial({map: t})); w.rotation.x = -Math.PI / 2; w.position.y = -.05; w.renderOrder = 2; w.userData.flow = t; s.add(w); s.flow.push(w);
-  const SU = armarSuelo(s, g => piso(g, -64, -64, 64, 64), movil ? 26 : 40); s.pintar = SU.anda;
+  const SU = armarSuelo(s, g => piso(g, -64, -64, 64, 64), movil ? 26 : 40); s.pintar = (x, z, a, b) => { const q = SU.anda(x, z, a, b); w.visible = Math.abs(x) > 36 || Math.abs(z) > 36 || SU.costa(); return q; };
   /* para la foto del mapa: todo el piso de una vez */
-  s.pisoEntero = () => { const c = document.createElement('canvas'); c.width = c.height = 2048; const g = c.getContext('2d'); g.scale(16, 16); g.translate(64, 64); piso(g, -64, -64, 64, 64, true); const m = new T.CanvasTexture(c); m.colorSpace = T.SRGBColorSpace; const q = new T.Mesh(new T.PlaneGeometry(128, 128), new T.MeshBasicMaterial({map: m})); q.rotation.x = -Math.PI / 2; SU.ver(false); s.add(q); return () => { s.remove(q); q.geometry.dispose(); q.material.dispose(); m.dispose(); SU.ver(true); }; };
+  s.pisoEntero = () => { const c = document.createElement('canvas'); c.width = c.height = 2048; const g = c.getContext('2d'); g.scale(16, 16); g.translate(64, 64); piso(g, -64, -64, 64, 64, true); const m = new T.CanvasTexture(c); m.colorSpace = T.SRGBColorSpace; const q = new T.Mesh(new T.PlaneGeometry(128, 128), new T.MeshBasicMaterial({map: m})); q.rotation.x = -Math.PI / 2; SU.ver(false); w.visible = true; s.add(q); return () => { s.remove(q); q.geometry.dispose(); q.material.dispose(); m.dispose(); SU.ver(true); }; };
   // plantas por zona de 16 × 16, así solo se dibuja lo que se ve
   const G = planta(), K = new Map(), M4 = new T.Matrix4(), V = new T.Vector3(), C = new T.Color(), meter = (t, x, z, q, a, c) => { const k = Math.floor(x / 14) + ',' + Math.floor(z / 14) + ',' + t; if (!K.has(k)) K.set(k, []); K.get(k).push([x, z, q, a, c]); };
   for (const [t, x, z, q, a, c] of ARBOLES) meter(t, x, z, q, a, c);
