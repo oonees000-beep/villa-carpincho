@@ -25,7 +25,7 @@ const SENDAS = [
   [1.7, curva([[4.9, 12.9], [4.6, 14.4]], 4)], [1.7, curva([[10.6, 13], [10.4, 15.2]], 4)], [1.6, curva([[3.9, 5.6], [2.6, 8.6], [-.6, 10]], 12)],
   [1.7, curva([[27, .4], [28, -7], [26, -14.6]], 24)], [1.6, curva([[22.4, 1], [21.6, 7]], 10)], [1.5, curva([[-12, 3], [-13, 5.6]], 6)]
 ];
-const cerca = (P, x, z) => { let m = 1e9; for (let i = 1; i < P.length; i++) { const [ax, az] = P[i - 1], [bx, bz] = P[i], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))), d = Math.hypot(x - ax - t * dx, z - az - t * dz); if (d < m) m = d; } return m; };
+const cerca = (P, x, z) => { let m = 1e9; for (let i = 1; i < P.length; i++) { const [ax, az] = P[i - 1], [bx, bz] = P[i], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))), u = x - ax - t * dx, v = z - az - t * dz, d = u * u + v * v; if (d < m) m = d; } return Math.sqrt(m); };
 const LAGOS = [[9.2, 5.6, 3, 2], [28, 7.6, 4.8, 3.8], [-4, -21, 2.6, 1.6], [-20.6, -18, 2.6, 1.7], EST];
 const ANCHO = 2.2, mar = x => 23.2 + Math.sin(x * .3) * .7 + Math.sin(x * .13 + 2) * .5;
 const lago = (x, z, k = 1) => LAGOS.some(l => Math.hypot((x - l[0]) / l[2], (z - l[1]) / l[3]) < k);
