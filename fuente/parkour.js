@@ -1,6 +1,6 @@
 // El parque de saltos, al este: plataformas sobre el agua que suben hasta una torre, y un tobogán para volver.
 import {T, Kit, kit, zonas, tex} from './escena.js';
-export const PK = [43.4, 0], EST = [43.8, 3.6, 5.9, 3.5], TORRE = [40.6, -7.2, 4.9];
+export const TABLA = [38.9, 9.4], PK = [43.4, 0], EST = [43.8, 3.6, 5.9, 3.5], TORRE = [40.6, -7.2, 4.9];
 /* cada lugar donde se pisa: tipo, x, z, altura de arriba, medida, color */
 export const PASOS = [
   ['salida', 37.9, 2.4, .3, 1.25], ['tronco', 39.9, 4, .7, .62], ['tronco', 41.6, 5, .95, .56], ['hongo', 43.5, 5.2, 1.25, .85, '#e8485f'], ['caja', 45.5, 4.7, 1.55, 1.25, '#ffc93c'], ['hongo', 47.2, 3.5, 1.9, .9, '#8a6ad8'],
@@ -50,6 +50,9 @@ export const armarParkour = s => {
   { // arco de entrada, de frente a la cámara
     const o = kit(k => { for (const q of [-1, 1]) { k.cyl(.15, .18, 3.5, '#a4683a', [q * 1.85, 1.75, 0], undefined, 16); k.cyl(.22, .24, .3, '#8a5a34', [q * 1.85, .15, 0], undefined, 16); k.sph(.22, '#ffc93c', [q * 1.85, 3.6, 0]); k.tor(.19, .05, '#ff7d5a', [q * 1.85, 1, 0]); k.tor(.19, .05, '#4fb06a', [q * 1.85, 1.25, 0]); } k.box(4.3, 1.05, .2, '#8a5a34', [0, 2.92, 0], undefined, .12); });
     o.add(cartel(1024, 224, (g, W, H) => { g.fillStyle = '#ff7d5a'; g.fillRect(0, 0, W, H); g.fillStyle = '#ffb84d'; for (let i = -1; i < 12; i++) { g.beginPath(); g.moveTo(i * 100, H); g.lineTo(i * 100 + 50, H); g.lineTo(i * 100 + 110, 0); g.lineTo(i * 100 + 60, 0); g.fill(); } g.lineJoin = 'round'; g.font = '400 168px "Lilita One",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 30; g.strokeStyle = '#3a2219'; g.strokeText('PARKOUR', W / 2, H * .55); letra(g, 'PARKOUR', W / 2, H * .55, 168, '#fffaf0'); }, 4.06, .88, 0, 2.92, .105)); o.position.set(36.1, 0, .2); o.rotation.y = giro; s.add(o); }
+  { // tabla con los mejores tiempos: la pinta el juego cuando llega la lista
+    const o = kit(k => { for (const q of [-1, 1]) { k.cyl(.1, .13, 3.9, '#8a5a34', [q * 1.5, 1.95, -.08], undefined, 14); k.sph(.17, '#ffc93c', [q * 1.5, 4.02, -.08]); } k.box(3.6, 3.35, .18, '#8a5a34', [0, 2.2, 0], undefined, .12); k.box(3.8, .16, .42, '#a4683a', [0, 3.95, 0], undefined, .06); k.cyl(.11, .11, .1, '#8a5a34', [0, 4.08, .02], undefined, 14); k.cyl(.05, .12, .2, '#ffb21f', [0, 4.2, .02], undefined, 14); k.cyl(.27, .11, .38, '#ffc93c', [0, 4.48, .02], undefined, 22); for (const q of [-1, 1]) k.tor(.11, .035, '#ffb21f', [q * .27, 4.5, .02], [0, 0, 0]); });
+    const m = cartel(832, 780, (g, W, H) => { g.fillStyle = '#fffaf0'; g.fillRect(0, 0, W, H); }, 3.36, 3.15, 0, 2.2, .097); o.add(m); s.tablaPK = m.material.map; o.position.set(TABLA[0], 0, TABLA[1]); o.rotation.y = giro; s.add(o); }
   { // cartel de los controles
     const o = kit(k => { for (const q of [-1, 1]) k.cyl(.08, .1, 2.6, '#8a5a34', [q * 1.05, 1.3, -.06], undefined, 12); k.box(3.1, 1.95, .16, '#8a5a34', [0, 1.95, 0], undefined, .1); k.box(3.3, .14, .4, '#a4683a', [0, 3, 0], undefined, .05); });
     o.add(cartel(960, 592, (g, W, H) => { g.fillStyle = '#fffaf0'; g.fillRect(0, 0, W, H); g.fillStyle = '#ffc93c'; g.fillRect(0, 0, W, 138); letra(g, '¡Para poder saltar!', W / 2, 74, 92, '#3a2219', W * .9); letra(g, 'En Configuración, cambiá', W / 2, 192, 76, '#3a2219', W * .93); letra(g, 'los controles a:', W / 2, 270, 76, '#3a2219', W * .93);
@@ -73,4 +76,4 @@ export const PARADA = PASOS.findIndex(q => q[0] === 'parada'), META = PASOS.leng
 /* lo que no se atraviesa caminando por abajo */
 const pk = o => (o.pk = 1, o);
 export const SOLIDOS = [...PASOS.flatMap(([t, x, z, y, m]) => t === 'tronco' ? [pk([x, z, m])] : t === 'columna' ? [pk([x, z, m * .8])] : t === 'caja' ? [pk([x, z, m / 2, m / 2])] : t === 'hongo' || t === 'parada' ? [pk([x, z, t === 'hongo' ? .28 : .42])] : t === 'tabla' ? [-1, 1].flatMap(q => [-1, 1].map(p => pk([x + p * .42, z + q * m * .56, .1]))) : t === 'hamaca' ? [-1, 1].map(q => pk([x + q * m * .74, z - .1, .12])) : []),
-  ...[-1, 1].flatMap(p => [-1, 1].map(q => [TX + p * .98, TZ + q * .98, .16])), [37.41, -1.11, .2], [34.79, 1.51, .2], [34.02, 5.48, .12], [35.78, 3.72, .12], [34.9, 4.6, .3], [36.5, 5.7, .5], [51.6, 4.2, .5], [50.9, -7, .5], [37, -6.2, .5], [46.8, 8.2, .5]];
+  ...[-1, 1].flatMap(p => [-1, 1].map(q => [TX + p * .98, TZ + q * .98, .16])), [37.41, -1.11, .2], [34.79, 1.51, .2], [34.02, 5.48, .12], [35.78, 3.72, .12], [34.9, 4.6, .3], [TABLA[0] - 1.06, TABLA[1] + 1.06, .14], [TABLA[0] + 1.06, TABLA[1] - 1.06, .14], [...TABLA, .5], [TABLA[0] - .55, TABLA[1] + .55, .5], [TABLA[0] + .55, TABLA[1] - .55, .5], [36.5, 5.7, .5], [51.6, 4.2, .5], [50.9, -7, .5], [37, -6.2, .5], [46.8, 8.2, .5]];

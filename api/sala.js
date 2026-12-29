@@ -8,6 +8,7 @@ import * as nombres from '../servidor/nombres.js';
 import * as amigos from '../servidor/amigos.js';
 import * as pozo from '../servidor/pozo.js';
 import { cambios } from '../servidor/cambios.js';
+import * as marcas from '../servidor/marcas.js';
 import * as paso from '../servidor/paso.js';
 import { cuentas, alSalir } from '../servidor/cuentas.js';
 import { filtrar } from '../servidor/filtro.js';
@@ -83,6 +84,9 @@ const abajo = () => [...gente.values()].filter(j => j.pz && j.ws), aTodos = o =>
 pozo.alCambiar((q, k) => { aTodos({ t: 'pz', e: pozo.publico(), q, k }); if (q === 'derrumbe' || q === 'capa') pozo.bits(true).then(() => { for (const j of abajo()) enviar(j.ws, { t: 'pm', m: pozo.mapa() }); }).catch(() => { }); });
 const jefe = admin.panel({ gente, enviar, marcar, novedad, charla, abajo });
 let ojo = null; const vigilar = () => { ojo ??= setInterval(() => { if (!gente.size) { clearInterval(ojo); ojo = null; return; } admin.latido(gente, jefe.dato).catch(() => { }); pozo.estado().catch(() => { }); if (abajo().length) pozo.bits().then(() => { const m = JSON.stringify({ t: 'pm', m: pozo.mapa() }); for (const j of abajo()) if (j.pm !== m) { j.pm = m; enviar(j.ws, m); } }).catch(() => { }); }, 10000); };
+const tablaDe = async j => enviar(j.ws, { t: 'mej', L: await marcas.mejores(), yo: await marcas.mio(j.p.f) });
+/* un tiempo nuevo en el parkour: si cambió la tabla, se enteran los que están paseando */
+const marcar1 = j => { marcas.cerrar(j).then(async q => { if (q === null) return; await tablaDe(j); if (!q) return; const m = JSON.stringify({ t: 'mej', L: await marcas.mejores() }); for (const x of gente.values()) if (x !== j && x.p.s === 'mundo') enviar(x.ws, m); }).catch(e => console.error('marcas', e.message)); };
 const excavar = async (j, o, id) => {
   try {
     if (o.pz === 'sale') { j.pz = 0; return pozo.volcar(j.p.f); }
@@ -143,6 +147,8 @@ wss.on('connection', (ws, req) => {
       return void nombres.cambiar(j.p.f, o.nombre).then(q => { enviar(ws, { t: 'nom', ...q }); if (q.r !== 'listo') return; j.p.n = q.n; marcar(j); perfil(j); const k = casas.cambiar(j.duenio, { n: q.n }); if (k) novedad(k); }).catch(() => enviar(ws, { t: 'nom', r: 'error' }));
     }
     if (typeof o.am === 'string') { if (!j.p.f || n - (j.at || 0) < 250) return; j.at = n; return void amistad(j, o); }
+    if (o.mejores) { if (n - (j.mj || 0) < 1500) return; j.mj = n; return void tablaDe(j).catch(() => { }); }
+    if (typeof o.marca === 'number') { if (j.mk && Number.isFinite(o.marca)) { j.mk.dice = o.marca; marcar1(j); } return; }
     /* empezó a cavar: columna, fila, golpes que faltan y pala. Es solo para que los de abajo vean el gesto */
     if (Array.isArray(o.pg)) { const [c, r, g, k] = o.pg; if (!j.pz || n - (j.gt || 0) < 60 || !ent(c, 0, 63) || !ent(r, 0, 999) || !ent(g, 1, 60) || !ent(k, 0, 9)) return; j.gt = n; const m = JSON.stringify({ t: 'pg', i: yo, d: [c, r, g, k] }); for (const x of abajo()) if (x !== j) enviar(x.ws, m); return; }
     if (o.pz || o.cv || o.apo) { if (o.cv && n - (j.vt || 0) < 90) return enviar(ws, { t: 'cv', no: 'despacio', d: o.cv }); if (o.cv) j.vt = n; return void excavar(j, o, yo); }
@@ -151,7 +157,7 @@ wss.on('connection', (ws, req) => {
       return void casas.reclamar(j.duenio, b, l).then(q => { enviar(ws, { t: 'rec', r: q.r, k: q.k }); if (q.r !== 'listo') return; j.p.h = q.k; if (q.antes) novedad(q.antes); novedad(q.k); perfil(j); marcar(j); }).catch(() => enviar(ws, { t: 'rec', r: 'nada' })); }
     if (o.casa && typeof o.casa === 'object' && j.duenio) { const k = casas.cambiar(j.duenio, { f: o.casa.f, c: o.casa.c, n: j.p.n }); if (k) novedad(k); return; }
     if (o.llave && typeof o.llave === 'object' && j.duenio) { if (n - (j.lt || 0) < 200) return; j.lt = n; return void puerta(j, o.llave, n).catch(() => { }); }
-    if (o.p && typeof o.p === 'object') { const antes = j.p.s; limpiar(j.p, o.p, j.fijo); if (/^b\d/.test(j.p.s || '')) { const q = casas.afuera(+j.p.s.slice(1), j.p.x, j.p.z, j.p.f, j.am?.S); if (q) { if (j.am) { [j.p.x, j.p.z] = q; delete j.p.o; } else susAmigos(j); } } if (j.z && j.p.s !== antes) presentar(j); if (o.p.t) hablar(j, o.p.t); if (o.p.n || o.p.l) perfil(j); sucios.add(yo); avisar(); }
+    if (o.p && typeof o.p === 'object') { const antes = j.p.s; limpiar(j.p, o.p, j.fijo); if (o.p.o && marcas.mirar(j)) marcar1(j); if (/^b\d/.test(j.p.s || '')) { const q = casas.afuera(+j.p.s.slice(1), j.p.x, j.p.z, j.p.f, j.am?.S); if (q) { if (j.am) { [j.p.x, j.p.z] = q; delete j.p.o; } else susAmigos(j); } } if (j.z && j.p.s !== antes) presentar(j); if (o.p.t) hablar(j, o.p.t); if (o.p.n || o.p.l) perfil(j); sucios.add(yo); avisar(); }
   });
   ws.on('close', () => { clearTimeout(espera); const j = yo && gente.get(yo); if (j && j.ws === ws) { trueque.cortar(j); j.ws = null; j.pz = 0; if (j.p.f) pozo.volcar(j.p.f); j.adios = setTimeout(sacar, GRACIA, yo); } });
 });

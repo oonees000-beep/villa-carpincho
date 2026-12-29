@@ -19,6 +19,8 @@ export const olvidar = async f => { for (const c of (await todo(K(f))).keys()) a
 /* códigos de los que ya son amigos; nombre de cada código; si alguien lo tiene bloqueado */
 export const suyos = async f => new Set([...await todo(K(f))].filter(([, e]) => e === 'a').map(([c]) => c));
 export const llamados = async L => { if (!L.length) return []; const F = guardado ? await redis('HMGET', P, ...L) : L.map(f => mapa(P).get(f) ?? null); return L.map((f, i) => { let n = null; try { n = JSON.parse(F[i]).n; } catch { } return [f, n || [0, 0, 1]]; }); };
+/* nombre y ropa de una lista de códigos */
+export const fichas = async L => { if (!L.length) return []; const F = guardado ? await redis('HMGET', P, ...L) : L.map(f => mapa(P).get(f) ?? null); return F.map(s => { try { return JSON.parse(s); } catch { return null; } }); };
 export const bloqueado = async (f, yo) => await leer(K(f), yo) === 'x';
 /* estados, vistos por cada uno: a amigos · e pedido enviado · r pedido recibido · x bloqueado */
 export const lista = async f => {

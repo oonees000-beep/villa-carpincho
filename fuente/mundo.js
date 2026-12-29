@@ -4,7 +4,7 @@ import {T, Kit, kit, GEO, toon, VC, INK2, INK1, tex, rnd, waterT, lamp, dock, ho
 import {armarSuelo} from './suelo.js';
 import {furniture} from './escena.js';
 import {mascota, traer} from './mascotas.js';
-import {EST, libreDe, pintarParkour, armarParkour, SOLIDOS} from './parkour.js';
+import {EST, libreDe, pintarParkour, armarParkour, SOLIDOS, TABLA} from './parkour.js';
 import {PORTAL, POZO, armarPortal, armarPozo, pintarPozo} from './portal.js';
 import {FUENTE, RX, RZ, SALTO, LICUADOS, BICHOS, CANTEROS, pintarPlaza, armarFuente, armarCanteros, armarSalto, armarLicuados, armarBichos} from './plaza.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -135,6 +135,7 @@ export const PUERTAS = [
   {x: -15.4, z: .7, l: [-14.1, .5, .3], h: [-18.4, 0, -3.2, -12.7, 3.1, -.2], t: 'Ir a los barrios', bg: '#8be0ff', barrios: 1, k: 'barrios'},
   {x: 13.6, z: -6.7, l: [13.6, 4.15, -7.4], h: [12.3, 0, -10, 14.9, 6.5, -7.2], t: 'Torre de pajaritos', game: 'torre', k: 'juegos'},
   {x: 10.6, z: -.3, l: [10.9, 3.7, -2.4], h: [8.3, 0, -5.2, 13.5, 3.4, -.9], t: 'Lluvia de naranjas', game: 'naranjas', k: 'juegos'},
+  {x: TABLA[0] + .9, z: TABLA[1] + .9, l: [TABLA[0], 5.2, TABLA[1]], h: [TABLA[0] - 1.3, 0, TABLA[1] - 1.3, TABLA[0] + 1.3, 4.2, TABLA[1] + 1.3], t: 'Mejores tiempos', tabla: 1, k: 'juegos'},
   {x: BICHOS[0], z: BICHOS[1] + 1.7, l: [BICHOS[0], 3.9, BICHOS[1]], h: [BICHOS[0] - 1.6, 0, BICHOS[1] - .8, BICHOS[0] + 1.6, 3.4, BICHOS[1] + .9], t: 'CapiBlast', game: 'bloques', k: 'juegos'},
   {x: 4.7, z: 5.6, l: [5.15, 3.05, 5.6], h: [4.9, 0, 4.4, 8.4, 2.9, 6.8], t: 'Carrera de nado', game: 'nado', k: 'juegos'},
   {x: SALTO[0], z: SALTO[1] + 1.9, l: [SALTO[0], 3.5, SALTO[1] - 1.1], h: [SALTO[0] - 1.4, 0, SALTO[1] - 1.3, SALTO[0] + 1.4, 3.2, SALTO[1] + 1.3], t: 'Carpincho saltarín', game: 'saltarin', k: 'juegos'},
