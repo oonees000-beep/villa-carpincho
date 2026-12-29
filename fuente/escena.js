@@ -17,6 +17,8 @@ const VC = toon({vertexColors: true}), INK2 = inkMat(.022), INK1 = inkMat(.013),
 /* acabado de los personajes: luz suave en el contorno y un brillo arriba */
 const conBrillo = (m, f = 1) => { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `{ vec3 vv = normalize(vViewPosition), hh = normalize(vv + vec3(-.35, .75, .55)); float bo = pow(1. - max(dot(normal, vv), 0.), 2.6) * smoothstep(-.35, .75, normal.y), br = smoothstep(.93, .985, dot(normal, hh)); outgoingLight += diffuseColor.rgb * (bo * .55 + br * ${(.16 * f).toFixed(3)}) + vec3(.045 * bo + ${(.035 * f).toFixed(3)} * br); }\n#include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'brillo' + f; return m; };
 const piel = conBrillo(toon({vertexColors: true}));
+/* un mismo material no puede ir y venir entre cosas con huesos, repetidas y sueltas: la placa lo recalcula cada vez. Cada clase usa su copia */
+const COMUN = new Map([VC, INK2, INK1, INKF, piel].map(m => [m, {}])); export const propio = (m, tipo) => { const v = COMUN.get(m); if (!v) return m; if (!v[tipo]) { const c = v[tipo] = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; c.userData.de = m; } return v[tipo]; };
 
 /* ---------- mallas ---------- */
 const b64 = s => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a.buffer; };
@@ -119,6 +121,14 @@ const FACE = () => kit(k => { const n = M.nariz; for (const s of [-1, 1]) { k.sp
 const EYES = () => kit(k => { for (const s of [-1, 1]) { k.sph(.097, '#170c0a', [s * EY[0], EY[1], EY[2]], [.9, 1.15, .95]); } }, null);
 const GLINT = (() => { let g; return () => { if (!g) { const L = []; for (const s of [-1, 1]) { L.push(new T.SphereGeometry(.03, 12, 8).translate(s * EY[0] + .012, EY[1] + .035, EY[2] + .078), new T.SphereGeometry(.014, 10, 6).translate(s * EY[0] - .024, EY[1] - .035, EY[2] + .085)); } g = mergeGeometries(L); } return new T.Mesh(g, new T.MeshBasicMaterial({color: 0xffffff})); }; })();
 let ref = 0; const ss = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+const clave = l => JSON.stringify(l) + (l.disfraz && TRAJES[l.disfraz] ? 1 : 0), PORJUNTAR = new Set();
+/* de a uno por vez y con aire en el medio, para que no se note cuando llega gente */
+export const juntaUno = () => { for (const a of PORJUNTAR) { PORJUNTAR.delete(a); if (a.falta && !a.fu && a.o.parent) { a.funde(a.falta); return; } if (a.falta && !a.fu) { PORJUNTAR.add(a); return; } } };
+const FUNDIDOS = new Map(), junta = P => { let nv = 0, ni = 0; const Q = P.map(([o, b, m]) => { const g = leve(o.geometry), n = g.attributes.position.count, i = g.index; nv += n; ni += i ? i.count : n; return [g, b, m, n, i]; }), pos = new Float32Array(nv * 3), nor = new Int16Array(nv * 4), col = new Uint16Array(nv * 4), si = new Uint8Array(nv * 4), sw = new Float32Array(nv * 4), ix = new (nv > 65535 ? Uint32Array : Uint16Array)(ni), v = new T.Vector3(), N = new T.Matrix3(); let a = 0, z = 0;
+  for (const [g, b, m, n, i] of Q) { const A = g.attributes, p = A.position, q = A.normal, c = A.color, s = b < 0 && A.skinIndex, w = b < 0 && A.skinWeight; N.getNormalMatrix(m); const gira = m.determinant() < 0;
+    for (let k = 0; k < n; k++) { const t = a + k, f = t * 4; v.fromBufferAttribute(p, k).applyMatrix4(m).toArray(pos, t * 3); v.fromBufferAttribute(q, k).applyMatrix3(N).normalize(); nor[f] = v.x * 32767; nor[f + 1] = v.y * 32767; nor[f + 2] = v.z * 32767; col[f] = Math.min(1, c.getX(k)) * 65535; col[f + 1] = Math.min(1, c.getY(k)) * 65535; col[f + 2] = Math.min(1, c.getZ(k)) * 65535; col[f + 3] = 65535; if (s) { si[f] = s.getX(k); si[f + 1] = s.getY(k); si[f + 2] = s.getZ(k); si[f + 3] = s.getW(k); sw[f] = w.getX(k); sw[f + 1] = w.getY(k); sw[f + 2] = w.getZ(k); sw[f + 3] = w.getW(k); } else { si[f] = b; sw[f] = 1; } }
+    const c2 = i ? i.count : n; for (let k = 0; k < c2; k += 3) for (let h = 0; h < 3; h++) { const u = gira && h ? 3 - h : h; ix[z++] = a + (i ? i.getX(k + u) : k + u); } a += n; }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('normal', new T.BufferAttribute(nor, 4, true)); g.setAttribute('color', new T.InterleavedBufferAttribute(new T.InterleavedBuffer(col, 4), 3, 0, true)); g.setAttribute('skinIndex', new T.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new T.BufferAttribute(sw, 4)); g.setIndex(new T.BufferAttribute(ix, 1)); return g; };
 export class Avatar {
   constructor(tint, lejos) { this.lj = lejos;
     this.o = new T.Group(); this.g = new T.Group(); this.o.add(this.g); this.look = {}; this.at = {}; this.p = 0; this.sitK = 0; this.ry = 0;
@@ -126,14 +136,24 @@ export class Avatar {
     const id = ref = ref % 250 + 1, m = toon({vertexColors: true, stencilWrite: true, stencilRef: id, stencilZPass: T.ReplaceStencilOp}); if (tint) m.color.set(tint);
     this.body = this.skin(GEO.cuerpo, m); this.body.receiveShadow = !movil; { REDONDA ??= new T.Mesh(new T.CircleGeometry(.62, 20).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({color: 0x2a3a1a, transparent: true, opacity: .26, depthWrite: false})); this.mancha = REDONDA.clone(); this.mancha.position.y = .03; this.o.add(this.mancha); }
     this.line = this.skin(GEO.cuerpo, inkMat(.026, {stencilWrite: true, stencilRef: id, stencilFunc: T.NotEqualStencilFunc}), 1); this.line.renderOrder = 5;
-    this.eyes = new T.Group(); this.eyes.add(EYES(), GLINT()); this.hang(1, FACE()); this.hang(1, this.eyes);
+    this.eyes = new T.Group(); this.eyes.add(EYES(), GLINT()); this.hang(1, FACE()).traverse(q => { q.castShadow = false; }); this.eyes.traverse(q => { q.castShadow = false; }); this.hang(1, this.eyes);
     this.eyes.position.y = 0;
   }
   piel(g) { return this.lj ? leve(g) : g; }
-  skin(geo, mat, tinta) { const s = new T.SkinnedMesh(tinta ? leve(geo) : this.piel(geo), mat); s.bind(this.sk, new T.Matrix4()); s.frustumCulled = false; this.g.add(s); return s; }
+  skin(geo, mat, tinta) { const s = new T.SkinnedMesh(tinta ? leve(geo) : this.piel(geo), propio(mat, 'hueso')); s.bind(this.sk, new T.Matrix4()); s.frustumCulled = false; this.g.add(s); return s; }
   hang(b, o) { const w = new T.Group(); w.position.set(-PIV[b][0], -PIV[b][1], -PIV[b][2]); w.add(o); this.B[b].add(w); return w; }
   /* viste al personaje. Un disfraz es de cuerpo entero: mientras está puesto no se ve la ropa de abajo */
-  set(look) {
+  set(look) { this.separa(); this.viste(look); for (const s in this.at) for (const o of this.at[s] || []) o.traverse(q => { q.castShadow = false; }); if (this.lj) { const k = clave(look); if (FUNDIDOS.has(k)) this.funde(look); else { this.falta = look; PORJUNTAR.add(this); } } }
+  /* los demás jugadores: todas las piezas de la ropa que comparten material se dibujan de una sola vez */
+  separa() { const F = this.fu; if (!F) return; this.fu = null; for (const m of F.m) m.removeFromParent(); for (const [o, p] of F.q) p.add(o); F.e.n--; }
+  funde(look) {
+    this.falta = null; const key = clave(look), L = [], M = new Map(), I = new T.Matrix4(); let e = FUNDIDOS.get(key);
+    for (const s in this.at) for (const o of this.at[s] || []) if (o.isSkinnedMesh) L.push([o, -1, I, o.material]); else { const b = this.B.indexOf(o.parent); if (b < 0) continue; o.updateMatrix(); const ve = (q, m) => { if (!q.visible) return; for (const c of q.children) { c.updateMatrix(); const w = m.clone().multiply(c.matrix); if (c.isMesh && !c.isInstancedMesh && !Array.isArray(c.material) && !c.children.length && !c.renderOrder) L.push([c, b, w, propio(c.material, 'hueso')]); else ve(c, w); } }; ve(o, new T.Matrix4().makeTranslation(...PIV[b]).multiply(o.matrix)); }
+    for (const q of L) { const c = Object.keys(q[0].geometry.attributes); if (!c.includes('color') || q[3].map || (q[1] >= 0 && !COMUN.has(q[0].material))) continue; (M.get(q[3]) || M.set(q[3], []).get(q[3])).push(q); }
+    const G = [...M].filter(q => q[1].length > 1); if (!G.length) return; if (!e) { e = {n: 0, g: G.map(q => junta(q[1]))}; FUNDIDOS.set(key, e); if (FUNDIDOS.size > 60) for (const [k, v] of FUNDIDOS) if (!v.n && v !== e) { v.g.forEach(g => g.dispose()); FUNDIDOS.delete(k); } }
+    e.n++; const F = this.fu = {e, q: [], m: []}; G.forEach(([mat, P], i) => { for (const [o] of P) { F.q.push([o, o.parent]); o.removeFromParent(); } const m = new T.SkinnedMesh(e.g[i], mat); m.bind(this.sk, I); m.frustumCulled = false; m.receiveShadow = !movil && mat.type !== 'MeshBasicMaterial'; this.g.add(m); F.m.push(m); });
+  }
+  viste(look) {
     if (!GEO.liso) { const g = GEO.liso = GEO.cuerpo.clone(), p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 2.13 && Math.abs(p.getX(i)) > .14) p.setY(i, 2.13); } // sin orejas, para las capuchas
     const d = look.disfraz && (TRAJES[look.disfraz] || (traerTraje(look.disfraz), null)); { const q = d || SINOREJAS.has(look.cabeza) ? GEO.liso : GEO.cuerpo; this.body.geometry = this.piel(q); this.line.geometry = leve(q); } for (const s in SLOT_BONE) { const k = (d && TAPA.includes(s) ? null : s === 'disfraz' && !d ? null : look[s]) || null; if (this.look[s] === k) continue; this.look[s] = k; (this.at[s] || []).forEach(o => o.removeFromParent()); this.at[s] = [];
       if (s === 'disfraz' && k) { const a = this.skin(d.geo, piel); a.receiveShadow = !movil; this.at[s].push(a, this.skin(d.geo, INK1, 1), ...d.q.map(([b, o]) => this.hang(b, o.clone()))); continue; } if (!k || !MK[k]) continue; const r = MK[k](); for (const e of Array.isArray(r) ? r : [r]) {
@@ -151,7 +171,7 @@ export class Avatar {
     if (sit !== this.sitA) { this.sitA = sit; this.sv += sit ? -2.6 : 2.6; } if (!!o.swim !== this.wetA) { this.wetA = !!o.swim; if (this.mancha) this.mancha.visible = !o.swim; this.sv -= 2; if (!o.swim && !now) this.seco = 0; } this.seco += dt;
     if (this.k > .6 && !walk) { if (!this.freno) { this.freno = 1; this.sv -= 1.5; } } else if (walk) this.freno = 0;
     this.sv += (-230 * this.sq - 15 * this.sv) * dt; this.sq = Math.max(-.3, Math.min(.3, this.sq + this.sv * dt)); if (calm) this.sq = 0;
-    this.k += (walk - this.k) * m(12); this.kr += (run - this.kr) * m(8); const k = this.k, kr = this.kr, antes = sin(this.fase); this.fase += dt * (o.swim ? 7 : 10.5 + 5 * kr) * Math.max(walk, k); const f = sin(this.fase), c2 = cos(this.fase); this.piso = walk && !o.swim && antes * f < 0; // toca el suelo: sirve para el sonido y el polvo
+    this.k += (walk - this.k) * m(12); this.kr += (run - this.kr) * m(8); const k = this.k, kr = this.kr, antes = sin(this.fase); this.fase += dt * (o.swim ? 7 : 8.6 + 3.9 * kr) * Math.max(walk, k); const f = sin(this.fase), c2 = cos(this.fase); this.piso = walk && !o.swim && antes * f < 0; // toca el suelo: sirve para el sonido y el polvo
     let dg = this.ry - this.ryA; this.ryA = this.ry; if (dg > 3.14) dg -= 6.2832; if (dg < -3.14) dg += 6.2832; this.giro += (Math.max(-1, Math.min(1, dg / dt * .1)) - this.giro) * m(9);
     // destinos: cuerpo (y, x, z, giro) · cabeza (x, y, z) · brazos · patas
     const D = {by: 0, bx: 0, bz: 0, bg: 0, hx: 0, hy: 0, hz: 0, alx: 0, alz: 0, arx: 0, arz: 0, llx: 0, llz: 0, lrx: 0, lrz: 0, gx: 0, gy: 0, gz: 0}, S = {}; let shut = !calm && (t % 4.3 < .12 || t % 9.7 < .1), ry2 = 0, add = 0, rap = 14;
@@ -192,7 +212,7 @@ export class Avatar {
   }
   mira(a, k) { this.face(Math.round(a / (Math.PI / 4)) * (Math.PI / 4), k); }
   face(a, k = .18) { let d = (a - this.ry) % 6.2832; if (d > Math.PI) d -= 6.2832; if (d < -Math.PI) d += 6.2832; this.ry += d * k; this.o.rotation.y = this.ry; }
-  drop() { this.o.removeFromParent(); this.sk.dispose(); this.body.material.dispose(); this.line.material.dispose(); }
+  drop() { this.separa(); PORJUNTAR.delete(this); this.o.removeFromParent(); this.sk.dispose(); this.body.material.dispose(); this.line.material.dispose(); }
 }
 
 /* polvo, gotas y ondas */
@@ -300,7 +320,7 @@ export const View = class {
   sombrea(s, ya) {
     const c = this.cub ??= this.cubre(), [R, U, N] = this.luz, S = this.som ??= {t: [], cam: new T.OrthographicCamera(-1, 1, 1, -1, 1, 70), mat: new T.MeshBasicMaterial({color: 0, side: T.BackSide, colorWrite: false}), en: new T.Vector3(1e9, 0, 0), i: 0, n: 0}, G = 4;
     if (S.w !== c.w || S.h !== c.h) { S.t.forEach(t => t.dispose()); S.t = [0, 1].map(() => new T.WebGLRenderTarget(c.w, c.h, {minFilter: T.NearestFilter, magFilter: T.NearestFilter, generateMipmaps: false, depthTexture: Object.assign(new T.DepthTexture(c.w, c.h, T.UnsignedIntType), {compareFunction: T.LessEqualCompare, minFilter: T.LinearFilter, magFilter: T.LinearFilter})})); S.w = c.w; S.h = c.h; S.n = 0; ya = 1; }
-    const lejos = S.en.distanceTo(this.at); if (lejos > c.M) ya = 1; if (ya) S.n = 0; if (!S.n) { if (!ya && !this.pide && lejos < 4.5) return; this.pide = 0; S.n = G; S.va = this.at.clone(); let k = 0; s.traverse(o => { if (o.isMesh && o.castShadow) { o.layers.mask = o.layers.mask & 1 | 1 << 10 + k++ % G; } });
+    const lejos = S.en.distanceTo(this.at); if (lejos > c.M) ya = 1; if (ya) S.n = 0; if (!S.n) { if (!ya && !this.pide && lejos < 4.5) return; this.pide = 0; S.n = G; S.va = this.at.clone(); let k = 0; s.traverse(o => { if (o.isInstancedMesh) o.material = propio(o.material, o.instanceColor ? 'color' : 'rep'); if (o.isMesh && o.castShadow) { o.layers.mask = o.layers.mask & 1 | 1 << 10 + k++ % G; } });
       const a = Math.round((this.at.dot(R) + c.cu) * c.q) / c.q, b = Math.round((this.at.dot(U) + c.cv) * c.q) / c.q, d = Math.round(this.at.dot(N)); S.cam.position.set(0, 0, 0).addScaledVector(R, a).addScaledVector(U, b).addScaledVector(N, d + 34); S.cam.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(R, U, N)); Object.assign(S.cam, {left: -c.w / c.q / 2, right: c.w / c.q / 2, top: c.h / c.q / 2, bottom: -c.h / c.q / 2}); S.cam.updateProjectionMatrix(); S.cam.updateMatrixWorld(); }
     const r = this.r, fo = s.background, ac = r.autoClear, cs = s.sun.castShadow, at = S.t[1 - S.i]; s.background = null; s.overrideMaterial = S.mat; r.autoClear = false; s.sun.castShadow = false; r.setRenderTarget(at);
     do { if (S.n === G) { r.getClearColor(this.cc ??= new T.Color()); const al = r.getClearAlpha(); r.setClearColor(0xffffff, 1); r.clear(); r.setClearColor(this.cc, al); } S.n--; S.cam.layers.set(10 + S.n); r.render(s, S.cam); } while (ya && S.n);
@@ -322,7 +342,7 @@ const QUE = [[14, .03], [40, .033], [26, .033], [60, .033], [24, .033], [26, .03
 export const fotoGesto = (look, i) => { const key = 'g' + i + JSON.stringify(look); if (tiras.has(key)) return tiras.get(key); cuadros({}, 'quieto'); const a = new Avatar(); a.set(look); a.o.rotation.y = i === 6 ? 2.2 : .3; SS.add(a.o); for (let q = 0; q < QUE[i][0]; q++) a.pose(9.3 + q * QUE[i][1], {dt: QUE[i][1], emo: i}); const f = grab(320, 360, SS, CC); a.drop(); if (!look.disfraz || TRAJES[look.disfraz]) tiras.set(key, f); return f; };
 export const cuadros = (look, tipo) => { const key = tipo + JSON.stringify(look); if (tiras.has(key)) return tiras.get(key); studio(); const a = new Avatar(); a.set(look); CC ??= (() => { const c = new T.OrthographicCamera(-1.6, 1.6, 3.3, -.3, .1, 40); c.position.set(0, 1.5, 12); c.lookAt(0, 0, 0); return c; })(); SS.add(a.o); const Q = [], dos = (n, dt, o) => { for (let i = 0; i < n; i++) a.pose(9.3, {dt, ...o}); }, foto = () => Q.push(grab(320, 360, SS, CC));
   a.o.rotation.y = {nada: 1.2, salta: 1.25, corre: 1.15}[tipo] || (tipo === 'quieto' ? .25 : .3);
-  if (tipo === 'nada') { dos(60, .03, {swim: 1, walk: 1}); a.o.rotation.z = -.1; for (let i = 0; i < 8; i++) { dos(1, 6.2832 / 56, {swim: 1, walk: 1}); foto(); } } else if (tipo === 'corre') { dos(60, .03, {walk: 1, run: 1}); for (let i = 0; i < 8; i++) { dos(1, 6.2832 / 144, {walk: 1, run: 1}); foto(); } } else if (tipo === 'salta') { dos(20, .0175, {emo: 0}); a.g.position.y = .06; a.o.scale.setScalar(.84); foto(); a.o.scale.setScalar(1); } else if (tipo === 'festeja') { dos(30, .0616, {emo: 5}); for (let i = 0; i < 6; i++) { dos(1, .0616, {emo: 5}); foto(); } } else { dos(40, .03, {}); foto(); }
+  if (tipo === 'nada') { dos(60, .03, {swim: 1, walk: 1}); a.o.rotation.z = -.1; for (let i = 0; i < 8; i++) { dos(1, 6.2832 / 56, {swim: 1, walk: 1}); foto(); } } else if (tipo === 'corre') { dos(60, .03, {walk: 1, run: 1}); for (let i = 0; i < 8; i++) { dos(1, 6.2832 / 100, {walk: 1, run: 1}); foto(); } } else if (tipo === 'salta') { dos(20, .0175, {emo: 0}); a.g.position.y = .06; a.o.scale.setScalar(.84); foto(); a.o.scale.setScalar(1); } else if (tipo === 'festeja') { dos(30, .0616, {emo: 5}); for (let i = 0; i < 6; i++) { dos(1, .0616, {emo: 5}); foto(); } } else { dos(40, .03, {}); foto(); }
   a.drop(); if (tiras.size > 60) tiras.clear(); if (!look.disfraz || TRAJES[look.disfraz]) tiras.set(key, Q); return Q; };
 /* cuadros a medida: 4 × 4.2 unidades, con los pies en y = 0 */
 let CM; export const filmar = (key, look, n, f) => { if (tiras.has(key)) return tiras.get(key); studio(); CM ??= (() => { const c = new T.OrthographicCamera(-2, 2, 3.7, -.5, .1, 40); c.position.set(0, 1, 12); c.lookAt(0, 0, 0); return c; })(); const Q = []; f(o => { if (!o.parent) SS.add(o); Q.push(grab(400, 420, SS, CM)); }); if (tiras.size > 60) tiras.clear(); if (!look.disfraz || TRAJES[look.disfraz]) tiras.set(key, Q); return Q; };
