@@ -1,7 +1,7 @@
 // Barrios 1 a 99, en tres zonas (prado, playa y nieve): una calle con 25 terrenos. Cada terreno es pasto, un cerquito bajo, el buzón y una cama de carpincho.
 import {banco, farol} from './adornos.js';
 import {T, Kit, kit, toon, tex, FIRME, VC, INK2, INK1, rnd, lamp, BUILD, furniture} from './escena.js';
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {mergeGeometries, mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
 import {planta, flor} from './mundo.js';
 import {frente as deFrente} from './construcciones.js';
 
@@ -86,8 +86,8 @@ const armar = (s, n) => {
   const M = []; for (let x = -68; x <= 68; x += 2.6) for (const z of [5.2, 14.6, 31.2]) if (z > 30 || !paso(x + .5) && (z > 6 || r() < .42)) M.push([x + r(), z + r() * .5, .8 + r() * .3, r() * 6, zo === 2 ? '#e4f3f9' : zo === 1 ? '#8cc04e' : '#4a9c45']); rep(G.mata, VC, INK2, M, 1);
   for (let i = -6; i <= 7; i++) for (const e of [0, 1, 2, 3]) for (let j = 0; j < 5; j++) F.push([e > 1 ? (i - 1 + r()) * PASO + (Math.abs((i - .5) * PASO) < 6 ? 5 : 0) : (i - .5) * PASO + (r() - .5) * .8, e === 3 ? 10.6 + r() * 2 : e === 2 ? 4 + r() * 3 : CALLES[e] - 3.6 - r() * 7, 1.1 + r() * .5, r() * 6, (zo === 2 ? ['#8fd0f0', '#ffffff', '#c9b8f0', '#6fb8e0'] : ['#ff7d92', '#ffffff', '#ffb35a', '#d9a4f7'])[r() * 4 | 0]]); rep(geo('flor', flor), VC, null, F);
   const pieza = f => { const q = kit(f); s.add(q); q.traverse(m => m.geometry && s.propio.push(m.geometry)); return q; };
-  pieza(k => { for (const [x, z] of FAROLES) if (x < 0) farol(k, x, z); }); pieza(k => { for (const [x, z] of FAROLES) if (x > 0) farol(k, x, z); });
-  pieza(k => { for (const [x, z] of BANCOS) banco(k, x, z - 2.12); });
+  const suelto = f => () => { const k = new Kit(); f(k); return mergeGeometries(k.g.map(q => q.index ? q : mergeVertices(q, 1e-4))); }; rep(geo('farol', suelto(k => farol(k, 0, 0))), VC, INK2, FAROLES, 1);
+  rep(geo('banco', suelto(k => banco(k, 0, 0))), VC, INK2, BANCOS.map(([x, z]) => [x, z - 2.12]), 1);
   pieza(k => { // plazoleta y parada
     k.cyl(3.4, 3.4, .06, '#f0cb8c', [0, .02, 6.6], undefined, 40); k.cyl(3.1, 3.1, .08, '#f7dcaa', [0, .02, 6.6], undefined, 40);
     for (const x of [-1.7, 1.7]) k.cyl(.13, .16, 3.2, '#fff4e0', [x, 1.6, 9.2]); k.box(4.2, .95, .28, c, [0, 3.3, 9.2], undefined, .12);
