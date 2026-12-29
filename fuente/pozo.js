@@ -24,6 +24,7 @@ const brillos = (x, y, c, n = 16) => { for (let i = 0; i < n; i++) { const a = r
 const flota = (s, x, y, c = '#fff', i = '') => F.push({s, x, y: y - F.filter(f => f.t < .35).length * .42, c, i, t: 0});
 const NO = {energia: 'Te quedaste sin energía por hoy. Mañana vuelve completa', pausa: 'La excavación está frenada por un rato', cerrada: 'Esta capa todavía está cerrada', lejos: 'Primero cavá hasta ahí', error: 'Se cortó la conexión. Probá de nuevo', espera: 'Conectando… probá en un segundito', nada: 'Primero hay que encontrar la próxima pieza', pocos: 'No tenés cristales. Salen cavando'};
 const cuando = ts => { const d = new Date(ts), h = new Date(), q = Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date(h).setHours(0, 0, 0, 0)) / 864e5), hh = d.getHours() + (d.getMinutes() ? ':' + String(d.getMinutes()).padStart(2, '0') : ''); return `${q <= 0 ? 'hoy' : q === 1 ? 'mañana' : 'el ' + d.toLocaleDateString('es-AR', {weekday: 'long'})} a la${d.getHours() === 1 ? '' : 's'} ${hh}`; };
+export const rehacer = () => hojas.clear();
 export const recibe = o => {
   if (o.e) { const n = E && E.ab, G = E && E.g; E = o.e; if (n !== E.ab || String(G) !== String(E.g)) hojas.clear(); op.portal(E); if ($('pn').open && $('pt').textContent === 'El portal') verPortal(1); }
   if (o.yo) { if (o.yo[3] && on) flota('+2 de regalo', me.px + .5, me.py - .3, '#8bf0ff', 'c'); yo = o.yo; pinta(); }

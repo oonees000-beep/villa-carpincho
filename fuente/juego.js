@@ -1,5 +1,5 @@
 import {suena,conSonido,ponerSonido,conMusica,ponerMusica,musica,sonando,ambiente,cargados} from './sonidos.js';
-import {juntaUno,load,loadRopa,traerTraje,cuandoLlegue,hayTraje,Avatar,Motas,View,makeScene,furniture,shot,cuadros,shotFurn,tex,movil,PASOS,T,fotoGesto} from './escena.js';
+import {VUELVE,juntaUno,load,loadRopa,traerTraje,cuandoLlegue,hayTraje,Avatar,Motas,View,makeScene,furniture,shot,cuadros,shotFurn,tex,movil,PASOS,T,fotoGesto} from './escena.js';
 import {sala} from './sala.js';
 import {ROPA,COSAS,GRUPOS} from './objetos.js';
 import {ROPA2,RETIRO} from './ropero.js';
@@ -269,7 +269,7 @@ prepararMapa({foto:()=>{const s=scene('mundo'),L=[...pals.values(),me].filter(a=
  yo:()=>SC[sc].ab?[me.x,me.z]:SC[sc].out,casa:()=>S.casa?`Mi casa (Barrio ${S.casa.b})`:'Mi casa',aCasa:()=>aCasa(),viaja:p=>{suena('viajar');goTo('mundo',[p.x,p.z],1)},amigos:()=>AM.l.filter(a=>a[1]==='a'&&a[6]).map(a=>{const p=[...pals.values()].find(p=>p.f===a[0]);return{id:a[0],n:nameOf(cleanName(a[2])),...(p&&p.s==='mundo'?{x:p.x,z:p.z}:{}),ir:()=>irCon(a)}}),monedas:()=>`Naranjas escondidas de hoy: ${mon().length} de ${MONEDAS.length}`,suena});
 $('b-map').onclick=()=>abrirMapa();$('b-yo').onclick=()=>miFicha();{const b=$('b-lug');b.onclick=()=>miFicha();b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();miFicha()}}}
 /* la cara propia, arriba a la izquierda, con la ropa puesta */
-let caraV='';const cara=()=>{const l=cleanLook(S.look),v=JSON.stringify(l);if(v===caraV||!view)return;const c=$('cara'),o=g;g=c.getContext('2d');g.clearRect(0,0,132,132);g.lineJoin=g.lineCap='round';try{capy(66,204,1.02,l);caraV=v}catch(e){/* todavía no llegó el modelo */}g=o};
+let caraV='';VUELVE.add(()=>{caraV='';PZ.rehacer();setTimeout(()=>cara(),300)});const cara=()=>{const l=cleanLook(S.look),v=JSON.stringify(l);if(v===caraV||!view)return;const c=$('cara'),o=g;g=c.getContext('2d');g.clearRect(0,0,132,132);g.lineJoin=g.lineCap='round';try{capy(66,204,1.02,l);caraV=v}catch(e){/* todavía no llegó el modelo */}g=o};
 /* ---------- minijuegos ---------- */
 const jugar=i=>{tapa();MJ.jugar(i,{por:AV.por,look:cleanLook(S.look),record:i=>S.rec&&S.rec[i]||0,fin:(i,p,c)=>{S.rec??={};S.rec[i]=Math.max(S.rec[i]||0,p);S.coins+=c;save();sendMe()},sale:()=>{calla();me.tx=me.x;me.tz=me.z;last=0;top2.focus();snap1=1}})};MJ.preparar();
 /* ---------- excavación y portal ---------- */
