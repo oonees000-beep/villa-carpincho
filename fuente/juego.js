@@ -295,14 +295,16 @@ const inventario=(p=sub.ip,s,sigue)=>{sub.ip=p;if(s)sub.ir=s;const otra=()=>inve
 /* la fecha se arma como mucho una vez por segundo: se consulta en cada cuadro */
 let hoyT=0,hoyV='';const today=()=>{const n=Date.now();if(n-hoyT>999){hoyT=n;hoyV=new Date(n).toLocaleDateString('sv')}return hoyV};
 /* ---------- regalo diario: 7 días; si salteás uno no se pierde lo juntado ---------- */
-const REGALOS=[{n:50},{n:80},{ropa:['corflor','gatito','antenas','monote','graduado','marinero','vaquero','aureola'],si:300},{n:150},{ropa:['buzo','rarco','vestidoaz','campleo','rhawai','traje','zdorada','mariposa'],si:400},{n:250},{ropa:['dunicor','dtibu','ddino','dabeja','dastro','dpinguito','dninja','drobot'],mas:200,si:800}];
+const REGALOS=[{n:50},{n:80},{ropa:['vaquero','marinero','graduado','gorraaz','gorrane','casco','antenas'],si:300},{n:150},{ropa:['buzo','rarco','vestidoaz','campleo','rhawai','traje','zdorada','mariposa'],si:400},{n:250},{azar:'disfraz',mas:200,si:800}];
 const rd=()=>{if(!S.rd||typeof S.rd!=='object'||!Array.isArray(S.rd.g))S.rd={d:'',n:0,g:[]};return S.rd},hayRegalo=()=>today()>rd().d;
-/* qué toca en un casillero: la primera prenda de la lista que todavía no tenés; si ya las tenés todas, naranjas */
-const premio=i=>{const r=REGALOS[i];if(r.n)return{n:r.n};const k=r.ropa.find(k=>Object.hasOwn(IT,k)&&!S.own.includes(k));return k?{k,n:r.mas||0}:{n:r.si}};
+/* qué toca en un casillero: la primera prenda de la lista que todavía no tenés (o, el día 7, un disfraz al azar entre los que te faltan); si ya las tenés todas, naranjas */
+const faltan=t=>Object.keys(IT).filter(k=>IT[k][0]===t&&!S.own.includes(k));
+const premio=i=>{const r=REGALOS[i];if(r.n)return{n:r.n};const L=r.azar?faltan(r.azar):r.ropa.filter(k=>Object.hasOwn(IT,k)&&!S.own.includes(k)),k=L[r.azar?Math.random()*L.length|0:0];return k?{k,n:r.mas||0}:{n:r.si}};
 const reclamar=()=>{if(!hayRegalo())return;const R=rd(),i=R.n%7,p=premio(i);if(!i)R.g=[];R.g[i]=p;R.n++;R.d=today();S.coins+=p.n;if(p.k)S.own.push(p.k);save();suena('premio');toast(p.k?`¡Ganaste ${IT[p.k][1]}${p.n?` y ${p.n} naranjas`:''}!`:`¡Ganaste ${p.n} naranjas!`);pintaBoton();regalos(1)};
 const regalos=sigue=>{const R=rd(),libre=hayRegalo(),hechos=libre?R.n%7:(R.n%7||7);open('Regalo diario',b=>{el(b,'p',libre?'¡Tu regalo de hoy está listo!':'Ya reclamaste el de hoy. Volvé mañana.','nota');const q=el(b,'div',null,'rg');
  for(let i=0;i<7;i++){const ya=i<hechos,hoy=libre?i===hechos:i===hechos-1,p=ya&&R.g[i]||premio(i),c=el(q,'div',null,'rgd'+(ya?' ya':'')+(hoy?' hoy':'')+(i===6?' gr':''));el(c,'b','Día '+(i+1));
-  if(p.k&&Object.hasOwn(IT,p.k)){thumb(c,()=>fotoRopa(p.k));el(c,'span',IT[p.k][1]);if(p.n){const m=el(c,'small');el(m,'i',null,'coin');m.append('+'+p.n)}}else{el(el(c,'div',null,'rgn'),'i',null,'coin');el(c,'span',p.n+' naranjas')}
+  if(!ya&&REGALOS[i].azar&&p.k){el(el(c,'div',null,'rgn'),'i','?','rgq');el(c,'span','Disfraz sorpresa');const m=el(c,'small');el(m,'i',null,'coin');m.append('+'+p.n)}
+  else if(p.k&&Object.hasOwn(IT,p.k)){thumb(c,()=>fotoRopa(p.k));el(c,'span',IT[p.k][1]);if(p.n){const m=el(c,'small');el(m,'i',null,'coin');m.append('+'+p.n)}}else{el(el(c,'div',null,'rgn'),'i',null,'coin');el(c,'span',p.n+' naranjas')}
   if(ya)el(c,'em','✓')}
  if(libre)btn(b,'Reclamar',reclamar,'go gde');else{const k=R.g[hechos-1]?.k;if(k&&Object.hasOwn(IT,k)&&!isOn(k))btn(b,'Ponérmelo',()=>{wear(k);toast('¡Te queda genial!');regalos(1)},'go gde')}
  el(b,'p','Si un día no entrás, no perdés nada: seguís desde donde estabas.','nota')},sigue)};
