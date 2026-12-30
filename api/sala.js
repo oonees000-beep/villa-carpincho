@@ -42,7 +42,7 @@ const limpiar = (p, q, fijo) => { // si eligió un nombre propio, manda ese
   /* dónde estaba al mandar el paso (o) y si va corriendo (r): con eso los demás repiten el camino tal cual */
   if (Array.isArray(q.o) && Number.isFinite(q.o[0]) && Number.isFinite(q.o[1])) { p.o = [Math.max(-70, Math.min(70, q.o[0])), Math.max(-70, Math.min(70, q.o[1]))]; if (Number.isFinite(q.o[2]) && q.o[2] > 0) p.o.push(Math.min(9, q.o[2])); /* a qué altura está, en el parkour */ } else if ('x' in q || 'z' in q) delete p.o;
   if (q.r === 0 || q.r === 1) p.r = q.r;
-  if (Array.isArray(q.e) && ent(q.e[0], 0, 7) && ent(q.e[1], 0, 1e9)) p.e = q.e.slice(0, 2);
+  if (Array.isArray(q.e) && ent(q.e[0], 0, 9) && ent(q.e[1], 0, 1e9)) p.e = q.e.slice(0, 2);
 };
 // chat: texto corto, sin enlaces, correos ni teléfonos; no se guarda, sale una vez y se borra
 const texto = filtrar, charla = []; // lo último del chat queda en memoria un rato para moderar; no se guarda
