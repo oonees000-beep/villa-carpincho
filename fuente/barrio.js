@@ -90,7 +90,7 @@ const armar = (s, n) => {
   const suelto = f => () => { const k = new Kit(); f(k); return mergeGeometries(k.g.map(q => q.index ? q : mergeVertices(q, 1e-4))); }; rep(geo('farol', suelto(k => farol(k, 0, 0))), VC, INK2, FAROLES, 1);
   rep(geo('banco', suelto(k => banco(k, 0, 0))), VC, INK2, BANCOS.map(([x, z]) => [x, z - 2.12]), 1);
   pieza(k => { // plazoleta y parada
-    k.cyl(3.4, 3.4, .06, '#f0cb8c', [0, .02, 6.6], undefined, 40); k.cyl(3.1, 3.1, .08, '#f7dcaa', [0, .02, 6.6], undefined, 40);
+    k.cyl(3.4, 3.4, .06, '#f0cb8c', [0, -.023, 6.6], undefined, 40); k.cyl(3.1, 3.1, .08, '#f7dcaa', [0, -.026, 6.6], undefined, 40);
     for (const x of [-1.7, 1.7]) k.cyl(.13, .16, 3.2, '#fff4e0', [x, 1.6, 9.2]); k.box(4.2, .95, .28, c, [0, 3.3, 9.2], undefined, .12);
     k.box(2.6, .12, 1.1, c, [-.2, 2.1, 7.4], undefined, .05); k.box(2.4, 1.3, .08, '#bfeaf5', [-.2, 1.2, 7.85], undefined, .03); for (const x of [-1.35, .95]) k.cyl(.05, .05, 2.1, '#5b4650', [x, 1.05, 7]); banco(k, -.2, 7.42, Math.PI, 1.9); k.cyl(.04, .05, 2.4, '#5b4650', [1.75, 1.2, 6.8]); k.cyl(.36, .36, .07, c, [1.75, 2.45, 6.8], [Math.PI / 2, 0, 0]); k.cyl(.24, .24, .09, '#ffffff', [1.75, 2.45, 6.8], [Math.PI / 2, 0, 0]);
   });
