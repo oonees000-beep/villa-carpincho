@@ -5,12 +5,13 @@ export const HELADO = [-13, -38.5, 9.2, 5.5], ARENAS = [31.6, -39.6, 9.6, 6.4], 
 export const HOYOS = [[-18.6, -39.2], [-15.2, -36], [-14.4, -41.2], [-10.8, -38.6], [-7.4, -37], [-8.4, -41]];
 export const PESCADERIA = [3.4, -36.4], MERCADER = [41.6, -33.4], PIRAMIDE = [46, -43.6, 4.4], ESTATUA = [47.6, -35.6], HIELO = [10.4, -41];
 const COLUMNAS = [[23.4, -45.4, 2.6], [25.6, -46.6, 1.2], [28.2, -47.2, 3]], IGLUES = [[-25.4, -33.6], [-28, -42.4]], CRISTALES = [[-22.4, -46], [-3.4, -46], [13.2, -46.4], [-31.6, -30.4]], HOGUERA = [-1.4, -41.4], TRONCOS = [[-3.1, -41.2, 1.57], [.3, -41.2, 1.57], [-1.4, -43, 0]];
-export const FIJOS_R = [...HOYOS.map(([x, z]) => [x, z, .42]), [...PESCADERIA, 1.9, 1.4], [...MERCADER, 1.75, .8], [PIRAMIDE[0], PIRAMIDE[1], 4.4, 4.4], [...ESTATUA, 1.15], [...HIELO, 1.15], ...COLUMNAS.map(([x, z]) => [x, z, .5]), ...IGLUES.map(([x, z]) => [x, z, 1.75]), ...CRISTALES.map(([x, z]) => [x, z, .8]), [...HOGUERA, .75], ...TRONCOS.map(([x, z, a]) => a ? [x, z, .24, .75] : [x, z, .75, .24]), [7.6, -34.6, .95, .45], [39.4, -46.4, 1.7, .8], [44, -15, 4.6, 3.3]];
+const bajo = (o, a) => (o.a = a, o), pasa = (o, v) => (o.v = v, o); // lo que se puede saltar (ver mundo.js)
+export const FIJOS_R = [...HOYOS.map(([x, z]) => pasa([x, z, .42], .3)), [...PESCADERIA, 1.9, 1.4], [...MERCADER, 1.75, .8], [PIRAMIDE[0], PIRAMIDE[1], 4.4, 4.4], [...ESTATUA, 1.15], [...HIELO, 1.15], ...COLUMNAS.map(([x, z]) => [x, z, .5]), ...IGLUES.map(([x, z]) => [x, z, 1.75]), ...CRISTALES.map(([x, z]) => [x, z, .8]), pasa([...HOGUERA, .75], .8), ...TRONCOS.map(([x, z, a]) => bajo(a ? [x, z, .24, .75] : [x, z, .75, .24], .48)), bajo([7.6, -34.6, .95, .45], .55), pasa([39.4, -46.4, 1.7, .8], .85), [44, -15, 4.6, 3.3]];
 export const PUERTAS_R = [
   {x: PESCADERIA[0] - .9, z: PESCADERIA[1] + 2.2, l: [PESCADERIA[0], 3.95, PESCADERIA[1] + 1.5], h: [PESCADERIA[0] - 2, 0, PESCADERIA[1] - 1.5, PESCADERIA[0] + 2, 4.6, PESCADERIA[1] + 2.2], t: 'Pescadería', vende: 'pez', k: 'tiendas'},
   {x: MERCADER[0] - .3, z: MERCADER[1] + 1.7, l: [MERCADER[0], 4.1, MERCADER[1] + .4], h: [MERCADER[0] - 1.9, 0, MERCADER[1] - 1, MERCADER[0] + 1.9, 3.7, MERCADER[1] + 1], t: 'Mercado de reliquias', vende: 'arena', k: 'tiendas'},
   ...HOYOS.map(([x, z], i) => ({x: x - 1, z: z - .1, l: [x, 1.5, z], h: [x - .6, 0, z - .6, x + .6, .3, z + .6], t: 'Pescar', pesca: i}))];
-export const LUGARES_R = [{n: 'Lago helado', x: -12.4, z: -34.4}, {n: 'Arenas del tesoro', x: 31.2, z: -33.4}];
+export const LUGARES_R = [{n: 'Pista de baile', x: -13.4, z: 21.6}, {n: 'Lago helado', x: -12.4, z: -34.4}, {n: 'Arenas del tesoro', x: 31.2, z: -33.4}];
 export const MONEDAS_R = [[-31, -45.6], [-20.8, -30.6], [11.6, -31.4], [24, -29.6], [50, -30.4], [41, -40.6]];
 
 /* ---------- piso ---------- */

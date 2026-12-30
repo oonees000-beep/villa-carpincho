@@ -64,10 +64,13 @@ export const armarParkour = s => {
 /* ---------- por dónde se pisa ---------- */
 const [TX, TZ, TY] = TORRE, CURVA = new T.CatmullRomCurve3([[TX - 1, TY + .02, TZ + .1], [TX - 1.7, TY - .25, TZ + .5], [TX - 2.7, TY - 1.6, TZ + 1.9], [TX - 2.75, TY - 3.1, TZ + 4.1], [TX - 2.2, .55, TZ + 6.2], [TX - 1.8, .36, TZ + 7.2]].map(p => new T.Vector3(...p)));
 export const tobogan = u => { const p = CURVA.getPoint(Math.min(1, u)); return [p.x, p.z, p.y - .02]; };
+/* el tobogán también es sólido: una hilera de círculos a lo largo de la curva */
+const CANAL = Array.from({length: 22}, (_, i) => { const u = i / 21, [x, z, y] = tobogan(u); return [x, z, y, u]; });
+export const caeEnTobogan = (x, z, h) => { for (const [a, b, y, u] of CANAL) if (u < .93 && Math.hypot(x - a, z - b) < .42 && h <= y + .42 && h >= y + .05) return (-.55 + Math.sqrt(.3025 + 1.8 * u)) / .9; return 0; };
 const ESC = .32, ALTO = 1.35; // lo que se sube sin saltar, y el alto de un carpincho
 /* cada pieza: x, z, techo, base, medio ancho, medio fondo (sin fondo es redonda), número */
 const P = PASOS.map(([t, x, z, y, m], i) => { const c = t === 'caja' ? [y - m * .9, m / 2, m / 2] : t === 'tabla' ? [y - .72, .42, m / 2] : t === 'hamaca' ? [y - .2, m / 2, .48] : t === 'parada' ? [y - .3, m] : t === 'hongo' ? [y - .55, m] : [0, m]; return [x, z, y, ...(c.length === 2 ? [...c, 0] : c), i]; }); P.push([TX, TZ, TY, TY - .26, 1.25, 1.25, PASOS.length]);
-const TALLO = PASOS.filter(q => q[0] === 'parada' || q[0] === 'hongo').map(([t, x, z, y]) => [x, z, y - .3, 0, t === 'hongo' ? .28 : .42, 0, -1]);
+const TALLO = PASOS.filter(q => q[0] === 'parada' || q[0] === 'hongo').map(([t, x, z, y]) => [x, z, y - .3, 0, t === 'hongo' ? .28 : .42, 0, -1]); for (const [x, z, y, u] of CANAL) if (u > .06) TALLO.push([x, z, y + .3, y - .22, .4, 0, -1]);
 /* qué hay debajo de los pies: [altura, número de pieza] */
 export const suelo = (x, z, h) => { let y = 0, n = -1; for (const [a, b, t, , r, f, i] of P) if (t <= h + ESC && t > y && (f ? Math.abs(x - a) < r + .16 && Math.abs(z - b) < f + .16 : Math.hypot(x - a, z - b) < r + .16)) { y = t; n = i; } return [y, n]; };
 /* de costado, las piezas son sólidas mientras no estés a su altura */
@@ -75,5 +78,5 @@ export const empuja = (x, z, h) => { for (const L of [P, TALLO]) for (const [a, 
 export const PARADA = PASOS.findIndex(q => q[0] === 'parada'), META = PASOS.length, enPK = (x, z) => x > 33.5 && ((x - 43.4) / 11.6) ** 2 + ((z - .2) / 12.4) ** 2 < 1;
 /* lo que no se atraviesa caminando por abajo */
 const pk = o => (o.pk = 1, o);
-export const SOLIDOS = [...PASOS.flatMap(([t, x, z, y, m]) => t === 'tronco' ? [pk([x, z, m])] : t === 'columna' ? [pk([x, z, m * .8])] : t === 'caja' ? [pk([x, z, m / 2, m / 2])] : t === 'hongo' || t === 'parada' ? [pk([x, z, t === 'hongo' ? .28 : .42])] : t === 'tabla' ? [-1, 1].flatMap(q => [-1, 1].map(p => pk([x + p * .42, z + q * m * .56, .1]))) : t === 'hamaca' ? [-1, 1].map(q => pk([x + q * m * .74, z - .1, .12])) : []),
+export const SOLIDOS = [...CANAL.filter(q => q[2] < 1.5).map(([x, z]) => pk([x, z, .4])), ...PASOS.flatMap(([t, x, z, y, m]) => t === 'tronco' ? [pk([x, z, m])] : t === 'columna' ? [pk([x, z, m * .8])] : t === 'caja' ? [pk([x, z, m / 2, m / 2])] : t === 'hongo' || t === 'parada' ? [pk([x, z, t === 'hongo' ? .28 : .42])] : t === 'tabla' ? [-1, 1].flatMap(q => [-1, 1].map(p => pk([x + p * .42, z + q * m * .56, .1]))) : t === 'hamaca' ? [-1, 1].map(q => pk([x + q * m * .74, z - .1, .12])) : []),
   ...[-1, 1].flatMap(p => [-1, 1].map(q => [TX + p * .98, TZ + q * .98, .16])), [37.41, -1.11, .2], [34.79, 1.51, .2], [34.02, 5.48, .12], [35.78, 3.72, .12], [34.9, 4.6, .3], [TABLA[0] - 1.06, TABLA[1] + 1.06, .14], [TABLA[0] + 1.06, TABLA[1] - 1.06, .14], [...TABLA, .5], [TABLA[0] - .55, TABLA[1] + .55, .5], [TABLA[0] + .55, TABLA[1] - .55, .5], [36.5, 5.7, .5], [51.6, 4.2, .5], [50.9, -7, .5], [37, -6.2, .5], [46.8, 8.2, .5]];

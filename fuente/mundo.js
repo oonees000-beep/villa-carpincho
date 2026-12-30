@@ -8,6 +8,7 @@ import {EST, libreDe, pintarParkour, armarParkour, SOLIDOS, TABLA} from './parko
 import {PORTAL, POZO, armarPortal, armarPozo, pintarPozo} from './portal.js';
 import {FUENTE, RX, RZ, SALTO, LICUADOS, BICHOS, CANTEROS, pintarPlaza, armarFuente, armarCanteros, armarSalto, armarLicuados, armarBichos} from './plaza.js';
 import {OASIS, HELADO, ARENAS, FIJOS_R, PUERTAS_R, MONEDAS_R, pisoNorte, detallesNorte, armarRegiones} from './regiones.js';
+import {PISTA, FIJOS_P, armarPista} from './pista.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const LIM = [-34, 52, -48, 27]; const NORTE = -26; // de ahí para arriba, la nieve grande y el desierto
@@ -103,28 +104,30 @@ export const flor = () => dos(k => { k.cyl(.012, .012, .26, '#4b9c38', [0, .13, 
 
 /* ---------- lo que no se atraviesa ---------- círculo [x, z, radio] o caja [x, z, medio ancho, medio fondo] */
 const CX0 = -27, CX1 = -17, CZ0 = 14, CZ1 = 18.6, PUERTA_CAMPO = [-23, -21];
-const SOMBRILLAS = [[-9, 20.6, '#ff5d73'], [7, 20.8, '#3fa9e0'], [12.4, 20.2, '#ffc93c'], [-16, 20.4, '#9a78d8'], [-26, 20.8, '#3fa9e0']];
+const SOMBRILLAS = [[-8, 21.1, '#ff5d73'], [7, 20.8, '#3fa9e0'], [12.4, 20.2, '#ffc93c'], [-21.4, 21, '#9a78d8'], [-26, 20.8, '#3fa9e0']];
 const FARDOS = [[-20.4, 9.2], [-22.2, 9.6], [-15.4, 13.6]], NARANJOS = [[9.3, -3.4, 1], [12.5, -3.6, 1.05], [10.9, -4.1, 1.05]], FAROLES = [[-9.8, -5.5], [-13.9, -4.3], [-4.9, -7.2], [-11.4, 4], [7.4, -2.2], [16, 2.6], [3.3, 7.2], [8.1, 13.4], [-3.4, 9.6]], BANCOS = [183, 248, 292, 357].map(q => { const a = q * Math.PI / 180, x = FUENTE[0] + Math.cos(a) * 7.5, z = FUENTE[1] + Math.sin(a) * 5; return [x, z, Math.atan2(FUENTE[0] - x, FUENTE[1] - z)]; }); // miran a la fuente
 /* negocios del lado de la pradera: x, z, techo, borde, puerta */
 const LOCALES = [[-11.9, -8.5, '#8a6ad8', '#6a4fb0', '#ff8f9d', 'Mascotas'], [3.6, -9.2, '#f0932e', '#c46f14', '#2f8fdc', 'Mueblería'], [9, -8.9, '#3f7fd0', '#2b5fa4', '#ffc93c', 'Construcciones']];
 /* lugares que todavía se están construyendo: x, z, medio ancho, medio fondo, qué asoma */
 export const CORRALES = [[-31.7, 3.4, 1.9, 2.1, 0], [-31.4, 16.4, 2, 2, 3]];
+/* lo bajito se puede saltar: a es la altura de arriba, donde uno también se puede parar; v, lo que se pasa por encima pero no se pisa */
+const bajo = (o, a) => (o.a = a, o), pasa = (o, v) => (o.v = v, o);
 const FIJOS = [
-  ...SOLIDOS, ...FIJOS_R, [...PORTAL, 2.05], [...POZO, 2.7, 2.1], [POZO[0] + 3.1, POZO[1] + 1, .8],
-  ...LOCALES.map(([x, z]) => [x, z, 1.9, 1.4]), ...CORRALES.map(([x, z, a, b]) => [x, z, a + .1, b + .1]), [-9.35, -7.3, .35], [-9.5, -8.6, .3], [6.3, -7.6, .5, .4], [11.9, -7.6, .55],
-  [...FUENTE, 2.5], ...CANTEROS, [...SALTO, 1.3], [LICUADOS[0], LICUADOS[1], 1.25, .62], [BICHOS[0], BICHOS[1], 1.6, .8], [-15.4, -2.5, 2.75, .75], [-15.6, -1.05, 2.05, .75], // terminal y colectivo
+  ...SOLIDOS, ...FIJOS_R, ...FIJOS_P, [...PORTAL, 2.05], [...POZO, 2.7, 2.1], [POZO[0] + 3.1, POZO[1] + 1, .8],
+  ...LOCALES.map(([x, z]) => [x, z, 1.9, 1.4]), ...CORRALES.map(([x, z, a, b]) => [x, z, a + .1, b + .1]), [-9.35, -7.3, .35], [-9.5, -8.6, .3], bajo([6.3, -7.6, .5, .4], .42), [11.9, -7.6, .55],
+  [...FUENTE, 2.5], ...CANTEROS.map(q => bajo([...q], .55)), [...SALTO, 1.3], [LICUADOS[0], LICUADOS[1], 1.25, .62], [BICHOS[0], BICHOS[1], 1.6, .8], [-15.4, -2.5, 2.75, .75], [-15.6, -1.05, 2.05, .75], // terminal y colectivo
   [-7.1, -8.6, 1.9, 1.4], [13.6, -8.6, 1.25], [10.8, -1.4, .85, .5], // tienda, torre, puesto de naranjas
-  ...NARANJOS.map(([x, z]) => [x, z, .3]), ...FAROLES.map(([x, z]) => [x, z, .1]), ...BANCOS.flatMap(q => huellaBanco(...q)),
+  ...NARANJOS.map(([x, z]) => [x, z, .3]), ...FAROLES.map(([x, z]) => [x, z, .1]), ...BANCOS.flatMap(q => huellaBanco(...q)).map(q => bajo(q, .5)),
   [5.15, 6.6, .12], [5.15, 4.6, .12], // arco de nado
-  [-27.6, -17.2, 1.9, 1.4], [-24.4, -14.2, .75], [-26.2, -14, .24, .75], [-22.6, -13.8, .24, .75], [-24.2, -12.4, .75, .24],
+  [-27.6, -17.2, 1.9, 1.4], pasa([-24.4, -14.2, .75], .8), bajo([-26.2, -14, .24, .75], .46), bajo([-22.6, -13.8, .24, .75], .46), bajo([-24.2, -12.4, .75, .24], .46),
   [-26.6, 8.4, 2.55, 1.75], [-31.4, 10.4, .6], ...FARDOS.map(([x, z]) => [x, z, .6, .7]),
-  [-10.6, -20.6, 1.75], [3.6, -17.2, .62], [29.6, 19.8, 1.05], [-3.4, 21, 1.05], [2.4, 21.2, .32],
-  [25.6, -8.4, 1.25, .34], ...SOMBRILLAS.map(([x, z]) => [x, z, .08])
+  [-10.6, -20.6, 1.75], [3.6, -17.2, .62], [29.6, 19.8, 1.05], [-3.4, 21, 1.05], bajo([2.4, 21.2, .32], .62),
+  bajo([25.6, -8.4, 1.25, .34], .7), ...SOMBRILLAS.map(([x, z]) => [x, z, .08])
 ];
-for (const [a, b] of [[CX0, PUERTA_CAMPO[0]], [PUERTA_CAMPO[1], CX1]]) FIJOS.push([(a + b) / 2, CZ0, (b - a) / 2, .08]); FIJOS.push([(CX0 + CX1) / 2, CZ1, (CX1 - CX0) / 2, .08], [CX0, (CZ0 + CZ1) / 2, .08, (CZ1 - CZ0) / 2], [CX1, (CZ0 + CZ1) / 2, .08, (CZ1 - CZ0) / 2]);
-for (const [x, z, a, b] of TABLAS.slice(0, 4)) FIJOS.push([x, z - b - .06, a + .1, .07], [x, z + b + .06, a + .1, .07]); // barandas
+for (const [a, b] of [[CX0, PUERTA_CAMPO[0]], [PUERTA_CAMPO[1], CX1]]) FIJOS.push(bajo([(a + b) / 2, CZ0, (b - a) / 2, .08], .98)); FIJOS.push(...[[(CX0 + CX1) / 2, CZ1, (CX1 - CX0) / 2, .08], [CX0, (CZ0 + CZ1) / 2, .08, (CZ1 - CZ0) / 2], [CX1, (CZ0 + CZ1) / 2, .08, (CZ1 - CZ0) / 2]].map(q => bajo(q, .98)));
+for (const [x, z, a, b] of TABLAS.slice(0, 4)) FIJOS.push(bajo([x, z - b - .06, a + .1, .07], .97), bajo([x, z + b + .06, a + .1, .07], .97)); // barandas
 const CERROS = [[24.6, -20.6, 2.5], [31.6, -20, 2.1], [31.4, -9.4, 1.7]]; for (const [x, z, a] of CERROS) FIJOS.push([x, z, a * .86]);
-for (let i = 0; i < 12; i++) { const a = i * .5236; if (i !== 3) FIJOS.push([-4 + Math.cos(a) * 3.1, -21 + Math.sin(a) * 2, .34]); }
+for (let i = 0; i < 12; i++) { const a = i * .5236; if (i !== 3) FIJOS.push(bajo([-4 + Math.cos(a) * 3.1, -21 + Math.sin(a) * 2, .34], .38)); }
 
 export const PUERTAS = [
   {x: POZO[0], z: POZO[1] - 2.9, l: [POZO[0], 3.3, POZO[1] - .9], h: [POZO[0] - 2.6, 0, POZO[1] - 2.1, POZO[0] + 2.6, 2.9, POZO[1] + 2], t: 'La Gran Excavación', pozo: 1, k: 'juegos'},
@@ -147,11 +150,13 @@ export const MONEDAS = [[14.4, 9], [-11, -4.4], [-17, -3.6], [-14.6, -14], [-31,
 
 const REJA = new Map(), clave = (a, b) => a * 1000 + b, poner = o => { const e = o.length === 4 ? [o[2], o[3]] : [o[2], o[2]]; for (let a = Math.floor((o[0] - e[0] - 1) / 4); a <= Math.floor((o[0] + e[0] + 1) / 4); a++) for (let b = Math.floor((o[1] - e[1] - 1) / 4); b <= Math.floor((o[1] + e[1] + 1) / 4); b++) { const k = clave(a, b); if (!REJA.has(k)) REJA.set(k, []); REJA.get(k).push(o); } }, NADA = [];
 export const cercaDe = (x, z) => REJA.get(clave(Math.floor(x / 4), Math.floor(z / 4))) || NADA;
+/* hasta dónde llega lo que hay debajo de los pies, si se puede pisar */
+export const techoDe = (x, z, h) => { let y = 0; for (const o of cercaDe(x, z)) if (o.a > y && h >= o.a - .12 && lejosDe(o, x, z) < .14) y = o.a; return y; };
 const lejosDe = (o, x, z) => o.length === 4 ? Math.hypot(Math.max(0, Math.abs(x - o[0]) - o[2]), Math.max(0, Math.abs(z - o[1]) - o[3])) : Math.hypot(x - o[0], z - o[1]) - o[2];
 export const ARBOLES = []; // tipo, x, z, tamaño, giro, color
 let listo = false;
 const sembrar = () => {
-  if (listo) return; listo = true; let enNorte = 0; const r = rnd(77), pon = (t, x, z, q, c, rad) => { if (!enNorte && z < NORTE || !libreDe(x, z) || x > 34 && x + z > 44 && x + z < 60 && z < 14 && t !== 'mata' || Math.hypot(x - PORTAL[0], z - PORTAL[1]) < 3.4 || (t !== 'arbol' || q > 1.06 || q < .8) && Math.hypot(x - POZO[0], z - POZO[1]) < 4.4) { r(); return; } ARBOLES.push([t, x, z, q, r() * 6.28, c]); if (rad) poner([x, z, rad]); };
+  if (listo) return; listo = true; let enNorte = 0; const r = rnd(77), pon = (t, x, z, q, c, rad) => { if (!enNorte && z < NORTE || !libreDe(x, z) || x > 34 && x + z > 44 && x + z < 60 && z < 14 && t !== 'mata' || Math.abs(x - PISTA[0]) < 4.6 && Math.abs(z - PISTA[1]) < 3.6 || Math.hypot(x - PORTAL[0], z - PORTAL[1]) < 3.4 || (t !== 'arbol' || q > 1.06 || q < .8) && Math.hypot(x - POZO[0], z - POZO[1]) < 4.4) { r(); return; } ARBOLES.push([t, x, z, q, r() * 6.28, c]); if (rad) poner(t === 'roca' ? bajo([x, z, rad], .5 * q) : [x, z, rad]); };
   FIJOS.forEach(poner);
   const libre = (x, z, m) => !(x > 2.5 && x < 16.8 && z > -6 && z < 14.4) && !(z > -12 && z < -4 && x > -17 && x < 13) && !orilla(x, z, m) && !enSenda(x, z, .5 + m * .5) && !FIJOS.some(f => lejosDe(f, x, z) < .9 + m) && !TABLAS.some(t => Math.abs(x - t[0]) < t[2] + 1.5 && Math.abs(z - t[1]) < t[3] + 1) && !(x > CX0 - 1 && x < CX1 + 1 && z > CZ0 - 1 && z < CZ1 + 1) && !(Math.hypot((x - 7.6) / 5, (z + 20.6) / 3.4) < 1) && !PUERTAS.some(p => Math.hypot(x - p.x, z - p.z) < 2.4) && !MONEDAS.some(p => Math.hypot(x - p[0], z - p[1]) < 1.2);
   for (let i = -58; i < 60; i += 2.5) for (let j = -52; j < 44; j += 2.5) {
@@ -240,7 +245,7 @@ BUILD.mundo = (s, o) => {
   // playa y faro
   tapa(pieza(k => { const x = 29.6, z = 19.8; for (let i = 0; i < 6; i++) k.cyl(.92 - i * .08, 1 - i * .08, .97, i % 2 ? '#ffffff' : '#e8485f', [x, .47 + i * .95, z], undefined, 28); k.cyl(.78, .78, .16, '#5b4650', [x, 5.74, z]); k.cyl(.36, .36, .74, '#ffe9a8', [x, 6.15, z]); k.add(new T.ConeGeometry(.62, .6, 24), '#e8485f', [x, 6.8, z]); }), 29.6, 19.8, 1.3, 7);
   zonas(s, k => { SOMBRILLAS.forEach(([x, z, c], n) => { k.cyl(.04, .04, 2.36, '#fff4e0', [x, 1.18, z], undefined, 8); for (let i = 0; i < 8; i++) k.add(new T.SphereGeometry(1.25, 6, 6, i * .7854, .7854, 0, 1.1), i % 2 ? '#ffffff' : c, [x, 1.65, z], [0, 0, 0], [1, .6, 1]); k.sph(.075, '#ffc93c', [x, 2.42, z]); k.cyl(.2, .28, .1, '#efd59a', [x, .04, z], undefined, 14); { const T0 = (u, y, w) => [x + 1.3 + u * .9928 + w * .1197, y, z + .2 - u * .1197 + w * .9928]; for (let i = 0; i < 9; i++) k.box(.86, .045, .205, i % 2 ? '#ffffff' : c, T0(0, .025, -.8 + i * .2), [0, .12, 0], .01); for (let i = 0; i < 6; i++) for (const e of [-1, 1]) k.box(.03, .03, .12, '#ffffff', T0(-.35 + i * .14, .02, e * .95), [0, .12, 0], .005); k.box(.62, .16, .32, '#ffffff', T0(0, .12, -.66), [0, .12, 0], .07); } if (n % 2) { k.box(.5, .34, .36, c, [x - .75, .18, z + .45], [0, .4, 0], .05); k.box(.54, .1, .4, '#ffffff', [x - .75, .39, z + .45], [0, .4, 0], .04); } else { k.cyl(.17, .13, .26, '#ffc93c', [x - .7, .13, z + .5], undefined, 16); k.tor(.14, .015, '#ffffff', [x - .7, .27, z + .5], [0, .5, 0]); k.sph(.13, '#e9cf92', [x - .7, .26, z + .5], [1, .5, 1]); } }); k.sph(.32, '#ffffff', [2.4, .31, 21.2]); for (const a of [0, 2.09, 4.19]) k.sph(.325, ['#ff5d73', '#ffc93c', '#3fa9e0'][a / 2.09 | 0], [2.4, .31, 21.2], [.36, 1, 1], [0, a, 0]); const x = -3.4, z = 21; k.cyl(.6, .7, .6, '#e9c27a', [x, .3, z]); for (const a of [0, 1.57, 3.14, 4.71]) { k.cyl(.24, .28, .8, '#f0cb8c', [x + Math.cos(a) * .75, .4, z + Math.sin(a) * .75], undefined, 14); k.add(new T.ConeGeometry(.3, .35, 14), '#e0b066', [x + Math.cos(a) * .75, .97, z + Math.sin(a) * .75]); } k.cyl(.02, .02, .7, '#8a5a34', [x, .9, z], undefined, 6); k.box(.3, .2, .03, '#ff5d73', [x + .15, 1.14, z]); });
-  armarRegiones(s, {pieza, zonas, house, marquesina, letrero});
+  armarPista(s); armarRegiones(s, {pieza, zonas, house, marquesina, letrero});
   // cerros y montañas que cierran el mapa
   pieza(k => { const Q = ['#c8603f', '#e08a52', '#f0c07a', '#b9705c', '#e8a066', '#d0564a']; for (const [x, z, a, h] of [[25, -57, 7, 8], [35, -58, 8.5, 10.5], [46, -57.5, 8, 9], [57, -55, 7.5, 9], [61, -42, 7, 7.5], [61, -29, 6.5, 6], [44, -15, 5.5, 5.5]]) cerro(k, x, z, a, h, Q); });
   pieza(k => { for (const [x, z, a, h] of [[-44, -58, 8, 10], [-32, -58, 8.5, 12], [-20.5, -57.5, 8, 10], [-9, -58.5, 9, 13], [3, -57.5, 8, 10.5], [12.5, -57, 6.5, 8], [-46, -45, 8, 10]]) { k.add(new T.ConeGeometry(a, h, 9), '#8d9fc0', [x, h / 2, z]); k.add(new T.ConeGeometry(a * .5, h * .5, 9), '#ffffff', [x, h * .752, z]); } });
