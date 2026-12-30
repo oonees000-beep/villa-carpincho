@@ -121,3 +121,9 @@ dialog,#jc{border:4px solid #3a2219!important}.noche #jm div{background:#150e2c!
 #toast.zo{left:calc(12px + env(safe-area-inset-left));top:calc(82px + env(safe-area-inset-top));transform:none;animation:none;padding:7px 14px;max-width:calc(100vw - 176px);white-space:nowrap;font:400 17px/1.15 'Lilita One',Nunito,sans-serif}
 /* elegir cómo moverse */
 .gu-o{display:flex;flex-direction:column;gap:9px;margin:2px 0 12px}.gu-o button{width:100%;min-height:46px;display:flex;align-items:center;justify-content:center;gap:9px;font-size:17px}.gu-o small{background:#3a2219;color:#ffd45c;border-radius:99px;padding:3px 10px;font:900 12.5px/1.3 Nunito,sans-serif}
+/* el reloj del parkour va arriba, en el hueco de la izquierda: abajo corría los controles de lugar */
+#top #pk-t{position:absolute;left:0;top:calc(100% + 12px);pointer-events:none;font-size:17px;padding:7px 14px 8px;max-width:calc(100vw - 176px);box-sizing:border-box}body:has(#toast.zo.s) #pk-t{visibility:hidden}
+.conpal #pk-v{margin:0 auto;position:relative;left:26px;width:96px;white-space:normal;font-size:13.5px;line-height:1.1;min-height:46px;padding:6px 4px 8px}.conpal:has(#pal.der) #pk-v{left:-26px}
+/* esconder o mostrar los mensajes del chat */
+#chat #ch-v,#caja:not(.abierta) #chat #ch-v{display:grid!important;position:relative;width:38px;min-height:38px;margin:1px 0 1px 1px;background:#f3e3c8;color:#3a2219;box-shadow:none!important;flex:none}#chat #ch-v svg{width:22px;height:22px}#chat #ch-v .no{display:none}.sinchat #chat #ch-v{background:#e3d2b6;color:#8a7362}.sinchat #chat #ch-v .no{display:block}#ch-v i{position:absolute;right:-3px;top:-3px;min-width:12px;height:12px;border-radius:50%;background:#f0384b;border:2px solid #fff}#ch-v i[hidden]{display:none}#chat #ct{padding-left:10px}
+.sinchat #log{display:none!important}
