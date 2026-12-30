@@ -59,6 +59,11 @@ export const denuncia = o => empuja(DEN, JSON.stringify({ id: randomBytes(5).toS
 
 /* ---------- cuenta de jugadores por día ---------- */
 const vistos = new Set(); let pico = [null, 0], tz = 0;
+/* de qué países juegan: solo se cuenta cuántos jugadores distintos hay por país (HyperLogLog), sin guardar de dónde es cada uno */
+const PAI = 'villa:paises', PP = 'villa:pais:', paiMem = new Map(), paiYa = new Set();
+export const desde = async (f, p) => { if (!/^[A-Z]{2}$/.test(p || '') || p === 'XX') return; const k = p + f; if (paiYa.has(k)) return; if (paiYa.size > 5000) paiYa.clear(); paiYa.add(k);
+  if (!guardado) { if (!paiMem.has(p)) paiMem.set(p, new Set()); paiMem.get(p).add(f); return; } try { await redis('PFADD', PP + p, f); await redis('SADD', PAI, p); } catch { paiYa.delete(k); } };
+const paises = async () => { const L = guardado ? await Promise.all(((await redis('SMEMBERS', PAI)) || []).map(async p => [p, +(await redis('PFCOUNT', PP + p)) || 0])) : [...paiMem].map(([p, q]) => [p, q.size]); return L.filter(q => q[1]).sort((a, b) => b[1] - a[1]); };
 export const llego = async f => { const d = dia(), k = d + f; if (vistos.has(k)) return; if (vistos.size > 5000) vistos.clear(); vistos.add(k);
   if (guardado) await redis('EVAL', "redis.call('PFADD',KEYS[1],ARGV[1]) redis.call('EXPIRE',KEYS[1],5184000) redis.call('HSET',KEYS[3],'j:'..ARGV[2],redis.call('PFCOUNT',KEYS[1])) if redis.call('HEXISTS','villa:perfil',ARGV[1])==0 and redis.call('PFADD',KEYS[2],ARGV[1])==1 then redis.call('HINCRBY',KEYS[3],'n:'..ARGV[2],1) end return 1", 3, 'villa:dia:' + d, 'villa:llegaron', EST, f, d);
   else { const s = mapa(EST), T = mapa('dia' + d), G = mapa('gente'); T.set(f, 1); s.set('j:' + d, T.size); if (!G.has(f)) { G.set(f, 1); s.set('n:' + d, (s.get('n:' + d) || 0) + 1); } } };
@@ -115,7 +120,7 @@ export const panel = ({ gente, enviar, marcar, novedad, charla, abajo }) => {
   const HACE = {
     async inicio() {
       const J = await jugadores(), E = await todo(EST), S = await salas(), n = Date.now(), D = []; for (let i = 13; i >= 0; i--) { const d = dia(n - i * DIA); D.push([d, +E.get('j:' + d) || 0, +E.get('n:' + d) || 0, +E.get('p:' + d) || 0]); } await pozo.estado();
-      const den = await lista(DEN, 300); return { linea: S.reduce((a, s) => a + s.g.length, 0), portada: [...gente.values()].filter(j => !j.p.f && j.ws).length, total: J.length, cuentas: J.filter(j => j.q).length, hoy: J.filter(j => n - j.t < DIA).length, semana: J.filter(j => n - j.t < 7 * DIA).length, casas: await casas.habitantes(), naranjas: J.reduce((a, j) => a + (j.nar || 0), 0), dias: D, den: den.filter(d => !d.ok).length, bloq: [...blo.keys()].filter(k => k[0] === 'f' && vigente(k)).length, pozo: pozo.publico(), aj, guardado };
+      const den = await lista(DEN, 300); return { linea: S.reduce((a, s) => a + s.g.length, 0), portada: [...gente.values()].filter(j => !j.p.f && j.ws).length, total: J.length, cuentas: J.filter(j => j.q).length, hoy: J.filter(j => n - j.t < DIA).length, semana: J.filter(j => n - j.t < 7 * DIA).length, casas: await casas.habitantes(), naranjas: J.reduce((a, j) => a + (j.nar || 0), 0), dias: D, den: den.filter(d => !d.ok).length, bloq: [...blo.keys()].filter(k => k[0] === 'f' && vigente(k)).length, pozo: pozo.publico(), aj, guardado, paises: await paises().catch(() => []) };
     },
     async linea() { return { L: (await salas()).flatMap(s => s.g) }; },
     async charla() { return { L: charla.slice(-100) }; },
