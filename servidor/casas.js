@@ -25,8 +25,9 @@ const dejar = async k => { casas.delete(k); if (guardado) await redis('HDEL', H,
 const mezclar = L => { for (let i = L.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [L[i], L[j]] = [L[j], L[i]]; } return L; };
 const achicar = async k => { const c = casas.get(k); if (!c.p) return; delete c.p; c.f = muebles(c.f); for (const [q, x] of [...casas]) if (x.m === k) await dejar(q); escribir(k); };
 /* cada dueño tiene una sola casa. Los barrios se llenan en orden (1, 2, 3…) y adentro del barrio toca un terreno al azar */
-export const ocupar = (o, n, ip, antes) => enFila(async () => {
+export const ocupar = (o, n, ip, antes, nueva = true) => enFila(async () => {
   await cargar(); let k = deQuien.get(o); if (k) { const c = casas.get(k); if (n && String(n) !== String(c.n)) { c.n = n; escribir(k); } await achicar(k); return partes(k); }
+  if (!nueva) return null; // sin cuenta no toca parcela; quien ya tenía una la conserva
   const q = porIp.get(ip) || 0; if (q >= 30) return null; const c = { o, n: n || [0, 0, 1], f: muebles(antes?.f), c: color(antes?.c), a: acceso(antes?.a), i: invitados(antes?.i) }, L = [], int = Number.isInteger;
   if (!guardado && int(antes?.b) && int(antes?.l) && antes.b > 0 && antes.b <= BARRIOS && antes.l >= 0 && antes.l < LOTES) L.push([antes.b, antes.l]);
   for (let b = 1; b <= BARRIOS; b++) L.push(...mezclar(Array.from({ length: LOTES }, (_, l) => [b, l]).filter(([, l]) => !casas.has(id(b, l)))));

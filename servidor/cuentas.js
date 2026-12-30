@@ -6,6 +6,8 @@ export const CLIENTE = process.env.GOOGLE_CLIENT_ID || '117482200983-g8aedr9467e
 const PRUEBA = !process.env.VERCEL && process.env.VILLA_PRUEBA_CLAVES; // solo para las pruebas en la compu
 const CERT = 'https://www.googleapis.com/oauth2/v3/certs', SELLO = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || randomBytes(32).toString('hex');
 const h = (a, b) => createHash('sha256').update(a + ':' + b).digest('hex').slice(0, 40), C = q => 'villa:cuenta:' + q, SE = t => 'villa:sesion:' + h('sesion', t), DIAS = 180 * 86400;
+/* para tener una parcela hace falta cuenta (en las pruebas de la compu se puede apagar) */
+export const pide = () => hay() && !(!process.env.VERCEL && process.env.VILLA_SIN_CUENTA);
 export const hay = () => !!CLIENTE && (guardado || !process.env.VERCEL);
 /* ---------- comprobante de Google ---------- */
 let claves = null, vence = 0; const bajar = async () => { if (PRUEBA) return JSON.parse(PRUEBA).keys; const r = await fetch(CERT, { signal: AbortSignal.timeout(5000) }); if (!r.ok) throw Error('claves ' + r.status); vence = Date.now() + Math.max(300, +(/max-age=(\d+)/.exec(r.headers.get('cache-control') || '')?.[1] || 3600)) * 1000; return (await r.json()).keys; };
