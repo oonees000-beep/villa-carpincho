@@ -1,17 +1,15 @@
 // Las regiones del norte: el desierto donde se cava, el lago helado donde se pesca, sus tiendas y los carpinchos que atienden.
 import {T, kit, INK1, INK2, GEO, tex, prism} from './escena.js';
 export const HELADO = [-13, -38.5, 9.2, 5.5], ARENAS = [31.6, -39.6, 9.6, 6.4], OASIS = [44.4, -25.6, 3, 1.9];
-/* hoyos en el hielo y montones de arena: dónde están. Uno se para un poco al costado, mirando de frente */
+/* hoyos en el hielo: dónde están. Uno se para un poco al costado, mirando de frente */
 export const HOYOS = [[-18.6, -39.2], [-15.2, -36], [-14.4, -41.2], [-10.8, -38.6], [-7.4, -37], [-8.4, -41]];
-export const MONTONES = [[25.2, -38.6], [28, -36], [31.4, -35.4], [35, -36.4], [38, -39], [26.6, -42], [29.8, -39.2], [33.2, -41.8], [30, -44], [36.4, -42.8]];
 export const PESCADERIA = [3.4, -36.4], MERCADER = [41.6, -33.4], PIRAMIDE = [46, -43.6, 4.4], ESTATUA = [47.6, -35.6], HIELO = [10.4, -41];
 const COLUMNAS = [[23.4, -45.4, 2.6], [25.6, -46.6, 1.2], [28.2, -47.2, 3]], IGLUES = [[-25.4, -33.6], [-28, -42.4]], CRISTALES = [[-22.4, -46], [-3.4, -46], [13.2, -46.4], [-31.6, -30.4]], HOGUERA = [-1.4, -41.4], TRONCOS = [[-3.1, -41.2, 1.57], [.3, -41.2, 1.57], [-1.4, -43, 0]];
 export const FIJOS_R = [...HOYOS.map(([x, z]) => [x, z, .42]), [...PESCADERIA, 1.9, 1.4], [...MERCADER, 1.75, .8], [PIRAMIDE[0], PIRAMIDE[1], 4.4, 4.4], [...ESTATUA, 1.15], [...HIELO, 1.15], ...COLUMNAS.map(([x, z]) => [x, z, .5]), ...IGLUES.map(([x, z]) => [x, z, 1.75]), ...CRISTALES.map(([x, z]) => [x, z, .8]), [...HOGUERA, .75], ...TRONCOS.map(([x, z, a]) => a ? [x, z, .24, .75] : [x, z, .75, .24]), [7.6, -34.6, .95, .45], [39.4, -46.4, 1.7, .8], [44, -15, 4.6, 3.3]];
 export const PUERTAS_R = [
   {x: PESCADERIA[0] - .9, z: PESCADERIA[1] + 2.2, l: [PESCADERIA[0], 3.95, PESCADERIA[1] + 1.5], h: [PESCADERIA[0] - 2, 0, PESCADERIA[1] - 1.5, PESCADERIA[0] + 2, 4.6, PESCADERIA[1] + 2.2], t: 'Pescadería', vende: 'pez', k: 'tiendas'},
   {x: MERCADER[0] - .3, z: MERCADER[1] + 1.7, l: [MERCADER[0], 4.1, MERCADER[1] + .4], h: [MERCADER[0] - 1.9, 0, MERCADER[1] - 1, MERCADER[0] + 1.9, 3.7, MERCADER[1] + 1], t: 'Mercado de reliquias', vende: 'arena', k: 'tiendas'},
-  ...HOYOS.map(([x, z], i) => ({x: x - 1, z: z - .1, l: [x, 1.5, z], h: [x - .6, 0, z - .6, x + .6, .3, z + .6], t: 'Pescar', pesca: i})),
-  ...MONTONES.map(([x, z], i) => ({x: x - .85, z: z - .1, l: [x, 1.7, z], h: [x - .8, 0, z - .7, x + .8, .7, z + .7], t: 'Cavar', cava: i}))];
+  ...HOYOS.map(([x, z], i) => ({x: x - 1, z: z - .1, l: [x, 1.5, z], h: [x - .6, 0, z - .6, x + .6, .3, z + .6], t: 'Pescar', pesca: i}))];
 export const LUGARES_R = [{n: 'Lago helado', x: -12.4, z: -34.4}, {n: 'Arenas del tesoro', x: 31.2, z: -33.4}];
 export const MONEDAS_R = [[-31, -45.6], [-20.8, -30.6], [11.6, -31.4], [24, -29.6], [50, -30.4], [41, -40.6]];
 
@@ -52,7 +50,6 @@ const MOD = {
 export const hallazgo = k => MOD[k] ? kit(MOD[k], INK1) : null;
 
 /* ---------- construcción ---------- */
-let POZO1;
 /* ¿se puede cavar acá? */
 export const enArena = (x, z) => Math.hypot((x - ARENAS[0]) / (ARENAS[2] - .7), (z - ARENAS[1]) / (ARENAS[3] - .6)) < 1;
 /* un carpincho sentado, de piedra o de hielo */
@@ -76,8 +73,7 @@ export const armarRegiones = (s, o) => { // o: {pieza, zonas, house, marquesina,
     for (const [x, z] of CRISTALES) for (const [a, b, r, h, t, c] of [[0, 0, .42, 2.1, .06, '#a5e4f8'], [.5, .2, .28, 1.3, .32, '#c9f3fd'], [-.48, .16, .26, 1.1, -.34, '#8fd6ee'], [.1, .5, .2, .8, .12, '#e2fbff']]) { k.cyl(r * .75, r, h * .72, c, [x + a, h * .36, z + b], [0, 0, -t], 6); k.cyl(.001, r * .75, h * .3, '#e9fcff', [x + a + Math.sin(t) * h * .5, h * .86, z + b], [0, 0, -t], 6); }
     { const [x, z] = HOGUERA; for (let i = 0; i < 9; i++) k.sph(.19, i % 2 ? '#a9a3b4' : '#c1bccb', [x + Math.cos(i * .698) * .68, .08, z + Math.sin(i * .698) * .68]); for (const a of [0, 1.05, 2.1]) k.cyl(.1, .1, 1, '#8a5636', [x, .12, z], [Math.PI / 2 - .2, 0, a]); for (const [r, h, c] of [[.34, .9, '#ff8a2e'], [.2, .6, '#ffd95a']]) k.add(new T.ConeGeometry(r, h, 10), c, [x, .15 + h / 2, z + (r < .3 ? .16 : 0)]); } for (const [x, z, a] of TRONCOS) { k.cyl(.24, .24, 1.5, '#9a6238', [x, .24, z], [0, a, Math.PI / 2]); k.sph(.2, '#ffffff', [x, .44, z], a ? [.9, .3, 3] : [3, .3, .9]); }
     for (const [x, z] of HOYOS) for (let i = 0; i < 7; i++) { const a = i * .9 + x; k.sph(.13 + i % 3 * .03, i % 2 ? '#ffffff' : '#dff3fb', [x + Math.cos(a) * .62, .04, z + Math.sin(a) * .62], [1.25, .7, 1]); } });
-  /* cada montón tiene dos caras: con el tesoro escondido o recién cavado */
-  s.montones = MONTONES.map(([x, z], i) => { const lleno = kit(k => { k.sph(.74, '#f0c078', [0, .02, 0], [1.2, .62, 1]); k.sph(.5, '#fbd894', [-.12, .2, .06], [1.1, .6, 1]); for (const q of [-1, 1]) k.box(.72, .11, .13, '#c94f3a', [.04, .58, .16], [-.35, 0, q * .7], .03); k.sph(.09, '#ffe9a8', [.62, .12, .4]); k.sph(.07, '#d99a5c', [-.7, .06, .42]); }), pozo = kit(k => { k.cyl(.62, .62, .03, '#a86a34', [0, .025, 0], undefined, 24); k.cyl(.47, .47, .035, '#7a4822', [0, .03, 0], undefined, 24); for (let j = 0; j < 9; j++) { const a = j * .698; k.sph(.18 + j % 3 * .05, j % 2 ? '#f0c078' : '#fbd894', [Math.cos(a) * .7, .03, Math.sin(a) * .62], [1.2, .7, 1]); } }); POZO1 ??= pozo; for (const q of [lleno, pozo]) { q.position.set(x, 0, z); q.rotation.y = i * .15 - .5; s.add(q); } pozo.visible = false; return {lleno, pozo}; });
+  const POZO1 = kit(k => { k.cyl(.62, .62, .03, '#a86a34', [0, .025, 0], undefined, 24); k.cyl(.47, .47, .035, '#7a4822', [0, .03, 0], undefined, 24); for (let j = 0; j < 9; j++) { const a = j * .698; k.sph(.18 + j % 3 * .05, j % 2 ? '#f0c078' : '#fbd894', [Math.cos(a) * .7, .03, Math.sin(a) * .62], [1.2, .7, 1]); } }); 
   /* los hoyos que uno va dejando en cualquier parte de la arena: se tapan solos */ const H = []; s.hoyo = (x, z) => { let h = H.find(q => !q.o.visible); if (!h) { if (H.length < 30) { h = {o: POZO1.clone()}; s.add(h.o); H.push(h); } else h = H.reduce((a, b) => a.t < b.t ? a : b); } h.o.visible = true; h.o.scale.setScalar(.86); h.o.position.set(x, 0, z); h.t = Date.now(); }; s.hayHoyo = (x, z) => H.some(h => h.o.visible && Math.hypot(h.o.position.x - x, h.o.position.z - z) < 1.05); s.tapaHoyos = () => { let c = false; for (const h of H) if (h.o.visible && Date.now() - h.t > 150e3) { h.o.visible = false; c = true; } return c; };
   const boya = kit(k => { k.sph(.12, '#ffffff', [0, 0, 0]); k.sph(.122, '#ff4d5e', [0, .025, 0], [1, .82, 1]); k.cyl(.018, .018, .16, '#3a2219', [0, .16, 0], undefined, 6); }, INK1); boya.traverse(q => { q.frustumCulled = false; }); boya.visible = false; s.add(boya); s.boya = boya; };
 
@@ -88,6 +84,6 @@ export const VECINOS = [
   {n: 'Nieves', x: PESCADERIA[0] + 1.2, z: PESCADERIA[1] + 2.15, a: FRENTE, look: {cabeza: 'lana', cuello: 'bufanda', cuerpo: 'campazul'}, di: ['¡Te compro todo lo que pesques!', 'El pez de cristal vale una fortuna', 'Buscá los hoyos en el hielo']},
   {n: 'Escarcha', x: -13.4, z: -42.2, a: FRENTE, look: {cabeza: 'gorrane', cuello: 'pverde', cuerpo: 'campneg', mano: 'cana'}, di: ['Shhh… que se espantan', 'Cuando pica, ¡tirá rápido!', 'Una vez saqué una bota']},
   {n: 'Duna', x: MERCADER[0] + 2.5, z: MERCADER[1] + 1.4, a: FRENTE, look: {cabeza: 'mago', cuello: 'dijestr', cuerpo: 'poncho'}, di: ['Compro reliquias y pago bien', 'Dicen que hay una máscara de oro…', '¿Qué encontraste hoy?']},
-  {n: 'Huesos', x: 22.8, z: -36.2, a: FRENTE, look: {cabeza: 'vaquero', cuerpo: 'rcamu', espalda: 'mochila'}, di: ['Podés cavar en toda la arena, pero donde hay una X siempre sale algo', 'La arena se vuelve a tapar en un rato', 'A veces aparece ropa enterrada']},
+  {n: 'Huesos', x: 22.8, z: -36.2, a: FRENTE, look: {cabeza: 'vaquero', cuerpo: 'rcamu', espalda: 'mochila'}, di: ['Podés cavar en cualquier parte de la arena', 'La arena se vuelve a tapar en un rato', 'A veces aparece ropa enterrada']},
   {n: 'Hilda', x: 4.4, z: .55, a: FRENTE, s: 'tienda', look: {cabeza: 'monote', cuello: 'perlas', cuerpo: 'vestidoaz'}, di: ['¡Bienvenido! Mirá tranquilo', 'Los disfraces están allá', 'Si no tenés para comprar, probá pescar']}];
 for (const v of VECINOS) if (!v.s) FIJOS_R.push([v.x, v.z, .32]);
