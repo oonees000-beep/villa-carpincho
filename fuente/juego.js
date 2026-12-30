@@ -31,7 +31,8 @@ import {abrirMapa,prepararMapa,refrescaMapa,icono,ICO} from './mapa.js';
 const $=i=>document.getElementById(i),K='#3a2219',TAU=Math.PI*2,rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 // Los carpinchos se animan siempre. Si el sistema pide menos movimiento, solo se calma lo decorativo, y se puede prender en Gestos.
 const menos=matchMedia('(prefers-reduced-motion: reduce)');let efec=null;try{efec=localStorage.getItem('villa-carpincho-efectos')}catch(e){}
-const calm={get matches(){return efec===null?menos.matches:efec==='0'}},verFx=()=>document.documentElement.classList.toggle('calma',calm.matches);verFx();menos.addEventListener?.('change',verFx);
+let menosYa=menos.matches;menos.addEventListener?.('change',()=>{menosYa=menos.matches});
+const calm={get matches(){return efec===null?menosYa:efec==='0'}},verFx=()=>document.documentElement.classList.toggle('calma',calm.matches);verFx();menos.addEventListener?.('change',verFx);
 /* ---------- datos ---------- */
 const N1=['Yuyo','Chipá','Camalote','Totora','Irupé','Tereré','Ceibo','Junco','Mburucuyá','Pastito','Laguna','Bizcocho'],N2=['Veloz','Tranqui','Nadador','Mojado','Matero','Valiente','Saltarín','Remolón','Curioso','Risueño'];
 const EMO=['Saltar','Bailar','Saludar','Siesta','Reír','Aplaudir','Girar','Tomar mate'],DUR=[1.560,5.250,2.600,9,2.600,2.400,1.600,4.800,/* cavar y pescar, que no están en la lista */2.200,9e3];
@@ -224,7 +225,7 @@ const callados=new Set();const renglon=(n,t,k,c)=>{const o=$('log'),d=document.c
 const PM=new Map(),MANCHA=new T.CircleGeometry(.36,18).rotateX(-Math.PI/2),MANCHAM=new T.MeshBasicMaterial({color:0x2a3a1a,transparent:true,opacity:.24,depthWrite:false});
 const hayLugar=(q,x,z)=>{const b=q.b;if(b&&(x<b[0]||x>b[1]||z<b[2]||z>b[3]))return false;if(q.cerca)for(const o of q.cerca(x,z))if(o.length===3?Math.hypot(x-o[0],z-o[1])<o[2]+.2:Math.hypot(Math.max(0,Math.abs(x-o[0])-o[2]),Math.max(0,Math.abs(z-o[1])-o[3]))<.2)return false;return true};
 const siguen=(dt,s,q)=>{const V=new Set();for(const a of actors()){const k=a===me?S.pet:a.mas;if(!k)continue;V.add(a);let p=PM.get(a);if(p&&(p.k!==k||p.s!==s)){p.o.removeFromParent();PM.delete(a);p=null}
-  if(!p){if(a!==me&&a.av&&!a.av.o.visible)continue;const m=mascota(k);if(!m)continue;m.traverse(e=>{e.castShadow=false});const o=new T.Group(),b=new T.Mesh(MANCHA,MANCHAM);b.position.y=.035;o.add(b,m);m.scale.setScalar(.7);s.add(o);p=SI.nace({k,s,o,m,b,ph:rnd(0,6),...SI.prepara(k,m)},a);PM.set(a,p)}
+  if(!p){if(a!==me&&a.av&&!a.av.o.visible)continue;const m=mascota(k);if(!m)continue;m.traverse(e=>{e.castShadow=false});const o=new T.Group(),b=new T.Mesh(MANCHA,MANCHAM);b.position.y=.035;o._mancha=b;o.add(b,m);m.scale.setScalar(.7);s.add(o);p=SI.nace({k,s,o,m,b,ph:rnd(0,6),...SI.prepara(k,m)},a);PM.set(a,p)}
   p.o.visible=!a.oc&&(!a.av||a.av.o.visible);const mo=!!(q.wet&&q.wet(p.x,p.z));SI.anda(p,a,dt,T0,{corre:a.run,alto:(a===me?me.pk&&me.h:a.yy)>.5,emo:a.emo,libre:(x,z)=>hayLugar(q,x,z),agua:mo,hondo:q.ba?aguaEn(q,p.x,p.z)-.12:-.16,piso:q.deck&&q.deck(p.x,p.z)?.33:0,calma:calm.matches})}
  for(const[a,p]of PM)if(!V.has(a)||p.s!==s){p.o.removeFromParent();PM.delete(a)}};
 /* los carteles y pines se pintan una vez y después se copian: escribir letras en cada cuadro es de lo más caro en un celular */
