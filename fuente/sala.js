@@ -14,11 +14,12 @@ export const sala = (duenio, casa) => {
       if (o.t === 'c') { const j = [], u = []; for (const [i, q] of o.u) { if (i === s.yo) continue; const v = otros.get(i), e = v ? { ...v, ...q } : q; (v ? u : j).push(peer(i, e)); otros.set(i, e); if (e.t) { const { t: _, ...r } = e; otros.set(i, r); } } const x = o.x.filter(i => otros.delete(i)).map(i => peer(i, {})); if (oir && (x.length || j.length || u.length)) oir({ left: x, joined: j, updated: u }); }
     };
     s.onerror = () => {};
-    s.onclose = e => { if (ws !== s) return; ws = null; clearTimeout(olvido); if (e.code === 4004 || e.code === 4005) { dormido = e.code === 4005 || dormido; echado = e.code === 4005; vaciar(); estado && estado(false); return; } olvido = setTimeout(() => { vaciar(); estado && estado(false); }, dormido ? 0 : 6000); if (e.code === 4002) tarda = 30000; if (!dormido) { t0 = setTimeout(abrir, tarda * (.7 + Math.random() * .6)); tarda = Math.min(tarda * 2, 30000); } };
+    s.onclose = e => { if (ws !== s) return; ws = null; clearTimeout(olvido); if (e.code === 4004 || e.code === 4005) { dormido = true; echado = e.code === 4005; vaciar(); estado && estado(false); return; } olvido = setTimeout(() => { vaciar(); estado && estado(false); }, dormido ? 0 : 6000); if (e.code === 4002) tarda = 30000; if (!dormido) { t0 = setTimeout(abrir, tarda * (.7 + Math.random() * .6)); tarda = Math.min(tarda * 2, 30000); } };
   };
   const dormir = v => { if (echado || dormido === v) return; dormido = v; if (v) { clearTimeout(t0); ws && ws.close(1000); } else { tarda = 400; abrir(); } };
   // sin jugar, se desconecta para no gastar el plan gratis
   let oculto; document.addEventListener('visibilitychange', () => { clearTimeout(oculto); if (document.hidden) oculto = setTimeout(dormir, 20000, true); else { act = Date.now(); dormir(false); } });
+  addEventListener('pagehide', () => { if (ws) dormir(true); }); addEventListener('pageshow', e => { if (e.persisted) dormir(false); }); // al cerrar la página, avisa en el acto
   for (const n of ['pointerdown', 'keydown']) addEventListener(n, () => { act = Date.now(); if (!document.hidden) dormir(false); }, true);
   setInterval(() => { if (Date.now() - act > 600000) dormir(true); }, 15000);
   return {

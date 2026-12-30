@@ -103,12 +103,14 @@ const casaA = (j, k) => { if (k) j.p.h = k; enviar(j.ws, { t: 'mia', k, g: casas
 const darCasa = async (j, antes) => { const va = !pide() || !!j.cta, c = await casas.ocupar(j.duenio, j.p.n, j.ip, antes, va); if (!c && !va) { if (j.cta) return darCasa(j, antes); j.sin = true; } return c; };
 const mudar = (j, o) => {
   if (typeof o.d !== 'string' || !/^[a-f0-9]{32}$/.test(o.d) || j.duenio) return void (j.duenio && darCasa(j).then(c => { if (c) { casaA(j, c); contarPuerta(j); } }).catch(() => { }));
-  const cod = j.p.f = amigos.codigo(o.d), d = j.duenio = createHash('sha256').update('casa:' + o.d).digest('hex').slice(0, 20); if (deFabrica(o.n)) j.p.n = o.n.slice(0, 3);
+  const cod = j.p.f = amigos.codigo(o.d), d = j.duenio = createHash('sha256').update('casa:' + o.d).digest('hex').slice(0, 20); unico(j); if (deFabrica(o.n)) j.p.n = o.n.slice(0, 3);
   admin.listo().then(() => { const b = admin.bloqueado(cod, j.cta, j.ip); if (b) return jefe.echar(j, b); j.mudo = Math.max(j.mudo || 0, admin.callado(cod)); j.mudoA = admin.callado(cod) > 0; return admin.llego(cod).then(() => admin.pendientes(cod)).then(L => { for (const q of L) enviar(j.ws, { t: 'buz', o: q }); }); }).catch(() => { });
   nombres.mio(cod).then(async q => { if (q) j.p.n = q.n; else j.p.n = await nombres.asignar(cod, deFabrica(j.p.n) ? j.p.n : [0, 0, 1]); j.fijo = true; enviar(j.ws, { t: 'nom', r: 'es', ...(q || { a: j.p.n }) }); return darCasa(j, o.casa); })
     .then(c => { trueque.pendiente(j).catch(() => { }); if (c) casas.firmar(d, cod); casaA(j, c); contarPuerta(j); perfil(j); listar(j); if (c) novedad(c); marcar(j); }).catch(() => { j.duenio = null; enviar(j.ws, { t: 'mia', k: null, err: 1 }); });
 };
 const avisar = () => { reloj ??= setTimeout(repartir, Math.max(12, RITMO - (Date.now() - ultimo))); };
+/* un jugador, un solo carpincho: si volvió a entrar, el que había quedado de antes se va en el acto (si era otra pestaña abierta, se desconecta) */
+const unico = j => { for (const [id, q] of [...gente]) if (q !== j && q.duenio && q.duenio === j.duenio) { const w = q.ws; sacar(id); q.ws = null; if (w) { w.close(4004, 'entró de nuevo'); setTimeout(() => w.terminate(), 3000); } } };
 const sacar = id => { const j = gente.get(id); if (!j) return; trueque.cortar(j); clearTimeout(j.adios); gente.delete(id); if (j.p.f && ![...gente.values()].some(q => q.p.f === j.p.f)) pozo.soltar(j.p.f); sucios.delete(id); idos.add(id); avisar(); if (!gente.size) { clearInterval(pulso); pulso = null; } };
 const latir = () => { for (const [id, j] of gente) { if (!j.ws) continue; if (!j.vivo) { j.ws.terminate(); continue; } j.vivo = false; j.ws.ping(); } };
 
@@ -126,7 +128,7 @@ wss.on('connection', (ws, req) => {
       if (!viejo && (gente.size >= MAX || [...gente.values()].filter(j => j.ip === ip).length >= MAX_IP)) return ws.close(4002, 'lleno');
       clearTimeout(espera); yo = id; const j = viejo || { p: {}, fichas: 40, t: Date.now(), desde: Date.now() }; clearTimeout(j.adios); const antes = j.ws; j.ws = ws; j.ip = ip; j.vivo = true; j.z = o.z === 1; gente.set(id, j); idos.delete(id);
       if (antes && antes !== ws) antes.close(4004, 'otra pestaña');
-      if (o.p && typeof o.p === 'object') limpiar(j.p, o.p, j.fijo); pulso ??= setInterval(latir, 25000); vigilar();
+      if (o.p && typeof o.p === 'object') limpiar(j.p, o.p, j.fijo); pulso ??= setInterval(latir, 12000); vigilar();
       enviar(ws, { t: 'h', yo: id, u: [...gente].filter(([i]) => i !== id).map(([i, q]) => [i, q.p]) }); sucios.add(id); avisar();
       cuenta.saluda(j); mudar(j, o); if (j.p.f && viejo) { trueque.pendiente(j).catch(() => { }); admin.pendientes(j.p.f).then(L => { for (const q of L) enviar(j.ws, { t: 'buz', o: q }); }).catch(() => { }); }
       admin.listo().then(() => { const a = admin.publico(); if (!a.chat || !a.cambios || a.mant || a.x > 1 || a.cartel) enviar(j.ws, a); }).catch(() => { });
