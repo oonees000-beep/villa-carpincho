@@ -213,12 +213,13 @@ export class Avatar {
     if (e === 8) { /* cavar: levanta la pala, la clava y tira la tierra */ const u = te / .48 % 1, w = sin(u * 6.2832); D.bx = .26; D.alx = -.75; D.arx = -.8; D.alz = -.16; D.arz = .2; S.alx = w * .55; S.arx = w * .5; S.bx = w * .16; S.by = abs(w) * .03; S.sy = -w * .05; D.hx = .12; rap = 20; }
     if (e === 9) { /* pescar: los dos brazos en la caña, tranquilo */ D.alx = -.42; D.arx = -.78; D.arz = .42; D.alz = -.05; S.alx = sin(te * 1.7) * .035; S.bz = sin(te * .9) * .02; D.hy = sin(te * .5) * .16 + .1; D.hx = .1; rap = 9; }
     if (e === 7) { const w = ss(.2, .6, te % 2.4) * (1 - ss(1.5, 1.9, te % 2.4)); D.alx = -1.2 - .85 * w; D.alz = -.5; D.hx = -.05 - .22 * w; D.bx = -.05 * w; shut = shut || w > .8; D.arx = -.2; rap = 9; }
+    const bici = !!o.bici; if (bici) { /* en bici: sentado, las manos en el manubrio y las patas pedaleando */ const p = this.fase * .8; D.by = .74; D.bx = .2; D.hx = -.16; D.alx = D.arx = -1.2; D.alz = -.12; D.arz = .12; D.llz = .1; D.lrz = -.1; D.llx = D.lrx = -.62; S.llx = sin(p) * .42; S.lrx = -S.llx; S.bz = -this.giro * .3; add = 0; if (j) this.aire = false; rap = 18; }
     if (o.fijo) { Object.assign(D, o.fijo); rap = 1e7; shut = false; }
-    if (this.look.mano && e < 0 && !o.swim) { D.alx = Math.min(D.alx, -.28); D.alz = Math.max(D.alz, .02); }
+    if (this.look.mano && e < 0 && !o.swim && !bici) { D.alx = Math.min(D.alx, -.28); D.alz = Math.max(D.alz, .02); }
     if (this.seco < .75 && !o.swim && !calm) { const w = 1 - this.seco / .75; S.bg = sin(t * 46) * .3 * w; S.hz = (S.hz || 0) + sin(t * 46 + .7) * .22 * w; S.alz = (S.alz || 0) + .5 * w; S.arz = (S.arz || 0) - .5 * w; }
     const q = this.sa, M = m(rap), v = n => { q[n] = q[n] === undefined ? D[n] : q[n] + (D[n] - q[n]) * M; return q[n] + (S[n] || 0); };
     // paso: patas que se levantan, caderas y hombros cruzados, cabeza que compensa
-    this.vu = (this.vu || 0) + ((this.aire ? 1 : 0) - (this.vu || 0)) * m(24); if (this.aire) this.piso = false; const kp = o.swim ? 0 : k * (1 - this.vu), z = .72 + .28 * kr, lev = (.075 + .05 * kr) * kp, br = calm ? 0 : sin(t * 2.2) * .012 * (1 - k), sy = this.sq + (S.sy || 0) + br + (kp ? (abs(c2) - .55) * .035 * kp : 0);
+    this.vu = (this.vu || 0) + ((this.aire ? 1 : 0) - (this.vu || 0)) * m(24); if (this.aire || bici) this.piso = false; const kp = o.swim || bici ? 0 : k * (1 - this.vu), z = .72 + .28 * kr, lev = (.075 + .05 * kr) * kp, br = calm ? 0 : sin(t * 2.2) * .012 * (1 - k), sy = this.sq + (S.sy || 0) + br + (kp ? (abs(c2) - .55) * .035 * kp : 0);
     this.sa = q; r.position.set(0, v('by') + add + (.05 + .05 * kr) * abs(c2) * kp, 0); r.rotation.set(v('bx') + (.05 + .2 * kr) * kp, v('bg') + f * .07 * kp, v('bz') + c2 * .03 * kp - this.giro * .22 * k); r.scale.set(1 - sy * .55, 1 + sy, 1 - sy * .55);
     h.rotation.set(v('hx') - (.03 + .13 * kr) * kp + abs(f) * .03 * kp, v('hy') - f * .05 * kp + this.giro * .3 * k, v('hz') - c2 * .025 * kp);
     al.rotation.set(v('alx') - f * (this.look.mano ? .22 : z) * kp, 0, v('alz') + (.1 + .22 * kr) * kp); ar.rotation.set(v('arx') + f * z * kp, 0, v('arz') - (.1 + .22 * kr) * kp);

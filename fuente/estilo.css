@@ -129,3 +129,4 @@ dialog,#jc{border:4px solid #3a2219!important}.noche #jm div{background:#150e2c!
 .sinchat #log{display:none!important}
 /* excavación: cinco botones que entran en cualquier ancho, y la llegada a otra capa */
 #pzf button,#pzf button:not(:disabled):hover{width:min(68px,calc((100vw - 52px)/5))}@media(max-height:520px){#pzf button,#pzf button:not(:disabled):hover{width:53px}}.ami.tapa{background:#f3e9d8}.ami.tapa .nom b{color:#7b665b}.ami.capa .acc button{min-width:76px}#pzc.llega{animation:llega .45s ease-out}@keyframes llega{0%{opacity:0;scale:1.12}100%{opacity:1;scale:1}}
+#top .reg.bic{right:0;top:calc(100% + 133px);width:46px;height:44px}#top .reg.bic[hidden]{display:none}#top .reg.bic svg{width:34px;height:34px}#top .reg.bic[aria-pressed=true]{background:#ffc933}@media(max-height:480px){#top .reg.bic{right:148px;top:calc(100% + 9px);width:40px;height:40px}}

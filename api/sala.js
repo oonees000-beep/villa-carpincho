@@ -34,6 +34,7 @@ const limpiar = (p, q, fijo) => { // si eligió un nombre propio, manda ese
   if (typeof q.m === 'string' && /^[a-z]{0,12}$/.test(q.m)) p.m = q.m; // mascota que lo sigue
   if (q.l && typeof q.l === 'object') { const l = {}; for (const r of RANURAS) if (typeof q.l[r] === 'string' && /^[a-z]{2,12}$/.test(q.l[r])) l[r] = q.l[r]; p.l = l; }
   if (ent(q.c, -1, 3)) p.c = q.c;
+  if (ent(q.b, 0, 9)) p.b = q.b; // en qué bici anda (0, a pie)
   // ficha del carpincho: día en que llegó, récords, prendas y estado de ánimo
   if (Array.isArray(q.i) && q.i.length === 6 && q.i.every(v => ent(v, 0, 99999))) p.i = q.i.slice();
   if (LUGARES.has(q.s)) p.s = q.s;
