@@ -6,9 +6,10 @@ const H = 'villa:cambios', M = new Map(), VIDA = 25000, TOPE = 999999, LARGO = 1
 const leer = async f => { const s = guardado ? await redis('HGET', H, f) : M.get(f); return s ? JSON.parse(s) : null; };
 const anotar = async (a, x, b, y) => { if (guardado) await redis('HSET', H, a, JSON.stringify(x), b, JSON.stringify(y)); else { M.set(a, JSON.stringify(x)); M.set(b, JSON.stringify(y)); } };
 const borrar = async f => { if (guardado) await redis('HDEL', H, f); else M.delete(f); };
+const UTILES = new Set(['pala', 'palahie', 'palaoro', 'palafar', 'cana', 'canabam', 'canaace', 'canaoro']);
 const ent = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
 /* oferta: naranjas y hasta 12 cosas [tipo, cuál, cuántas]; r ropa y disfraces, m muebles y construcciones, b mascotas (bichos) */
-export const oferta = o => { if (!o || typeof o !== 'object' || !ent(o.n, 0, TOPE) || !Array.isArray(o.i) || o.i.length > LARGO) return null; const v = new Set(), i = []; for (const q of o.i) { if (!Array.isArray(q) || !['r', 'm', 'b'].includes(q[0]) || typeof q[1] !== 'string' || !/^[a-z]{2,12}$/.test(q[1]) || !ent(q[2], 1, q[0] === 'm' ? 99 : 1) || v.has(q[0] + q[1])) return null; v.add(q[0] + q[1]); i.push([q[0], q[1], q[2]]); } return { n: o.n, i }; };
+export const oferta = o => { if (!o || typeof o !== 'object' || !ent(o.n, 0, TOPE) || !Array.isArray(o.i) || o.i.length > LARGO) return null; const v = new Set(), i = []; for (const q of o.i) { if (!Array.isArray(q) || !['r', 'm', 'b'].includes(q[0]) || typeof q[1] !== 'string' || !/^[a-z]{2,12}$/.test(q[1]) || !ent(q[2], 1, q[0] === 'm' ? 99 : 1) || v.has(q[0] + q[1])) return null; v.add(q[0] + q[1]); /* las palas y las cañas son de cada uno: no se intercambian */ if (q[0] === 'r' && UTILES.has(q[1])) continue; i.push([q[0], q[1], q[2]]); } return { n: o.n, i }; };
 export const cambios = (gente, enviar) => {
   const pedidos = new Map(), aviso = (j, q, o = {}) => enviar(j.ws, { t: 'tr', q, ...o }), idDe = j => { for (const [i, q] of gente) if (q === j) return i; return null; };
   const otro = (s, j) => s.a === j ? s.b : s.a, lado = (s, j) => s.a === j ? 'a' : 'b';

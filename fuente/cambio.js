@@ -8,7 +8,7 @@ export const pedir = (k, p) => { if (!manda({tr: 'pedir', a: k})) op.toast('Para
 let espera = null; export const pedidoDe = k => { const t = pide.get(k); if (!t) return 0; const q = VIDA - (Date.now() - t); if (q <= 0) { pide.delete(k); return 0; } return q / VIDA; }, hayPedidos = () => pide.size > 0;
 export const responder = (k, si) => { if (!pide.delete(k)) return; suena(si ? 'pop' : 'cerrar'); manda({tr: si ? 'si' : 'no', a: k}); };
 /* ---------- qué tengo para dar ---------- */
-const mias = () => { const S = op.S; return {ropa: S.own.filter(k => op.IT[k] && op.IT[k][0] !== 'disfraz').map(k => ['r', k, 1]), disfraces: S.own.filter(k => op.IT[k] && op.IT[k][0] === 'disfraz').map(k => ['r', k, 1]), muebles: Object.keys(S.inv).filter(k => S.inv[k] > 0).map(k => ['m', k, S.inv[k]]), mascotas: S.pets.map(k => ['b', k, 1])}; };
+const mias = () => { const S = op.S; return {ropa: S.own.filter(k => op.IT[k] && op.IT[k][0] !== 'disfraz' && !op.esUtil(k)) /* las palas y las cañas no se intercambian */.map(k => ['r', k, 1]), disfraces: S.own.filter(k => op.IT[k] && op.IT[k][0] === 'disfraz').map(k => ['r', k, 1]), muebles: Object.keys(S.inv).filter(k => S.inv[k] > 0).map(k => ['m', k, S.inv[k]]), mascotas: S.pets.map(k => ['b', k, 1])}; };
 const nombre = ([t, k]) => t === 'r' ? op.IT[k]?.[1] : t === 'm' ? op.FU[k]?.[0] : op.MASCOTAS[k]?.[0], foto = ([t, k]) => t === 'r' ? op.fotoRopa(k) : t === 'm' ? op.fotoMueble(k) : op.fotoMasco(k), existe = q => !!nombre(q);
 const alcanza = o => { const S = op.S; return S.coins >= o.n && o.i.every(([t, k, n]) => t === 'r' ? S.own.includes(k) : t === 'b' ? S.pets.includes(k) : (S.inv[k] || 0) >= n); };
 /* ---------- mesa ---------- */
