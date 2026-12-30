@@ -32,8 +32,8 @@ export const detallesNorte = g => {
 
 /* ---------- cosas para encontrar ---------- [nombre, naranjas que dan, qué tan seguido sale, dónde] */
 export const HALL = {
-  h_hueso: ['Huesito', 5, 13, 'arena'], h_moneda: ['Moneda antigua', 8, 24, 'arena'], h_vasija: ['Vasija de barro', 14, 17, 'arena'], h_escara: ['Escarabajo de jade', 28, 9, 'arena'], h_collar: ['Collar del faraón', 50, 5, 'arena'], h_gema: ['Rubí del desierto', 75, 2.5, 'arena'], h_mascara: ['Máscara dorada', 160, .8, 'arena'],
-  h_bota: ['Bota vieja', 1, 8, 'pez'], h_mojarra: ['Mojarra', 5, 34, 'pez'], h_trucha: ['Trucha', 9, 26, 'pez'], h_salmon: ['Salmón', 15, 17, 'pez'], h_linterna: ['Pez linterna', 28, 8, 'pez'], h_dorado: ['Pez dorado', 45, 4.5, 'pez'], h_cristal: ['Pez de cristal', 90, 2, 'pez']};
+  h_hueso: ['Huesito', 5, 13, 'arena'], h_moneda: ['Moneda antigua', 8, 24, 'arena'], h_vasija: ['Vasija de barro', 14, 17, 'arena'], h_escara: ['Escarabajo de jade', 28, 7, 'arena'], h_collar: ['Collar del faraón', 50, 3, 'arena'], h_gema: ['Rubí del desierto', 75, 1.5, 'arena'], h_mascara: ['Máscara dorada', 160, .6, 'arena'],
+  h_bota: ['Bota vieja', 1, 8, 'pez'], h_mojarra: ['Mojarra', 5, 34, 'pez'], h_trucha: ['Trucha', 9, 26, 'pez'], h_salmon: ['Salmón', 15, 17, 'pez'], h_linterna: ['Pez linterna', 28, 6, 'pez'], h_dorado: ['Pez dorado', 45, 2.4, 'pez'], h_cristal: ['Pez de cristal', 90, .9, 'pez']};
 const pez = (a, b, c, o = {}) => k => { const y = .75, l = o.l || 1; k.sph(.5, a, [0, y, 0], [1.35 * l, .78, .5]); k.sph(.46, b, [.02, y - .1, .012], [1.25 * l, .62, .5]); k.sph(.3, a, [.42 * l, y + .02, 0], [1.05, .92, .82]);
   for (const s of [-1, 1]) k.sph(.26, c, [-.86 * l, y + s * .2, 0], [1.15, .62, .22], [0, 0, -s * .7]); k.sph(.24, c, [-.02, y + .38, 0], [1.5, .6, .2], [0, 0, .15]); k.sph(.17, c, [.1, y - .16, .27], [1.2, .62, .25], [.3, .3, -.5]); k.sph(.11, '#ffffff', [.5 * l, y + .1, .19]); k.sph(.062, '#170c0a', [.52 * l, y + .1, .275]); k.sph(.05, '#7a3a34', [.71 * l, y - .06, .06], [.6, .5, 1.4]);
   for (let i = 0; i < (o.p || 0); i++) k.sph(.045, c, [-.42 + i * .19, y + .12 + i % 2 * .1, .235 - Math.abs(i - 2) * .02]); if (o.x) o.x(k, y); };
