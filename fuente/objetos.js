@@ -57,7 +57,7 @@ Object.assign(MK, {
 });
 
 export const COSAS = {
-  silla: ['Silla', 40, 0], escritorio: ['Escritorio', 95, 0], biblio: ['Biblioteca', 130, 0], heladera: ['Heladera', 140, 0], cocina: ['Cocina', 135, 0], piano: ['Piano', 260, 0], tapete: ['Alfombra a cuadros', 55, 0], espejo: ['Espejo', 85, 0], puf: ['Puf', 50, 0],
+  pecera: ['Pecera', 350, 0], silla: ['Silla', 40, 0], escritorio: ['Escritorio', 95, 0], biblio: ['Biblioteca', 130, 0], heladera: ['Heladera', 140, 0], cocina: ['Cocina', 135, 0], piano: ['Piano', 260, 0], tapete: ['Alfombra a cuadros', 55, 0], espejo: ['Espejo', 85, 0], puf: ['Puf', 50, 0],
   reposera: ['Reposera', 70, 1], sombri: ['Sombrilla de playa', 75, 1], parrilla: ['Parrilla', 120, 1], fogata: ['Fogata', 65, 1], farol: ['Farol', 60, 1], banco: ['Banco de plaza', 70, 1], hamaca: ['Hamaca', 150, 1], fuente: ['Fuente', 240, 1], estanque: ['Estanque', 160, 1], carpa: ['Carpa', 170, 1], pozo: ['Pozo de deseos', 190, 1],
   arbolito: ['Naranjo', 90, 2], pinito: ['Pino', 80, 2], rosal: ['Rosal', 45, 2], huerta: ['Huerta', 85, 2], girasoles: ['Girasoles', 50, 2], cactus: ['Cactus', 40, 2], hongos: ['Hongos', 35, 2],
   gnomo: ['Gnomo', 60, 3], globos: ['Globos', 45, 3], estatua: ['Estatua de carpincho', 300, 3], cartel: ['Cartel de bienvenida', 55, 3], cofre: ['Cofre', 125, 3], tambor: ['Tambor', 75, 3], arco: ['Arcoíris', 200, 3], cucha: ['Cucha', 110, 3], pelotas: ['Pelota gigante', 65, 3]

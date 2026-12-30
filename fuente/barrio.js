@@ -1,4 +1,5 @@
 // Barrios 1 a 99, en tres zonas (prado, playa y nieve): una calle con 25 terrenos. Cada terreno es pasto, un cerquito bajo, el buzón y una cama de carpincho.
+import {llenar, nadar} from './pecera.js';
 import {banco, farol} from './adornos.js';
 import {T, Kit, kit, toon, tex, FIRME, VC, INK2, INK1, rnd, lamp, BUILD, furniture} from './escena.js';
 import {mergeGeometries, mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -98,11 +99,12 @@ const armar = (s, n) => {
   const M2 = Array(25).fill(null); s.muebles = M2; s.suelta = () => s.propio.forEach(o => o.dispose());
   s.lote = (l, casa, mia) => { cerco.color(l, casa ? CERCOS[casa[2]] || '#fff' : '#cfe8b4'); caja.color(l, mia ? '#ffc93c' : casa ? c : '#e9e2dc');
     const B = cama(l, casa); nidos.mueve(l, B ? B[0] : LOTES[l][0], B ? B[1] : LOTES[l][1], B ? B[2] * Math.PI / 4 : 0, B ? 1 : 1e-4); (M2[l] || []).forEach(o => o.removeFromParent());
-    const [cx, cz] = LOTES[l]; M2[l] = (casa ? casa[1].filter(q => q[0] !== 'nido') : []).map(([k, x, z, g]) => { const o = furniture(k); if (!o) return null; o.scale.setScalar(.8); o.rotation.y = deFrente(k, g) * Math.PI / 4; o.position.set(cx + Math.max(-MX, Math.min(MX, x)), 0, cz + Math.max(-MZ, Math.min(MZ, z))); s.add(o); return o; }).filter(Boolean);
+    const [cx, cz] = LOTES[l]; M2[l] = (casa ? casa[1].filter(q => q[0] !== 'nido') : []).map(([k, x, z, g, p]) => { const o = furniture(k); if (!o) return null; if (k === 'pecera') llenar(o, p); o.scale.setScalar(.8); o.rotation.y = deFrente(k, g) * Math.PI / 4; o.position.set(cx + Math.max(-MX, Math.min(MX, x)), 0, cz + Math.max(-MZ, Math.min(MZ, z))); s.add(o); return o; }).filter(Boolean);
     const a = casa ? casa[3] | 0 : 0, v = CI[l]; if (v && v.a !== a) { v.o.removeFromParent(); v.ME.forEach(e => e[2]?.dispose()); CI[l] = null; } if (a && !CI[l]) { const q = CI[l] = cierre(a, c); q.o.position.set(cx, 0, cz); s.add(q.o); if (v) { q.k = v.k; q.ab = v.ab; } else q.k = 0; } if (CI[l]) M2[l].forEach(o => { o.visible = CI[l].k < 1; }); };
   /* k: 1 tapada, 0 a la vista. Tapada se ve de afuera; adentro desaparece entera, también el portón. ab: el portón, que se abre solo a los que pueden pasar */
   s.puertas = (dt, tapa, abre, quieto) => { let cambio = false; for (let l = 0; l < 25; l++) { const q = CI[l]; if (!q) continue; const K = tapa(l) ? 1 : 0, A = abre(l) ? 1 : 0; if (q.k === K && q.ab === A && q.listo) continue; const d = quieto ? 1 : Math.min(dt, .05) / .3; q.listo = 1; cambio = true; q.k = K > q.k ? Math.min(K, q.k + d) : Math.max(K, q.k - d); q.ab += (A - q.ab) * (quieto ? 1 : 1 - Math.exp(-dt * 11)); if (Math.abs(q.ab - A) < .01) q.ab = A;
     desvanece(q, q.k * q.k * (3 - 2 * q.k)); q.H.forEach(h => { const e = h.userData.e; h.rotation.y = (e > 0 ? Math.PI : 0) + e * -1.75 * q.ab; }); q.cd.visible = q.ab < .06; for (const o of M2[l] || []) o.visible = q.k < 1; } return cambio; };
+  s.nada = (t, x) => { for (let l = 0; l < 25; l++) if (Math.abs(LOTES[l][0] - x) < 34) nadar(M2[l] || [], t); };
   s.tapado = l => !!CI[l] && CI[l].k > .5;
 };
 for (let n = 1; n <= BARRIOS; n++) BUILD['b' + n] = s => armar(s, n);

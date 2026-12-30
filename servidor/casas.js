@@ -10,7 +10,7 @@ const meter = (k, c) => { casas.set(k, c); if (!c.m) deQuien.set(c.o, k); };
 const cargar = () => cargado ??= (async () => { if (!guardado) return; const a = await redis('HGETALL', H); for (let i = 0; i < a.length; i += 2) try { const c = JSON.parse(a[i + 1]); if (/^\d+-\d+$/.test(a[i]) && c.o) meter(a[i], c); } catch { } })().catch(e => { cargado = null; throw e; });
 const num = (v, a, b) => Number.isFinite(v) ? Math.round(Math.max(a, Math.min(b, v)) * 100) / 100 : 0;
 /* cada mueble: [cuál, x, z, giro de 0 a 7] medido desde el centro del terreno */
-export const muebles = f => Array.isArray(f) ? f.slice(0, 25).filter(m => Array.isArray(m) && typeof m[0] === 'string' && /^[a-z]{2,12}$/.test(m[0])).map(m => [m[0], num(m[1], -3.4, 3.4), num(m[2], -2.6, 2.6), Number.isInteger(m[3]) ? (m[3] % 8 + 8) % 8 : 0]) : [];
+export const muebles = f => Array.isArray(f) ? f.slice(0, 25).filter(m => Array.isArray(m) && typeof m[0] === 'string' && /^[a-z]{2,12}$/.test(m[0])).map(m => [m[0], num(m[1], -3.4, 3.4), num(m[2], -2.6, 2.6), Number.isInteger(m[3]) ? (m[3] % 8 + 8) % 8 : 0, /* los peces de la pecera */ ...(m[0] === 'pecera' && typeof m[4] === 'string' && /^[mtsldc]{1,5}$/.test(m[4]) ? [m[4]] : [])]) : [];
 const color = c => Number.isInteger(c) && c >= 0 && c < 6 ? c : 0;
 const partes = k => k.split('-').map(Number);
 /* la puerta (a): 0 entra cualquiera, 1 amigos e invitados, 2 solo invitados, 3 nadie más que el dueño. i: códigos de los invitados; y: código público del dueño */
