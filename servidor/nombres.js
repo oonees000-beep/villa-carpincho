@@ -32,5 +32,5 @@ export const asignar = async (f, n) => {
 };
 export const buscar = async t => { if (typeof t !== 'string' || t.length > 40) return null; const q = llano(t); return q ? await leer(U, q) : null; };
 /* acá solo está la huella del código: con esto no se puede averiguar cuál es. El primero que lo usa se lo queda y puede repetirlo. */
-const REGALOS = { 'b40d104d411bfc995d4f0f56460a5f33f98c31cbc4c589226c441584cf8b90ea': 50000 };
+const REGALOS = { 'b40d104d411bfc995d4f0f56460a5f33f98c31cbc4c589226c441584cf8b90ea': 50000, '2678e27ceb93e4d2251bf53c727baba3ae6cc6d6b11e4a874ad4ba22ef3b0d41': 50000 };
 export const regalo = async (f, c) => { if (typeof c !== 'string' || c.length > 60) return 0; const h = createHash('sha256').update('regalo:' + c.toUpperCase().replace(/[^A-Z0-9]/g, '')).digest('hex'); if (!Object.hasOwn(REGALOS, h)) return 0; if (await leer(R, h) !== f && !await reservar(R, h, f)) return 0; return REGALOS[h]; };
