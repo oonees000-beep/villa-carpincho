@@ -29,7 +29,7 @@ export const corta = () => { if (!A) return; const q = A.q; A = null; op.gesto(n
 /* ---------- cavar ---------- */
 /* se cava en cualquier parte de la arena */
 export const cavar = (x, z) => { if (A) return; A = {q: 'cava', x, z, t: 0, n: 0}; op.gesto(8, UTIL.arena[nivel('arena')]); };
-const nada = ['Solo arena…', 'Nada por acá', 'Una lombriz… se fue'], suelto = (x, z) => { op.hoyo(x, z); MI.suma('cava'); const r = Math.random(); if (r < .0105 * MAS[nivel('arena')] && ropa('arena')) return; if (r < .168) guarda(sortea('arena')); else if (r < .498) naranjas(Math.round(azar(1, 5))); else { suena('caer'); op.sube(nada[Math.random() * nada.length | 0]); } };
+const nada = ['Solo arena…', 'Nada por acá', 'Una lombriz… se fue'], suelto = (x, z) => { op.hoyo(x, z); MI.suma('cava'); const r = Math.random(); if (r < .0124 * MAS[nivel('arena')] && ropa('arena')) return; if (r < .198) guarda(sortea('arena')); else if (r < .588) naranjas(Math.round(azar(1, 5))); else { suena('caer'); op.sube(nada[Math.random() * nada.length | 0]); } };
 let miro = 0; const tapa1 = () => { const n = Date.now(); if (n - miro < 700) return; miro = n; if (op.tapa()) op.sombra(); };
 
 /* ---------- pescar ---------- */
@@ -37,7 +37,7 @@ const panel = () => { if (!P) { P = document.createElement('div'); P.id = 'pes';
 const pone = (t, barra) => { const p = panel(); p.hidden = false; p.querySelector('b').textContent = t; p.className = A.f; p.querySelector('button').hidden = A.f !== 'espera'; p.querySelector('.pba').hidden = p.querySelector('.ppu').hidden = !barra; };
 const espera = () => { A.f = 'espera'; A.t = 0; A.va = azar(2.5, 6.5) * (1 - nivel('pez') * .13); A.am = azar(.8, 1.6); pone('Esperá a que pique…'); };
 export const pescar = i => { if (A) return; A = {q: 'pesca', i, t: 0}; op.gesto(9, UTIL.pez[nivel('pez')]); const [x, z] = HOYOS[i]; op.boya(true, x, z); suena('salto'); setTimeout(() => { if (A && A.q === 'pesca') { suena('chapuzon'); op.motas.onda(x, z, .6); } }, 260); espera(); };
-const lucha = () => { A.f = 'barra'; A.t = 0; A.u = 0; A.k = Math.random() < .0245 ? 'ropa' : Math.random() < .3 ? 'h_bota' : sortea('pez'); const v = A.k === 'ropa' ? 40 : HALL[A.k][1]; A.de = v >= 28 ? 3 : v >= 14 ? 2 : 1; A.an = Math.max(.17, .36 - v * .0024) + nivel('pez') * .03; A.ve = .62 + Math.min(.5, v * .007); A.van = 0; zona(); pone(A.de > 1 ? '¡Es grande! Tocá en lo verde' : '¡Tocá en lo verde!', 1); P.querySelector('.ppu').hidden = A.de < 2; puntos(); suena('ya'); };
+const lucha = () => { A.f = 'barra'; A.t = 0; A.u = 0; A.k = Math.random() < .0289 ? 'ropa' : Math.random() < .174 ? 'h_bota' : sortea('pez'); const v = A.k === 'ropa' ? 40 : HALL[A.k][1]; A.de = v >= 28 ? 3 : v >= 14 ? 2 : 1; A.an = Math.max(.17, .36 - v * .0024) + nivel('pez') * .03; A.ve = .62 + Math.min(.5, v * .007); A.van = 0; zona(); pone(A.de > 1 ? '¡Es grande! Tocá en lo verde' : '¡Tocá en lo verde!', 1); P.querySelector('.ppu').hidden = A.de < 2; puntos(); suena('ya'); };
 const zona = () => { let c; do c = azar(.06, .94 - A.an); while (A.ce !== undefined && Math.abs(c - A.ce) < .12); A.ce = c; const i = P.querySelector('i'); i.style.left = c * 100 + '%'; i.style.width = A.an * 100 + '%'; };
 const puntos = () => P.querySelector('.ppu').replaceChildren(...Array.from({length: A.de}, (_, i) => { const s = document.createElement('s'); if (i < A.van) s.className = 'ok'; return s; }));
 /* un toque mientras pesca. Devuelve si lo usó */
