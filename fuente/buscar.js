@@ -29,7 +29,7 @@ export const corta = () => { if (!A) return; const q = A.q; A = null; op.gesto(n
 /* ---------- cavar ---------- */
 /* se cava en cualquier parte de la arena */
 export const cavar = (x, z) => { if (A) return; A = {q: 'cava', x, z, t: 0, n: 0}; op.gesto(8, UTIL.arena[nivel('arena')]); };
-const nada = ['Solo arena…', 'Nada por acá', 'Una lombriz… se fue'], suelto = (x, z) => { op.hoyo(x, z); MI.suma('cava'); const r = Math.random(); if (r < .0124 * MAS[nivel('arena')] && ropa('arena')) return; if (r < .198) guarda(sortea('arena')); else if (r < .588) naranjas(Math.round(azar(1, 5))); else { suena('caer'); op.sube(nada[Math.random() * nada.length | 0]); } };
+const nada = ['Solo arena…', 'Nada por acá', 'Una lombriz… se fue'], suelto = (x, z) => { op.hoyo(x, z); MI.suma('cava'); const r = Math.random(); if (r < .0124 * MAS[nivel('arena')] && ropa('arena')) return; if (r < .35) guarda(sortea('arena')); else if (r < .74) naranjas(Math.round(azar(1, 5))); else { suena('caer'); op.sube(nada[Math.random() * nada.length | 0]); } };
 let miro = 0; const tapa1 = () => { const n = Date.now(); if (n - miro < 700) return; miro = n; if (op.tapa()) op.sombra(); };
 
 /* ---------- pescar ---------- */
