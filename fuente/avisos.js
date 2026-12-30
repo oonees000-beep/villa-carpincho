@@ -32,3 +32,15 @@ export const recibe = o => {
   else if (o.t === 'susp') { fuera = true; op.cierra(); if (o.sale) tapa('avi-susp', 'Saliste de la sala', o.m || 'Un administrador te sacó de la sala.', 'Volver a entrar', () => location.reload()); else tapa('avi-susp', 'Tu carpincho está suspendido', (o.m ? 'Motivo: ' + o.m + '. ' : '') + (o.hasta ? 'Podés volver el ' + cuando(o.hasta) + '.' : 'La suspensión no tiene fecha de fin.')); }
 };
 export const robot = () => ({A, cola, fila, fuera});
+/* ---------- versión nueva: el que dejó el juego abierto se queda con el mapa viejo hasta que recarga ---------- */
+const MIA = /[?&]v=(\w+)/.exec(import.meta.url)?.[1]; let miro = 0, dije = 0, tapado = 0; const VA = 'villa-carpincho-version';
+const recarga = v => { try { sessionStorage.setItem(VA, v); } catch (e) {} op.save(); setTimeout(() => location.reload(), 300); };
+const hayNueva = async vuelve => {
+  const n = Date.now(); if (!MIA || document.hidden || fuera || n - miro < 60000) return; miro = n;
+  let v = null; try { const r = await fetch('/', {cache: 'no-store'}); if (r.ok) v = /juego\.js\?v=(\w+)/.exec(await r.text())?.[1]; } catch (e) {} if (!v || v === MIA) return;
+  let ya = null; try { ya = sessionStorage.getItem(VA); } catch (e) {} // si ya recargó por esta misma y sigue igual, no insiste solo
+  if (ya !== v && vuelve && !op.ocupado() && !document.querySelector('dialog[open]')) return recarga(v);
+  if (n - dije < 12e5) return; dije = n; tarjeta({tit: '¡Hay una versión nueva!', txt: 'Actualizá el juego para ver los lugares y las cosas nuevas. Tu partida queda guardada.', bot: 'Actualizar', va: () => recarga(v)});
+};
+document.addEventListener('visibilitychange', () => { if (document.hidden) tapado = Date.now(); else hayNueva(tapado && Date.now() - tapado > 30000); }); setInterval(hayNueva, 300000, false);
+export const revisa = hayNueva;
