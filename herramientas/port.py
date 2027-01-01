@@ -7,7 +7,7 @@ with P() as p:
     g=c.new_page();g.set_default_timeout(90000);g.on('pageerror',lambda e:print('ERR',e.stack[:400]));g.goto('http://127.0.0.1:8200/#medir');g.click('#i-go');g.wait_for_selector('#load',state='detached')
     g.add_style_tag(content='#jh,#jb,#jn,#jc,#pzt,#pzh1,#pzen,#pzf,#pza{visibility:hidden!important}')
     g.evaluate("prueba.loadRopa()");g.wait_for_timeout(1500)
-    for j,T in(('nado',(5.5,7,8.5,10,11.5,13)),('naranjas',(6,8,10,12)),('torre',(1,1.6)),('saltarin',(4.5,6,7.5)),('licuados',(5,6,8)),('bloques',(4,))):
+    for j,T in(('nado',(5.5,7,8.5,10,11.5,13)),('naranjas',(6,8,10,12)),('torre',(1,1.6)),('saltarin',(4.5,6,7.5)),('sanguches',(5,6,8)),('bloques',(4,))):
         g.evaluate(f"prueba.jugar('{j}')");g.wait_for_timeout(500);g.evaluate("[...document.querySelectorAll('#jc button.go')].at(-1).click()");t0=0
         if j=='torre':
             g.wait_for_timeout(3500)

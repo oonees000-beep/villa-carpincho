@@ -7,7 +7,7 @@ import {furniture} from './escena.js';
 import {mascota, traer} from './mascotas.js';
 import {EST, libreDe, pintarParkour, armarParkour, SOLIDOS, TABLA} from './parkour.js';
 import {PORTAL, POZO, armarPortal, armarPozo, pintarPozo} from './portal.js';
-import {FUENTE, RX, RZ, SALTO, LICUADOS, BICHOS, CANTEROS, pintarPlaza, armarFuente, armarCanteros, armarSalto, armarLicuados, armarBichos} from './plaza.js';
+import {FUENTE, RX, RZ, SALTO, SANGUCHERIA, BICHOS, CANTEROS, pintarPlaza, armarFuente, armarCanteros, armarSalto, armarSangucheria, armarBichos} from './plaza.js';
 import {OASIS, HELADO, ARENAS, FIJOS_R, PUERTAS_R, MONEDAS_R, pisoNorte, detallesNorte, armarRegiones} from './regiones.js';
 import {PISTA, FIJOS_P, armarPista} from './pista.js';
 import {OESTE, FIJOS_V, PUERTAS_V, MONEDAS_V, SENDAS_V, despejado, pisoPueblo, armarPueblo} from './pueblo.js';
@@ -118,7 +118,7 @@ const bajo = (o, a) => (o.a = a, o), pasa = (o, v) => (o.v = v, o);
 const FIJOS = [
   ...SOLIDOS, ...FIJOS_R, ...FIJOS_P, ...FIJOS_V, [...PORTAL, 2.05], [...POZO, 2.7, 2.1], [POZO[0] + 3.1, POZO[1] + 1, .8],
   ...LOCALES.map(([x, z]) => [x, z, 1.9, 1.4]), ...CORRALES.map(([x, z, a, b]) => [x, z, a + .1, b + .1]), [CE.mascotas[0] + 2.55, CE.mascotas[1] + 1.2, .35], [CE.mascotas[0] + 2.4, CE.mascotas[1] - .1, .3], bajo([CE.muebles[0] + 2.7, CE.muebles[1] + 1.6, .5, .4], .42), [CE.obras[0] + 2.9, CE.obras[1] + 1.3, .55],
-  [...FUENTE, 2.5], ...CANTEROS.map(q => bajo([...q], .55)), [...SALTO, 1.3], [LICUADOS[0], LICUADOS[1], 1.25, .62], [BICHOS[0], BICHOS[1], 1.6, .8], [-15.4, -2.5, 2.75, .75], [-15.6, -1.05, 2.05, .75], // terminal y colectivo
+  [...FUENTE, 2.5], ...CANTEROS.map(q => bajo([...q], .55)), [...SALTO, 1.3], [SANGUCHERIA[0], SANGUCHERIA[1], 1.25, .62], [BICHOS[0], BICHOS[1], 1.6, .8], [-15.4, -2.5, 2.75, .75], [-15.6, -1.05, 2.05, .75], // terminal y colectivo
   [...CE.ropa, 1.9, 1.4], [...CE.torre, 1.25], [...CE.naranjas, .85, .5], // tienda, torre, puesto de naranjas
   ...NARANJOS.map(([x, z]) => [x, z, .3]), ...FAROLES.map(([x, z]) => [x, z, .1]), ...BANCOS.flatMap(q => huellaBanco(...q)).map(q => bajo(q, .5)),
   [CE.laguna[0] - 4.05, CE.laguna[1] + 1, .12], [CE.laguna[0] - 4.05, CE.laguna[1] - 1, .12], // arco de nado
@@ -148,7 +148,7 @@ export const PUERTAS = [
   {x: BICHOS[0], z: BICHOS[1] + 1.7, l: [BICHOS[0], 3.9, BICHOS[1]], h: [BICHOS[0] - 1.6, 0, BICHOS[1] - .8, BICHOS[0] + 1.6, 3.4, BICHOS[1] + .9], t: 'CapiBlast', game: 'bloques', k: 'juegos'},
   {x: LX - 4.5, z: LZ, l: [LX - 4.05, 3.05, LZ], h: [LX - 4.3, 0, LZ - 1.2, LX - .8, 2.9, LZ + 1.2], t: 'Carrera de nado', game: 'nado', k: 'juegos'},
   {x: SALTO[0], z: SALTO[1] + 1.9, l: [SALTO[0], 3.5, SALTO[1] - 1.1], h: [SALTO[0] - 1.4, 0, SALTO[1] - 1.3, SALTO[0] + 1.4, 3.2, SALTO[1] + 1.3], t: 'Carpincho saltarín', game: 'saltarin', k: 'juegos'},
-  {x: LICUADOS[0] + .2, z: LICUADOS[1] + 1.4, l: [LICUADOS[0], 4.7, LICUADOS[1]], h: [LICUADOS[0] - 1.3, 0, LICUADOS[1] - .6, LICUADOS[0] + 1.3, 4.2, LICUADOS[1] + .8], t: 'Puesto de licuados', game: 'licuados', k: 'juegos'}, ...PUERTAS_R, ...PUERTAS_V];
+  {x: SANGUCHERIA[0] + .2, z: SANGUCHERIA[1] + 1.4, l: [SANGUCHERIA[0], 4.7, SANGUCHERIA[1]], h: [SANGUCHERIA[0] - 1.3, 0, SANGUCHERIA[1] - .6, SANGUCHERIA[0] + 1.3, 4.2, SANGUCHERIA[1] + .8], t: 'Sanguchería', game: 'sanguches', k: 'juegos'}, ...PUERTAS_R, ...PUERTAS_V];
 /* monedas para buscar, una vuelta por día */
 export const MONEDAS = [[14.4, 9], [-11, -4.4], [-17, -3.6], [-14.6, -14], [-31, -22], [-32.4, -5], [-27.6, -10.4], [-13, -17], [-4, -21], [7.6, -20.6], [12, -17], [10.6, -9.6], [21.6, -17.4], [32.6, -23], [32.4, -5], [23, -9.6], [32.6, 3], [28, 7.6], [30, 13.4], [25, 25.4], [13.6, 18.4], [4, 25.4], [-13, 24.6], [-31, 23.6], [-25.6, 16.2], [-32, 6.6], [-20, 21], [7.3, 9.9], [-6.4, 14.6], [21.6, 12.6], ...MONEDAS_R, ...MONEDAS_V];
 
@@ -220,7 +220,7 @@ BUILD.mundo = (s, o) => {
     for (const a of [-1.5, 1]) { k.cyl(.33, .33, .2, '#2b2b3a', [x + a, .46, z + 1], [Math.PI / 2, 0, 0], 20); k.cyl(.33, .33, .2, '#2b2b3a', [x + a, .46, z - .3], [Math.PI / 2, 0, 0], 20); k.cyl(.15, .15, .22, '#e9edf2', [x + a, .46, z + 1.01], [Math.PI / 2, 0, 0], 14); } for (const a of [-.1, .8]) k.sph(.09, '#ffe9a8', [x + 1.78, .85, z + a]);
   }), -15.4, -1.4, 2.8, 5);
   zonas(s, k => { for (const [x, z] of FAROLES) farol(k, x, z); for (const q of BANCOS) banco(k, ...q); });
-  { const f = armarFuente(s); s.fuente = f; tapa(f.o, ...FUENTE, 1.5, 4); } zonas(s, armarCanteros); armarSalto(s); tapa(armarBichos(s), ...BICHOS, 1.7, 4); tapa(armarLicuados(s), ...LICUADOS, 1.5, 4); s.portal = armarPortal(s); tapa(s.portal.o, ...PORTAL, 2, 5); armarPozo(s); armarParkour(s); s.yacares = armarYacares(s);
+  { const f = armarFuente(s); s.fuente = f; tapa(f.o, ...FUENTE, 1.5, 4); } zonas(s, armarCanteros); armarSalto(s); tapa(armarBichos(s), ...BICHOS, 1.7, 4); tapa(armarSangucheria(s), ...SANGUCHERIA, 1.5, 4); s.portal = armarPortal(s); tapa(s.portal.o, ...PORTAL, 2, 5); armarPozo(s); armarParkour(s); s.yacares = armarYacares(s);
   // pajaritos de la torre
   s.birds = [[TX - 1.2, TZ + 1.6, '#ffc93c'], [TX + 1.1, TZ + 1.6, '#6fc0ff'], [TX + 1.4, TZ + .9, '#ff8f9d']].map(([x, z, c]) => { const b = bird(c); b.position.set(x, 0, z); s.add(b); return b; });
   // naranjal

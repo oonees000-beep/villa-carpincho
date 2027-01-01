@@ -104,8 +104,8 @@ def saltarin():
     M = ['F#5:1.5 A5:.5 D6 A5', 'F#5:1.5 E5:.5 D5:2', 'B5:1.5 A5:.5 G5 D5', 'E5:1.5 F#5:.5 E5:2', 'F#5:1.5 A5:.5 D6 E6', 'F#6:1.5 E6:.5 D6 B5', 'D6 B5 G5 B5', 'A5:3 -', 'B5:.75 D6:.75 G6:.5 F#6 D6', 'E6:.75 C#6:.75 A5:.5 E5:2', 'F#5:.75 A5:.75 C#6:.5 E6 C#6', 'D6:3 -', 'B5:.75 D6:.75 G6:.5 F#6 E6', 'C#6:.75 E6:.75 A6:.5 G6 E6', 'F#6:1.5 E6:.5 D6 A5', 'C#6:1 E6:1 A5:2']
     for i, m in enumerate(M): t.linea(kalimba if i < 8 else cajita, i, m, .5, .1, .5)
     t.ritmo(bombo, T16, 'X...X...X...X...', .6); t.ritmo(escobilla, T16, '....X.......X...', .9, .1); t.ritmo(platillo, T16, '..X...X...X...X.', .9, .3); return t
-# ---- Puesto de licuados: bossa fresquita
-def licuados():
+# ---- Sanguchería: bossa fresquita
+def sanguches():
     t = Tema(132, 16); C = ['C4 E4 G4 B4', 'C4 E4 G4 A4', 'D4 F4 A4 C5', 'G3 B3 F4 A4'] * 2 + ['F3 A3 C4 E4', 'F3 Ab3 C4 D4', 'E3 G3 B3 D4', 'A3 C#4 E4 G4', 'D4 F4 A4 C5', 'G3 B3 F4 A4', 'C4 E4 G4 B4', 'G3 B3 F4 A4']; B = ['C2', 'A1', 'D2', 'G1'] * 2 + ['F1', 'F1', 'E1', 'A1', 'D2', 'G1', 'C2', 'G1']
     for c, a in enumerate(C):
         for k in ((0, 1.5, 3) if c % 2 == 0 else (.5, 2, 3.5)): t.acorde(cuerda, c * 4 + k, a, .5, .27, .7, .25, .008)
@@ -136,4 +136,4 @@ def pozo():
     for c in T16: t.pon(gota, c * 4 + (2.75, 1.25, 3.5, .75)[c % 4], (900, 1200, 760, 1040)[c % 4], .2, .3, (-.7, .6, .2, -.4)[c % 4], 1.4)
     t.ritmo(bombo, T16, 'X.....x...X.....', .55); t.ritmo(aro, T16, '....x..x....X...', .3, .4, .5); t.ritmo(maraca, T16, 'x.X.x.X.x.X.x.X.', .55, -.4); return t
 for n, f in list(globals().items()):
-    if n in ('nado', 'naranjas', 'torre', 'saltarin', 'licuados', 'bloques', 'pozo') and (len(sys.argv) < 2 or n in sys.argv[1:]): DUR[n] = f().guarda(n)
+    if n in ('nado', 'naranjas', 'torre', 'saltarin', 'sanguches', 'bloques', 'pozo') and (len(sys.argv) < 2 or n in sys.argv[1:]): DUR[n] = f().guarda(n)

@@ -2,7 +2,7 @@
 import {T, kit, INK1, VC, Avatar, posar} from './escena.js';
 import {planta} from './mundo.js';
 const PI = Math.PI;
-let PL; const plantita = (t, c) => { PL ??= planta(); const m = VC.clone(); m.color.set(c); m.gradientMap = VC.gradientMap; return new T.Mesh(PL[t], m); };
+let PL; /* planta teñida: el color va en las hojas y el tronco queda marrón */ export const plantita = (t, c) => { PL ??= planta(); const q = PL[t].clone(), a = q.attributes.color = q.attributes.color.clone(), C = new T.Color(c); for (let i = 0; i < a.count; i++) { const x = a.getX(i), y = a.getY(i), z = a.getZ(i); if (z > x * .72) a.setXYZ(i, x * C.r, y * C.g, z * C.b); else a.setXYZ(i, Math.min(1, x * 1.15), y * 1.05, z); } return new T.Mesh(q, VC); };
 /* ---------- autos ---------- */
 const chasis = (c, c2, jefe) => kit(k => {
   k.box(1.5, .34, 3.05, c, [0, .5, 0], undefined, .15); k.sph(.74, c, [0, .56, 1.18], [.94, .46, 1.02]); k.box(1.62, .16, 2.3, '#3a3648', [0, .33, -.05], undefined, .06); k.box(1.72, .1, .34, c2, [0, .34, 1.78], undefined, .05);

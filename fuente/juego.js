@@ -19,7 +19,7 @@ import {fueraDeYacares,yacares} from './adornos.js';
 import {resolver,libre,ruta} from './paso.js';
 import {VECINOS,enArena} from './regiones.js';import * as BU from './buscar.js';import * as MI from './misiones.js';import './premios.js';
 import {PORTAL,POZO} from './portal.js';import {CAPAS} from './capas.js';
-import * as MJ from './juegos.js';import * as AU from './autos.js';import './locales.js';
+import * as MJ from './juegos.js';import * as AU from './autos.js';import './locales.js';import './sanguches.js';
 import * as PZ from './pozo.js';
 import * as CA from './cambio.js';
 import * as CU from './cuenta.js';
