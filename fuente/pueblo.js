@@ -81,9 +81,7 @@ export const BANDA = [
   {n: 'Riff', x: ESCENARIO[0] - 1.6, z: ESCENARIO[1] + .1, alza: .55, a: 0, banda: 1, look: {cabeza: 'boina', cara: 'sol', mano: 'guitarra'}, di: ['¡Este tema es nuevo!', '¡Uno, dos, tres!']},
   {n: 'Tambor', x: ESCENARIO[0] + 1.62, z: ESCENARIO[1] - .4, alza: .55, a: 0, banda: 1, look: {cabeza: 'gorra', cuerpo: 'rcamu'}, di: ['¡Pum, pum, chas!']}];
 export const VECINOS_V = [
-  {n: 'Turbo', x: -48.9, z: 7.9, a: .785, look: {cabeza: 'casco', cuerpo: 'campneg'}, di: ['¿Te animás a los 10 capítulos?', 'En los torneos elegís vos la dificultad', '¡Frená antes de la curva!']},
+  {n: 'Turbo', x: -49.4, z: 13.6, a: .785, look: {cabeza: 'casco', cuerpo: 'campneg'}, di: ['¿Te animás a los 10 capítulos?', 'En los torneos elegís vos la dificultad', '¡Frená antes de la curva!']},
   {n: 'Ollie', x: -43.6, z: 11.6, a: .785, look: {cabeza: 'gorraaz', cuerpo: 'rcamu', cara: 'sol'}, di: ['¡Mostrame un truco!', 'Caé derecho o perdés el combo']},
   {n: 'Pedal', x: -39.6, z: 4.7, a: .785, look: {cabeza: 'casco', cuello: 'bufanda'}, di: ['¡Bienvenido a Villa Rueda!', 'La bicicletería está en la calle de arriba', 'Hoy hay show en el escenario']}];
 VECINOS.push(...VECINOS_V, ...BANDA); for (const v of VECINOS_V) FIJOS_V.push([v.x, v.z, .32]);
-/* lo que todavía no abrió */
-for (const d of PUERTAS_V) if (d.game || d.arcade || d.autos) { d.pronto = 1; delete d.game; delete d.arcade; delete d.autos; }
