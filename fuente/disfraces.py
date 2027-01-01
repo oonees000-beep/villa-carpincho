@@ -1,5 +1,5 @@
 # Disfraces de cuerpo entero: enterito con capucha, de una sola pieza suave, pintada, con vivos y costuras.
-# Correr desde la raíz: python3 fuente/disfraces.py [nombres]  →  public/disfraces/<nombre>.json
+# Correr desde la raíz: python3 fuente/disfraces.py [nombres]  →  herramientas/modelos/disfraces/<nombre>.json
 import sys,os
 from bichos import *
 AD=(AB-AA)/np.linalg.norm(AB-AA);LA=np.linalg.norm(AB-AA)
@@ -275,5 +275,5 @@ def robot():
 if __name__=='__main__':
     os.makedirs('public/disfraces',exist_ok=True);tot=0
     for k in sys.argv[1:] or D_:
-        v,n,t,c,w,b=D_[k]();print(k,end=' ');o=pack(v,n,t,c);o['br']=w;o['cab']=b.o['cab'];o['cue']=b.o['cue'];f=f'public/disfraces/{k}.json';json.dump(o,open(f,'w'),separators=(',',':'));tot+=os.path.getsize(f)
+        v,n,t,c,w,b=D_[k]();print(k,end=' ');o=pack(v,n,t,c);o['br']=w;o['cab']=b.o['cab'];o['cue']=b.o['cue'];f=f'herramientas/modelos/disfraces/{k}.json';json.dump(o,open(f,'w'),separators=(',',':'));tot+=os.path.getsize(f)
     print(tot)

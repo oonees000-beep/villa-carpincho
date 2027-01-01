@@ -1,4 +1,5 @@
 // Mundo 3D con acabado de dibujo animado
+import {baja} from './compacto.js';
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {mergeGeometries, mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -23,7 +24,7 @@ const piel = conBrillo(toon({vertexColors: true})); VC.userData.linea = piel.use
 const COMUN = new Map([VC, INK2, INK1, INKF, piel].map(m => [m, {}])); export const propio = (m, tipo) => { const v = COMUN.get(m); if (!v) return m; if (!v[tipo]) { const c = v[tipo] = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; c.userData.de = m; } return v[tipo]; };
 
 /* ---------- mallas ---------- */
-const b64 = s => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a.buffer; };
+const b64 = s => { if (typeof s !== 'string') return s; const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a.buffer; };
 const unpack = o => {
   const g = new T.BufferGeometry(), q = new Uint16Array(b64(o.p)), p = new Float32Array(o.n * 3), m = new Int8Array(b64(o.m)), nn = new Float32Array(o.n * 3);
   for (let i = 0; i < o.n * 3; i++) { const k = i % 3; p[i] = o.lo[k] + q[i] / 65535 * (o.hi[k] - o.lo[k]); nn[i] = m[i] / 127; }
@@ -40,7 +41,7 @@ const UVS = {pantalon: [.9, .1, .75], short: [.9, .3, .55], medias: [.9, .1, .32
 /* disfraces: cada uno es una piel entera (fuente/disfraces.py) que se baja recién cuando alguien se lo pone */
 const TRAJES = {}, PIDE = {}; let alLlegar = () => {}; export const cuandoLlegue = f => { alLlegar = f; }; export const hayTraje = k => !!TRAJES[k];
 /* los que se arman acá mismo, sin bajar nada (premios.js) */ export const PIELES = {};
-export const traerTraje = k => PIDE[k] ??= PIELES[k] ? Promise.resolve().then(() => { TRAJES[k] = PIELES[k](); shots.clear(); tiras.clear(); alLlegar(k); }) : fetch(`disfraces/${k}.json?v=VERSION`).then(r => { if (!r.ok) throw Error(k); return r.json(); }).then(d => { const g = unpack(d), n = d.n, p = g.attributes.position, I = new Uint8Array(n * 4), W = new Float32Array(n * 4), s = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+export const traerTraje = k => PIDE[k] ??= PIELES[k] ? Promise.resolve().then(() => { TRAJES[k] = PIELES[k](); shots.clear(); tiras.clear(); alLlegar(k); }) : baja(`disfraces/${k}.bin?v=VERSION`).then(d => { const g = unpack(d), n = d.n, p = g.attributes.position, I = new Uint8Array(n * 4), W = new Float32Array(n * 4), s = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
   for (let i = 0; i < n; i++) { if (i >= d.br[0]) { I[i * 4] = i < d.br[1] ? 2 : 3; W[i * 4] = 1; continue; } const x = p.getX(i), y = p.getY(i), h = s(1.36, 1.62, y), l = p.getZ(i) < -.52 && y < 1.5 ? 0 : s(.62, .34, y), R = s(-.07, .07, x); I.set([0, 1, 4, 5], i * 4); W.set([Math.max(0, 1 - h - l), h, l * R, l * (1 - R)], i * 4); }
   g.setAttribute('skinIndex', new T.BufferAttribute(I, 4)); g.setAttribute('skinWeight', new T.BufferAttribute(W, 4)); const q = []; for (const [b, L] of [[1, d.cab], [0, d.cue]]) { if (L[0].length) q.push([b, arma(L[0], INKF)]); if (L[1].length) q.push([b, arma(L[1], null)]); }
   TRAJES[k] = {geo: g, q}; shots.clear(); tiras.clear(); alLlegar(k); }).catch(() => { setTimeout(() => delete PIDE[k], 5000); });
@@ -60,8 +61,8 @@ let FR = null, AT = null, EM = null; export const empeine = z => { if (!EM) retu
 export const panza = (x, y, g = .05) => lee(FR, x, y) + g, espalda = (x, y, g = .05) => -lee(AT, x, y) - g;
 /* la ropa grande baja después, sin demorar la entrada */
 let ROPAP; export const loadRopa = () => ROPAP ??= bajaRopa().catch(e => { ROPAP = null; throw e; });
-const bajaRopa = async () => { const r = await fetch(document.querySelector('link[href^="ropa.json"]')?.href || 'ropa.json'); if (!r.ok) throw Error('ropa.json'); const J = await r.json(); abrir(J, ['remera', 'campera', 'poncho', 'pantalon', 'short', 'medias', 'zapas', 'botas']); FR = J.frente; AT = J.atras; EM = J.empeine; shots.clear(); tiras.clear(); };
-export const load = async () => { const r = await fetch(document.querySelector('link[href^="carpincho.json"]')?.href || 'carpincho.json'); if (!r.ok) throw Error('carpincho.json'); M = await r.json(); abrir(M, ['cuerpo', 'copa', 'nube']); GEO.hoja = follaje(); };
+const bajaRopa = async () => { const J = await baja(document.querySelector('link[href^="ropa.bin"]')?.href || 'ropa.bin'); abrir(J, ['remera', 'campera', 'poncho', 'pantalon', 'short', 'medias', 'zapas', 'botas']); FR = J.frente; AT = J.atras; EM = J.empeine; shots.clear(); tiras.clear(); };
+export const load = async () => { M = await baja(document.querySelector('link[href^="carpincho.bin"]')?.href || 'carpincho.bin'); abrir(M, ['cuerpo', 'copa', 'nube']); GEO.hoja = follaje(); };
 /* copa de árbol: globos de hojas que se funden entre sí, con la luz de arriba ya puesta en el color */
 const follaje = () => { const L = [[0, .62, 0, .92], [.72, .1, .28, .74], [-.74, .06, .2, .76], [.18, -.02, .78, .74], [-.16, .02, -.78, .74], [.62, .05, -.56, .66], [-.58, .02, -.6, .64], [-.42, .1, .7, .62], [.42, .62, .4, .62], [-.46, .58, .22, .62], [0, -.42, 0, .86]];
   const b = new T.IcosahedronGeometry(1, 7); b.deleteAttribute('uv'); b.deleteAttribute('normal'); const g = mergeVertices(b, 1e-4), p = g.attributes.position, d = new T.Vector3(), C = new Float32Array(p.count * 3);
@@ -378,7 +379,7 @@ export const View = class {
     if (!S.n) { S.i = 1 - S.i; S.en.copy(S.va); const h = s.sun.shadow; h.map = {texture: at.depthTexture}; h.mapSize.set(c.w, c.h); h.matrix.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(S.cam.projectionMatrix).multiply(S.cam.matrixWorldInverse); }
   }
   draw(s) { const otra = s !== this.s, R = s.repe ??= new Repetidos(s), V = s.frente ??= new DeFrente(s), Q = s.cerquita ??= new Cerca(s), c = this.cam, n = ++this.cu; c.updateMatrixWorld(); const e = c.matrixWorld.elements, p = this.pan ??= {D: new T.Vector3(), U: new T.Vector3()}; p.D.set(e[0], e[1], e[2]); p.U.set(e[4], e[5], e[6]); p.x = p.D.dot(c.position); p.y = p.U.dot(c.position); p.A = c.right / c.zoom + .08; p.B = c.top / c.zoom + .08;
-    if (otra || this.pide || n % 90 === 0) { R.junta(); V.junta(); Q.junta(p); } if (otra) { if (this.s && this.s.sun) this.s.sun.shadow.map = null; this.s = s; } R.anda(c, this.at); const ven = Q.elige(p, n); s.matrixWorldAutoUpdate = false; if (s.sun && s.sun.castShadow) { this.sombrea(s, otra || !s.sun.shadow.map); } if (s.sun) { s.sun.target.position.set(0, 0, 0); s.sun.position.copy(this.luz[2]).multiplyScalar(26); s.sun.updateMatrixWorld(); s.sun.target.updateMatrixWorld(); }
+    /* el repaso del mundo va repartido: una parte cada 30 cuadros, no todo junto */ const re = otra || this.pide, tu = n % 90; if (re || tu === 0) R.junta(); if (re || tu === 30) V.junta(); if (re || tu === 60) Q.junta(p); if (otra) { if (this.s && this.s.sun) this.s.sun.shadow.map = null; this.s = s; } R.anda(c, this.at); const ven = Q.elige(p, n); s.matrixWorldAutoUpdate = false; if (s.sun && s.sun.castShadow) { this.sombrea(s, otra || !s.sun.shadow.map); } if (s.sun) { s.sun.target.position.set(0, 0, 0); s.sun.position.copy(this.luz[2]).multiplyScalar(26); s.sun.updateMatrixWorld(); s.sun.target.updateMatrixWorld(); }
     PAN = p; const {x: X, z: Z} = this.at, todo = s.children; V.pone(o => { const q = o.geometry; if (!q.boundingSphere) q.computeBoundingSphere(); const w = this.v.copy(q.boundingSphere.center).applyMatrix4(o.matrixWorld); return Math.abs(w.x - X) + Math.abs(w.z - Z) < 44; }, n); const K = s.manchas ??= new Manchas(s); K.pone(ven, this.at); s.children = ven; try { this.r.render(s, c); } finally { s.children = todo; V.saca(); K.saca(); s.matrixWorldAutoUpdate = true; PAN = null; } }
 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

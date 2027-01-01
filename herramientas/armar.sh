@@ -1,12 +1,26 @@
-cd /home/claude/juego && cp /home/claude/villa-carpincho/fuente/*.js /home/claude/juego/web/ && cd web && npx esbuild juego.js --bundle --minify --format=esm --alias:three/addons=../node_modules/three/examples/jsm --outfile=/home/claude/villa-carpincho/public/juego.js 2>&1 | grep -v '^$'
-cd /home/claude/villa-carpincho && node herramientas/catalogo.mjs /home/claude/juego/web public/catalogo.json
-cd /home/claude/villa-carpincho && sed -i "s/v=VERSION/v=$(cat public/bichos/*.json public/disfraces/*.json | sha256sum | cut -c1-10)/g; s/v=CLAROV/v=$(sha256sum public/claro.webp | cut -c1-10)/; s/v=BLOQUESV/v=$(sha256sum public/bloques.webp | cut -c1-10)/; s/v=PIOV/v=$(sha256sum public/pio.webp | cut -c1-10)/; s/v=PORTADASV/v=$(cat public/portadas/*.webp | sha256sum | cut -c1-10)/g; s/v=FOTOSV/v=$(sha256sum public/fotos.webp | cut -c1-10)/" public/juego.js && python3 - <<'P'
-# versión en el nombre: el navegador guarda el archivo y no lo vuelve a bajar hasta que cambia
-import hashlib,re
+# Arma public/juego.js y sus partes (public/j). Las partes llevan una huella en el nombre: si no cambian, nadie las vuelve a bajar.
+R=/home/claude/villa-carpincho; W=/home/claude/juego/web; h() { cat "$@" | sha256sum | cut -c1-10; }
+cd $R && rm -f $W/*.js && cp fuente/*.js $W/ && sed -i "s/v=VERSION/v=$(h public/bichos/*.bin public/disfraces/*.bin)/g; s/v=CLAROV/v=$(h public/claro.webp)/; s/v=BLOQUESV/v=$(h public/bloques.webp)/; s/v=PIOV/v=$(h public/pio.webp)/; s/v=PORTADASV/v=$(h public/portadas/*.webp)/g; s/v=FOTOSV/v=$(h public/fotos.webp)/; s/v=SONIDOSV/v=$(h public/sonidos/todos.bin)/" $W/*.js
+# tres.js está solo para que el motor 3D quede en su propia parte: casi nunca cambia, así que con cada versión nueva no se vuelve a bajar
+rm -rf /tmp/armado && cd $W && echo "export * from 'three';" > tres.js && npx esbuild juego.js tres.js --bundle --splitting --minify --format=esm --target=es2022 --alias:three/addons=../node_modules/three/examples/jsm --outdir=/tmp/armado --chunk-names=j/[name]-[hash] --metafile=/tmp/armado.json 2>&1 | grep -v '^$'
+cd $R && mkdir -p public/j && python3 - <<'P'
+import hashlib,re,os,shutil,json,subprocess
+A='/tmp/armado/';shutil.copy(A+'juego.js','public/juego.js');nuevas=set(os.listdir(A+'j'))
+for f in nuevas:shutil.copy(A+'j/'+f,'public/j/'+f)
+# se guardan también las partes de la versión publicada, por si alguien la tiene abierta
+viejas=set(x.split('/')[-1] for x in subprocess.run(['git','ls-tree','--name-only','HEAD','public/j/'],capture_output=True,text=True).stdout.split())
+for f in os.listdir('public/j'):
+    if f not in nuevas|viejas:os.remove('public/j/'+f)
+M=json.load(open('/tmp/armado.json'))['outputs'];e=next(v for k,v in M.items() if k.endswith('/juego.js'));L=[];P=[i['path'] for i in e['imports'] if i['kind']=='import-statement']
+while P:
+    p=P.pop()
+    if p in L:continue
+    L.append(p);P+=[i['path'] for i in M[p]['imports'] if i['kind']=='import-statement']
 s=open('public/index.html').read()
-import re as _r
-s=_r.sub(r'(<style id="ui">).*?(</style>)',lambda m:m.group(1)+open('fuente/estilo.css').read().strip()+m.group(2),s,flags=_r.S)
-for f in('juego.js','carpincho.json','ropa.json','fondo.webp','grupo.webp','logo.webp'):
+s=re.sub(r'(<style id="ui">).*?(</style>)',lambda m:m.group(1)+open('fuente/estilo.css').read().strip()+m.group(2),s,flags=re.S)
+s=re.sub(r'\n?<link rel="modulepreload" href="j/[^>]*>','',s);s=s.replace('<link rel="modulepreload" href="juego.js',''.join(f'<link rel="modulepreload" href="j/{p.split("/")[-1]}">\n' for p in L)+'<link rel="modulepreload" href="juego.js',1)
+for f in('juego.js','carpincho.bin','ropa.bin','fondo.webp','grupo.webp','logo.webp'):
     h=hashlib.sha256(open('public/'+f,'rb').read()).hexdigest()[:10];s=re.sub(re.escape(f)+r'(\?v=\w+)?',f'{f}?v={h}',s)
 open('public/index.html','w').write(s)
 P
+node herramientas/catalogo.mjs $W public/catalogo.json

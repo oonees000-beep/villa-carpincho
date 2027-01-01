@@ -2,7 +2,7 @@
 import * as T from 'three';
 /* La cámara mira siempre desde la misma esquina: la cara de atrás de una casa o un cerco no se ve nunca. Se le manda a la placa solo la que puede verse.
    Si algo gira, vuelve solo a su modelo completo; las sombras, las fotos y el mapa usan siempre el completo */
-const MIRA = new T.Vector3(1, 1, 1).normalize(), LIM = 24000, CANTO = 4e-6;
+const MIRA = new T.Vector3(1, 1, 1).normalize(), LIM = matchMedia('(pointer:coarse)').matches ? 7000 : 16000, CANTO = 4e-6;
 const ejes = (m, d) => { const e = m.elements; for (let i = 0; i < 9; i++) if (Math.abs(d[i] - e[i + (i / 3 | 0)]) > 1e-6) return false; return true; };
 const recorta = (g, mw, tinta, th) => {
   const M = new T.Matrix3().setFromMatrix4(mw); if (Math.abs(M.determinant()) < 1e-9) return null; const d = MIRA.clone().applyMatrix3(M.invert()).normalize(), {x: X, y: Y, z: Z} = d, P = g.attributes.position, N = g.attributes.normal, I = g.index.array, n = P.count, pa = P.array, na = N.array;

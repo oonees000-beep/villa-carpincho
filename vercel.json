@@ -37,7 +37,16 @@
       ]
     },
     {
-      "source": "/(juego\\.js|carpincho\\.json|ropa\\.json|(?:fondo|grupo|logo|fotos|bloques|pio)\\.webp)",
+      "source": "/j/(.*)",
+      "headers": [
+        {
+          "key": "cache-control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/(juego\\.js|carpincho\\.bin|ropa\\.bin|sonidos/todos\\.bin|portadas/[a-z]+\\.webp|(?:fondo|grupo|logo|fotos|bloques|pio|claro)\\.webp)",
       "has": [
         {
           "type": "query",

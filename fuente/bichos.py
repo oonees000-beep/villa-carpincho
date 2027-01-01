@@ -1,5 +1,5 @@
 # Mascotas: cada una es una sola piel suave, pintada, más ojos, nariz y boca apoyados en la superficie.
-# Correr desde la raíz: python3 fuente/bichos.py [nombres]  →  public/bichos/<nombre>.json
+# Correr desde la raíz: python3 fuente/bichos.py [nombres]  →  herramientas/modelos/bichos/<nombre>.json
 import sys,os
 from formas import *
 C=lambda s:np.array([int(s[i:i+2],16) for i in(1,3,5)])/255.
@@ -277,5 +277,5 @@ def cristalito():
 if __name__=='__main__':
     os.makedirs('public/bichos',exist_ok=True);tot=0
     for k in sys.argv[1:] or Z:
-        v,n,t,c,b=Z[k]();print(k,end=' ');o=pack(v,n,t,c);o['tinta']=b.tinta;o['liso']=b.liso;f=f'public/bichos/{k}.json';json.dump(o,open(f,'w'),separators=(',',':'));tot+=os.path.getsize(f)
+        v,n,t,c,b=Z[k]();print(k,end=' ');o=pack(v,n,t,c);o['tinta']=b.tinta;o['liso']=b.liso;f=f'herramientas/modelos/bichos/{k}.json';json.dump(o,open(f,'w'),separators=(',',':'));tot+=os.path.getsize(f)
     print(tot)

@@ -187,3 +187,12 @@ dialog:not(#md){zoom:var(--zz)}#pn{width:min(960px,calc((100vw - 20px - var(--il
 .mhb{padding:4px 11px 4px 8px;margin-bottom:7px}.mex{margin:2px 0 0}#pb:has(>.mhb)>.nota{margin-bottom:6px}
 }
 @media(max-height:322px) and (min-aspect-ratio:11/10){:root{--zz:.71}#load h1 img{width:min(18vw,24vh)}#mf button{padding:3px 9px;font-size:12px}#jc{padding-top:8px;padding-bottom:10px;justify-content:safe center}#jc h2,#jc>.pt+h2{font-size:21px;margin:0 0 2px}#jc p{font-size:13px;margin:2px 0}#jc .ay{font-size:12px;padding:4px 9px}#jc .nid{display:none}#jc .niv button{min-height:40px}#jc button:not(.niv button){min-height:38px}}
+
+.vol{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:800;font-size:15.5px}.vol span{flex:0 0 66px}.vol i{flex:0 0 44px;font-style:normal;text-align:right;color:#6b564b;font-variant-numeric:tabular-nums}
+.vol input{flex:1;min-width:0;width:0;height:44px;margin:0;padding:0;border:0;box-shadow:none;outline:0;background:none;-webkit-appearance:none;appearance:none;cursor:pointer;touch-action:pan-y}
+.vol input::-webkit-slider-runnable-track{box-sizing:border-box;height:14px;border-radius:9px;border:2.5px solid #3a2219;background:linear-gradient(90deg,#ffc933 var(--v),#f3e8dc var(--v))}
+.vol input::-moz-range-track{box-sizing:border-box;height:14px;border-radius:9px;border:2.5px solid #3a2219;background:linear-gradient(90deg,#ffc933 var(--v),#f3e8dc var(--v))}
+.vol input::-webkit-slider-thumb{-webkit-appearance:none;box-sizing:border-box;width:26px;height:26px;margin-top:-8.5px;border-radius:50%;border:2.5px solid #3a2219;background:#fffaf0}
+.vol input::-moz-range-thumb{box-sizing:border-box;width:26px;height:26px;border-radius:50%;border:2.5px solid #3a2219;background:#fffaf0}
+.vol input:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px #ffc933}.vol input:focus-visible::-moz-range-thumb{box-shadow:0 0 0 3px #ffc933}
+@media (max-height:500px){.vol{min-height:36px;font-size:12.5px;gap:6px}.vol span{flex-basis:48px}.vol i{flex-basis:34px}.vol input{height:36px}}
