@@ -1,7 +1,8 @@
 // El centro de la villa: la plaza redonda de baldosas, la fuente con el carpincho de piedra, los canteros y los puestos de los juegos nuevos.
+import {CENTRO} from './donde.js';
 import {maceta} from './adornos.js';
 import {T, tex, kit, GEO, INK1, waterT} from './escena.js';
-export const FUENTE = [-2, 0], RX = 8.8, RZ = 5.9, SALTO = [4.9, 11.2], LICUADOS = [14.8, 5.6], BICHOS = [10.6, 11.3];
+export const FUENTE = [-2, 0], RX = 8.8, RZ = 5.9, SALTO = CENTRO.salto, LICUADOS = CENTRO.licuados, BICHOS = CENTRO.bichos;
 const TAU = Math.PI * 2;
 /* baldosas en rondas, pintadas con el resto del piso */
 export const pintarPlaza = g => { const [X, Z] = FUENTE, e = (a, b, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(X, Z, a, b, 0, 0, 7); g.fill(); };

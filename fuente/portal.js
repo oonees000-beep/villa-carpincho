@@ -1,7 +1,8 @@
 // El portal roto de la plaza y la boca de la excavación. Las piezas aparecen a medida que se encuentran y brillan al prenderlas.
 import {T, kit, toon, INK1, INK2, GEO} from './escena.js';
+import {CENTRO} from './donde.js';
 import {CAPAS} from './capas.js';
-export const PORTAL = [-2.1, -9.2], POZO = [-7.2, 9.5];
+export const PORTAL = [-2.1, -9.2], POZO = CENTRO.pozo;
 const TAU = Math.PI * 2, R0 = 1.32, R1 = 1.92, CY = 2.35;
 const cuna = (() => { let q = null; return () => q ??= (() => { const s = new T.Shape(), a = -TAU / 24 + .035, b = -a; s.absarc(0, 0, R1, a, b, false); s.absarc(0, 0, R0, b, a, true); s.closePath(); const g = new T.ExtrudeGeometry(s, {depth: .5, bevelEnabled: true, bevelThickness: .05, bevelSize: .05, bevelSegments: 2, curveSegments: 6}); g.translate(0, 0, -.25); return g; })(); })();
 export const armarPortal = s => { const o = new T.Group(), arco = new T.Group(); o.position.set(PORTAL[0], 0, PORTAL[1]); o.rotation.y = .5;

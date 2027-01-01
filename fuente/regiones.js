@@ -1,4 +1,5 @@
 // Las regiones del norte: el desierto donde se cava, el lago helado donde se pesca, sus tiendas y los carpinchos que atienden.
+import {CENTRO} from './donde.js';
 import {T, kit, INK1, INK2, GEO, tex, prism} from './escena.js';
 export const HELADO = [-13, -38.5, 9.2, 5.5], ARENAS = [31.6, -39.6, 9.6, 6.4], OASIS = [44.4, -25.6, 3, 1.9];
 /* hoyos en el hielo: dónde están. Uno se para un poco al costado, mirando de frente */
@@ -81,7 +82,7 @@ export const armarRegiones = (s, o) => { // o: {pieza, zonas, house, marquesina,
 /* ---------- carpinchos que atienden ---------- s: dónde, a: hacia dónde miran, di: lo que dicen */
 const FRENTE = .785;
 export const VECINOS = [
-  {n: 'Mandarina', x: 9.3, z: -.75, a: FRENTE, look: {cabeza: 'paja', cuerpo: 'rnaranja'}, di: ['¡Naranjas fresquitas!', '¿Atajás todas las que caen?']},
+  {n: 'Mandarina', x: CENTRO.naranjas[0] - 1.5, z: CENTRO.naranjas[1] + .65, a: FRENTE, look: {cabeza: 'paja', cuerpo: 'rnaranja'}, di: ['¡Naranjas fresquitas!', '¿Atajás todas las que caen?']},
   {n: 'Nieves', x: PESCADERIA[0] + 1.2, z: PESCADERIA[1] + 2.15, a: FRENTE, look: {cabeza: 'lana', cuello: 'bufanda', cuerpo: 'campazul'}, di: ['¡Te compro todo lo que pesques!', 'El pez de cristal vale una fortuna', 'Buscá los hoyos en el hielo']},
   {n: 'Escarcha', x: -13.4, z: -42.2, a: FRENTE, look: {cabeza: 'gorrane', cuello: 'pverde', cuerpo: 'campneg', mano: 'cana'}, di: ['Shhh… que se espantan', 'Cuando pica, ¡tirá rápido!', 'Una vez saqué una bota']},
   {n: 'Duna', x: MERCADER[0] + 2.5, z: MERCADER[1] + 1.4, a: FRENTE, look: {cabeza: 'mago', cuello: 'dijestr', cuerpo: 'poncho'}, di: ['Compro reliquias y pago bien', 'Dicen que hay una máscara de oro…', '¿Qué encontraste hoy?']},
