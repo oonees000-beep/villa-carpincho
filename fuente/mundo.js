@@ -23,8 +23,8 @@ const SENDAS = [
   [2.2, curva([[-1.8, 3], [-1.6, 8], [-.4, 12], [-1, 16], [0, 24]], 40)],
   [2.3, curva([[-19, -8], [-14.6, -6.1], [-9, -5.7], [-2, -5.6], [5, -5.7], [13.4, -6]], 40)], // calle de las tiendas
   [1.4, curva([[.75, -5.6], [.75, -9], [.5, -12.4], [0, -16.4], [1.2, -21], [1.9, -26], [1.4, -31], [1.8, -33.4]], 50)],
-  [1.8, curva([[-14, -6], [-18, -7.2], [-22, -9], [-27, -13.4], [-32, -20]], 40)],
-  [1.8, curva([[-1.4, 11.6], [-6, 13.2], [-12, 13], [-18, 12.4], [-28, 12], [-50, 13]], 40)],
+  [1.8, curva([[-14, -6], [-18, -7.2], [-22, -9], [-25.6, -10.8], [-28.6, -12.8], [-31, -15.8], [-32, -20]], 40)],
+  [1.8, curva([[-1.4, 11.6], [-6, 13.2], [-12, 13], [-18, 12.4], [-28, 12], [-38, 12.4], [-46.6, 13]], 40)],
   [1.8, curva([[.6, -11.4], [8.4, -12.2], [17.4, -13], [26, -14.6], [31, -16.6]], 40)],
   [1.8, curva([[-.6, 13.8], [8, 15.2], [16.4, 16.4], [24, 17.6], [25, 24]], 40)],
   [1.7, curva([[-3, 6.9], [-7.4, 6.4]], 5)], [1.8, curva([[-15.4, .4], [-14.6, 2.4]], 5)],
@@ -110,7 +110,7 @@ export const flor = () => dos(k => { k.cyl(.012, .012, .26, '#4b9c38', [0, .13, 
 /* ---------- lo que no se atraviesa ---------- círculo [x, z, radio] o caja [x, z, medio ancho, medio fondo] */
 const CX0 = -27, CX1 = -17, CZ0 = 14, CZ1 = 18.6, PUERTA_CAMPO = [-23, -21];
 const SOMBRILLAS = [[-8, 21.1, '#ff5d73'], [7, 20.8, '#3fa9e0'], [12.4, 20.2, '#ffc93c'], [-21.4, 21, '#9a78d8'], [-26, 20.8, '#3fa9e0']];
-const FARDOS = [[-20.4, 9.2], [-22.2, 9.6], [-15.4, 13.6]], NARANJOS = [[-1.5, -2, 1], [1.7, -2.2, 1.05], [.1, -2.7, 1.05]].map(([x, z, q]) => [CE.naranjas[0] + x, CE.naranjas[1] + z, q]), FAROLES = [[-9.8, -5.5], [-13.9, -4.3], [-4.9, -7.2], [-11.4, 4], [7.4, -2.2], [16, 2.6], [3.3, 7.2], [8.1, 13.4], [-3.4, 9.6]], BANCOS = [183, 248, 292, 357].map(q => { const a = q * Math.PI / 180, x = FUENTE[0] + Math.cos(a) * 7.5, z = FUENTE[1] + Math.sin(a) * 5; return [x, z, Math.atan2(FUENTE[0] - x, FUENTE[1] - z)]; }); // miran a la fuente
+const FARDOS = [[-20.4, 9.2], [-22.2, 9.6], [-21.4, 7.5]], NARANJOS = [[-1.5, -2, 1], [1.7, -2.2, 1.05], [.1, -2.7, 1.05]].map(([x, z, q]) => [CE.naranjas[0] + x, CE.naranjas[1] + z, q]), FAROLES = [[-10.1, -4], [-13.9, -4.3], [-4.9, -7.2], [-11.4, 4], [7.4, -2.2], [16, 2.6], [3.3, 7.2], [8.1, 13.4], [-3.4, 9.6]], BANCOS = [183, 248, 292, 357].map(q => { const a = q * Math.PI / 180, x = FUENTE[0] + Math.cos(a) * 7.5, z = FUENTE[1] + Math.sin(a) * 5; return [x, z, Math.atan2(FUENTE[0] - x, FUENTE[1] - z)]; }); // miran a la fuente
 /* negocios del lado de la pradera: x, z, techo, borde, puerta */
 const LOCALES = [[...CE.mascotas, '#8a6ad8', '#6a4fb0', '#ff8f9d', 'Mascotas'], [...CE.muebles, '#f0932e', '#c46f14', '#2f8fdc', 'Mueblería'], [...CE.obras, '#3f7fd0', '#2b5fa4', '#ffc93c', 'Construcciones']];
 /* lugares que todavía se están construyendo: x, z, medio ancho, medio fondo, qué asoma */

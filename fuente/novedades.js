@@ -1,6 +1,8 @@
 // Lo nuevo de cada actualización, contado a los jugadores. Se muestra una sola vez al entrar y se puede volver a ver desde Configuración.
 // Cada entrega: [número que siempre sube, fecha, [[foto, título, texto], …]]. La más nueva va primero. La foto es 'casa:', 'mueble:', 'barrio:', 'juego:' o 'icono:' y cuál.
 export const ENTREGAS = [
+  [13, '2 de enero', [
+    ['casa:comun', 'Caminos despejados', 'Corrimos los faroles que estorbaban, y el camino del bosque ya no choca con la casita.']]],
   [12, '2 de enero', [
     ['icono:candado', 'Tu cuenta, más segura', 'Si un Google ya está conectado a otra cuenta, ahora te avisa y no se pierde nada.']]],
   [11, '2 de enero', [
