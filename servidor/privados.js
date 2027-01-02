@@ -8,7 +8,7 @@ const poner = async (n, b) => { B.set(n, b); if (guardado) await redis('HSET', H
 let cola = Promise.resolve(); const enFila = f => { const r = cola.catch(() => { }).then(async () => { await cargar(); return f(); }); cola = r.catch(() => { }); return r; };
 const ent = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
 export const esPrivado = n => ent(n, DE, A);
-const bandera = b => Array.isArray(b) && b.length === 3 && ent(b[0], 0, 9) && ent(b[1], 0, 9) && ent(b[2], 0, 9) ? b.slice() : [0, 1, 0];
+/* [color 1, color 2, escudo, diseño]; las primeras no tenían diseño */ const bandera = b => Array.isArray(b) && (b.length === 3 || b.length === 4) && ent(b[0], 0, 9) && ent(b[1], 0, 9) && ent(b[2], 0, 11) && ent(b[3] ?? 0, 0, 7) ? [b[0], b[1], b[2], b[3] ?? 0] : [0, 1, 0, 0];
 export const nombreOk = t => { if (typeof t !== 'string') return null; const q = t.normalize('NFKC').replace(/\s+/g, ' ').trim(); if (!/^[\p{L}\p{N} .'!-]{3,18}$/u.test(q)) return null; return filtrar(q) === q ? q : null; };
 const mio = f => { for (const [n, b] of B) if (b.m.includes(f)) return [n, b]; return null; };
 /* quién puede pasar: los que son del barrio y los invitados; si está abierto a visitas, todos */

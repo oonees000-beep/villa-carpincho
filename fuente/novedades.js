@@ -1,6 +1,9 @@
 // Lo nuevo de cada actualización, contado a los jugadores. Se muestra una sola vez al entrar y se puede volver a ver desde Configuración.
 // Cada entrega: [número que siempre sube, fecha, [[foto, título, texto], …]]. La más nueva va primero. La foto es 'casa:', 'mueble:', 'barrio:', 'juego:' o 'icono:' y cuál.
 export const ENTREGAS = [
+  [5, '1 de enero', [
+    ['barrio:1', 'Barrios más fáciles de recorrer', 'Cada paisaje tiene sus barrios, del 1 al 33. Elegí el número con las flechas y tocá Ir.'],
+    ['bandera:', 'Banderas nuevas', 'Para tu barrio de amigos: 8 diseños, 10 colores y 12 escudos, hasta uno de carpincho.']]],
   [4, '1 de enero', [
     ['casa:castillo', 'Casas distintas de verdad', 'Rancho, cabaña, iglú y castillo: cada una tiene su tamaño y sus ambientes. Elegí la tuya en Mi casa.'],
     ['mueble:trono', 'Regalos con cada casa', 'Trono, chimenea, horno de barro y más. Llegan a tu inventario y los ponés donde quieras.'],
@@ -8,8 +11,8 @@ export const ENTREGAS = [
     ['icono:correr', 'Se puede correr adentro', 'En las tiendas y en las casas, igual que afuera.']]],
   [3, '1 de enero', [
     ['casa:comun', 'Tu casa tiene interior', 'Tocá la puerta y entrá. Lo que tenías en el terreno está adentro, y afuera te queda un jardín.'],
-    ['barrio:4', 'Barrios con paisaje', 'Bosque, playa, nieve, ciudad y lago. Parate en un terreno libre y tocá Mudarme acá.'],
-    ['bandera:', 'Barrio de amigos', 'Armá uno solo para tu grupo, con nombre y bandera.'],
+    ['barrio:0', 'Barrios con paisaje', 'Bosque, playa, nieve, ciudad y lago. Parate en un terreno libre y tocá Mudarme acá.'],
+    ['barrio:4', 'Barrio de amigos', 'Armá uno solo para tu grupo, con nombre y bandera.'],
     ['icono:corazon', 'Me gusta y libro de visitas', 'Firmá las casas que visites. La más votada de la semana sale en el cartel de la plaza.'],
     ['icono:nota', 'Música nueva', 'Cada minijuego tiene su propia canción. El volumen se cambia en Configuración.']]],
   [2, '1 de enero', [
