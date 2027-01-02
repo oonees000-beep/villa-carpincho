@@ -51,8 +51,12 @@ export const cuentas = (gente, enviar, alEntrar = () => { }) => {
     if (o.cta === 'entrar') {
       if (n - (j.ctt || 0) < 1500) return di(j, 'despacio'); j.ctt = n; const q = await verificar(o.jwt); if (!q) return di(j, 'no'); const d = partida(o.d); let a = await abrir(q);
       if (!a) { if (!d) return di(j, 'no'); const c = await crear(q, d); if (c) { const s = await sesion(q, c); j.ctw = quien(s); tomar(j, q); return di(j, 'nueva', { s, v: 1 }); } a = await abrir(q); if (!a) return di(j, 'error'); }
-      const s = await sesion(q, a.c); j.ctw = quien(s); tomar(j, q); return di(j, 'hay', { s, v: a.v, d: JSON.parse(a.d) });
+      /* ese Google ya tiene la partida de otra persona (o de otro comienzo) y acá hay una empezada: no se entra, no se pisa nada ni se le cierra la sesión a nadie. Solo se avisa */
+      const b = JSON.parse(a.d); j.ctq = null; if (o.n && d && o.d.S.in && o.d.k !== b.k) { j.ctq = { q, t: n }; return di(j, 'ocupada', { p: { n: b.S.apodo || b.S.name, c: b.S.coins | 0, r: b.S.own.length, m: (b.S.pets || []).length, t: b.S.t || 0 } }); }
+      const s = await sesion(q, a.c); j.ctw = quien(s); tomar(j, q); return di(j, 'hay', { s, v: a.v, d: b });
     }
+    /* después del aviso, la persona prefiere dejar la partida de este aparato y abrir la de su Google */
+    if (o.cta === 'abrir') { const e = j.ctq; j.ctq = null; if (!e || n - e.t > 6e5) return di(j, 'no'); const a = await abrir(e.q); if (!a) return di(j, 'error'); const s = await sesion(e.q, a.c); j.ctw = quien(s); tomar(j, e.q); return di(j, 'hay', { s, v: a.v, d: JSON.parse(a.d), x: 1 }); }
     if (o.cta === 'sesion') { const a = await deSesion(o.s); if (!a) { j.cta = null; return di(j, 'vencida'); } tomar(j, a.q); j.ctw = quien(o.s); /* si lo último lo guardó este mismo aparato, lo que tiene acá es igual o más nuevo */ return di(j, 'ok', a.v === o.v || a.w === j.ctw ? { v: a.v } : { v: a.v, d: JSON.parse(a.d), m: a.m }); }
     if (o.cta === 'salir') { j.cta = null; await cerrar(o.s); return di(j, 'chau'); }
     if (!j.cta) return di(j, 'sin');
