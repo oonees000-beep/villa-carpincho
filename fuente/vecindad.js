@@ -1,5 +1,5 @@
 // Todo lo que pasa entre vecinos: la tarjeta de cada casa (me gusta y libro de visitas), las fachadas, el barrio de amigos y la casa de la semana.
-import {FACHADAS, fachada} from './hogar.js';
+import {FACHADAS, PLANOS, fachada} from './hogar.js';
 import {ZONAB, BCOL, DIBUJOS, pintaBandera, hogarDe} from './barrio.js';
 let op; export const usar = o => { op = o; };
 const abierto = t => document.getElementById('pn').open && document.getElementById('pb').dataset.v === t, marca = (b, t) => { b.dataset.v = t; };
@@ -19,7 +19,7 @@ const pinta = sigue => { const [b, l] = cual, mia = op.esMia(b, l), h = op.casaD
     const c = op.el(p, 'div', null, 'pf cas'); op.thumb(c, () => op.foto(k)); const t = op.el(c, 'div', null, 'dat'), lin = (i, x) => { const q = op.el(t, 'div', null, 'lin'); q.append(typeof i === 'string' ? op.icono(i, 18) : i); op.el(q, 'span', x); return q; };
     lin('barrios', op.donVive([b, l])); lin(corazon(18), G ? `${veces(G.g, 'me gusta', 'me gusta')}${G.s ? `, ${G.s} esta semana` : ''}` : 'Me gusta: …'); lin(S.cierre.a && mia || h && h[3] ? 'candado' : 'abierto', op.PUERTA[mia ? S.cierre.a : h ? h[3] : 0]);
     const r = op.el(c, 'div', null, 'row');
-    if (mia) { op.btn(r, 'Entrar', () => op.entrar(b, l), 'go').dataset.son = 'no'; op.btn(r, 'Quién entra', () => op.puerta()); op.btn(r, 'Fachada', () => fachadas()); }
+    if (mia) { op.btn(r, 'Entrar', () => op.entrar(b, l), 'go').dataset.son = 'no'; op.btn(r, 'Quién entra', () => op.puerta()); op.btn(r, 'Tipo de casa', () => fachadas()); }
     else { const aca = op.aqui(b, l); if (!cerr) op.btn(r, 'Entrar', () => op.entrar(b, l), 'go').dataset.son = 'no'; if (!aca) op.btn(r, 'Ir', () => op.visitar([b, l])).dataset.son = 'no'; const x = op.btn(r, '', () => { if (!aca) { op.toast('Andá a visitarla para darle me gusta'); return; } const si = !(datos(b, l).g?.yo); if (!op.pide({gus: [b, l, si ? 1 : 0]})) { op.toast('Sin conexión. Probá en un ratito.'); return; } if (si) { op.suena('puntazo'); op.corazon(); } }, 'mgu'); x.append(corazon(20), G?.yo ? 'Te gusta' : 'Me gusta'); x.setAttribute('aria-pressed', !!G?.yo); x.dataset.son = 'no'; x.disabled = !G; }
     if (mia) { const z = op.el(p, 'div', null, 'row ccr'); op.el(z, 'b', 'Color del cerco'); op.CERCOS.forEach((q, i) => { const x = op.btn(z, '', () => { op.cerco(i); pinta(1); }); x.className = 'cer'; x.style.background = q; x.ariaLabel = 'Color de cerco ' + (i + 1); if (S.cerco === i) x.style.outline = '4px solid #14a3a0'; }); }
     op.el(p, 'h2', 'Libro de visitas', 'sub');
@@ -29,10 +29,9 @@ const pinta = sigue => { const [b, l] = cual, mia = op.esMia(b, l), h = op.casaD
     if (mia) { const f = op.el(p, 'div', null, 'row'); f.style.marginTop = '14px'; op.btn(f, 'Barrio de amigos', () => barrio()); op.btn(f, 'Mudarme', () => { op.barrios(); op.toast('Andá a un terreno libre y tocá Mudarme acá'); }); }
   }, sigue); };
 /* ---------- cómo se ve de afuera ---------- */
-const regalada = k => { const o = FACHADAS[k][4], S = op.S; return !!o && ((S.inv[o] || 0) > 0 || S.furn.some(f => f.k === o) || S.jardin.some(f => f.k === o)); };
-export const fachadas = sigue => abre('Fachada', 'fach', b => { const S = op.S; op.el(b, 'p', 'Cambia cómo se ve tu casa por fuera, y también las paredes y el piso de adentro. Tus muebles quedan donde están.', 'nota'); const q = op.el(b, 'div', null, 'g');
-  for (const k in FACHADAS) { const [n, p] = FACHADAS[k], uso = S.hogar.k === k, ya = S.fach.includes(k), gr = !ya && regalada(k), c = op.el(q, 'div', null, 'it' + (uso ? ' puesto' : '')); op.thumb(c, () => op.foto(k)); const t = op.el(c, 'span', n); if (gr) op.el(t, 'small', 'Gratis: ya tenés esa construcción');
-    const x = op.btn(c, uso ? 'La que usás' : ya || gr ? 'Usar' : '', () => { if (!ya) { if (!gr && !op.pay(p)) return; S.fach.push(k); } op.fachada(k); op.suena('premio'); op.toast(k === 'comun' ? 'Volviste a la casa común' : `¡Qué linda! Ahora vivís en ${k === 'cabana' ? 'una cabaña' : 'un ' + n.toLowerCase()}`); fachadas(1); }, uso ? '' : 'go'); x.disabled = uso; if (!uso && !ya && !gr) op.precio(x, p); }
+export const fachadas = sigue => abre('Tipo de casa', 'fach', b => { const S = op.S; op.el(b, 'p', 'Cada casa es distinta por fuera y por dentro: cambian el tamaño y los ambientes. Tus muebles quedan en el mismo lugar.', 'nota'); const q = op.el(b, 'div', null, 'g');
+  for (const k in FACHADAS) { const [n, p] = FACHADAS[k], uso = S.hogar.k === k, ya = S.fach.includes(k), c = op.el(q, 'div', null, 'it' + (uso ? ' puesto' : '')); op.thumb(c, () => op.foto(k)); const t = op.el(c, 'span', n), P = PLANOS[k]; op.el(t, 'small', `${P.d}. Entran ${P.n} cosas`); if (op.tieneRegalo(k)) op.el(t, 'small', 'De regalo: ' + op.dichoCasa(k), 'rgl1');
+    const x = op.btn(c, uso ? 'La que usás' : ya ? 'Usar' : '', () => { if (!ya) { if (!op.pay(p)) return; S.fach.push(k); } op.fachada(k); op.suena('premio'); op.toast(k === 'comun' ? 'Volviste a la casa común' : `¡Qué linda! Ahora vivís en ${k === 'cabana' ? 'una cabaña' : 'un ' + n.toLowerCase()}`); if (abierto('fach')) fachadas(1); }, uso ? '' : 'go'); x.disabled = uso; if (!uso && !ya) op.precio(x, p); }
   op.btn(b, 'Volver a mi casa', () => casa(S.casa.b, S.casa.l)).style.marginTop = '14px'; }, sigue);
 
 /* ---------- barrio de amigos ---------- */

@@ -12,8 +12,8 @@ const num = (v, a, b) => Number.isFinite(v) ? Math.round(Math.max(a, Math.min(b,
 /* cada casa guarda dos listas. f: lo que hay adentro, medido desde el medio del cuarto (es lo mismo que antes estaba en el terreno, en el mismo lugar).
    j: el jardín, medido desde el centro del terreno, con la casa misma ('hogar', con su fachada). Quien nunca lo tocó tiene la casa común.
    Cada cosa es [cuál, x, z, giro de 0 a 7] */
-const lista = (f, n, A, B) => Array.isArray(f) ? f.filter(m => Array.isArray(m) && typeof m[0] === 'string' && /^[a-z]{2,12}$/.test(m[0])).slice(0, n).map(m => [m[0], num(m[1], -A, A), num(m[2], -B, B), Number.isInteger(m[3]) ? (m[3] % 8 + 8) % 8 : 0, /* los peces de la pecera */ ...(m[0] === 'pecera' && typeof m[4] === 'string' && /^[mtsldc]{1,5}$/.test(m[4]) ? [m[4]] : []), ...(m[0] === 'hogar' ? [/^[a-z]{2,12}$/.test(m[4] || '') ? m[4] : 'comun'] : [])]) : [];
-export const muebles = f => lista(f, 32, 4.6, 3.5).filter(m => m[0] !== 'hogar');
+/* x va de -A a A2 y z de -B a B2: las casas grandes se estiran para un lado */ const lista = (f, n, A, B, A2 = A, B2 = B) => Array.isArray(f) ? f.filter(m => Array.isArray(m) && typeof m[0] === 'string' && /^[a-z]{2,12}$/.test(m[0])).slice(0, n).map(m => [m[0], num(m[1], -A, A2), num(m[2], -B, B2), Number.isInteger(m[3]) ? (m[3] % 8 + 8) % 8 : 0, /* los peces de la pecera */ ...(m[0] === 'pecera' && typeof m[4] === 'string' && /^[mtsldc]{1,5}$/.test(m[4]) ? [m[4]] : []), ...(m[0] === 'hogar' ? [/^[a-z]{2,12}$/.test(m[4] || '') ? m[4] : 'comun'] : [])]) : [];
+export const muebles = f => lista(f, 66, 9, 10, 14, 7).filter(m => m[0] !== 'hogar');
 const HOGAR = ['hogar', 0, -1.4, 0, 'comun'], jardin = j => { const L = lista(j, 14, 3.8, 3), h = L.find(m => m[0] === 'hogar') || HOGAR; return [h, ...L.filter(m => m[0] !== 'hogar' && m[0] !== 'nido' && m[0] !== 'sincama')]; }, patio = c => c.j || [HOGAR];
 const color = c => Number.isInteger(c) && c >= 0 && c < 6 ? c : 0;
 const partes = k => k.split('-').map(Number);
