@@ -1,6 +1,7 @@
 // Pantalla de inicio: aparece antes de cargar el mundo. Acá se entra con Google, se elige el nombre y recién después se abre el juego.
 import * as CU from './cuenta.js';
 import { botonDiscord } from './discord.js';
+import { portada } from './sonidos.js';
 const $ = i => document.getElementById(i); let op, abierta = false, clave = '', paso = 'inicio', propio = '', entrando = false, tarde = false, saludado = false, oyeNombre = null, listo = null;
 export const enInicio = () => abierta;
 const el = (p, e, x, c) => { const q = document.createElement(e); if (x != null) q.textContent = x; if (c) q.className = c; p.append(q); return q; }, boton = (p, t, f, c, id) => { const b = el(p, 'button', t, c); b.type = 'button'; b.onclick = f; if (id) b.id = id; return b; };
@@ -36,5 +37,5 @@ const entrar = async () => {
   if (!abierta) return; abierta = false; chapa(''); $('load').classList.remove('inicio'); $('in').hidden = true; $('load').style.removeProperty('--in'); listo(nuevo);
 };
 /* se cumple cuando la persona toca Entrar; dice si es nueva */
-export const abrir = o => { op = o; abierta = true; $('load').classList.add('inicio'); $('in').hidden = false; pinta(); const mide = new ResizeObserver(() => { if (!abierta) { mide.disconnect(); return; } $('load').style.setProperty('--in', $('in').offsetHeight + 26 + 'px'); }); mide.observe($('in')); setTimeout(() => { tarde = true; pinta(); }, 8000); return new Promise(r => { listo = r; }); };
+export const abrir = o => { op = o; abierta = true; portada(); $('load').classList.add('inicio'); $('in').hidden = false; pinta(); const mide = new ResizeObserver(() => { if (!abierta) { mide.disconnect(); return; } $('load').style.setProperty('--in', $('in').offsetHeight + 26 + 'px'); }); mide.observe($('in')); setTimeout(() => { tarde = true; pinta(); }, 8000); return new Promise(r => { listo = r; }); };
 export const robot = () => ({m: como(), clave});
