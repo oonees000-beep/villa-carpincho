@@ -1,3 +1,4 @@
+# OJO: los minijuegos y la excavación ahora usan temas hechos con ElevenLabs Music; de acá solo quedan en uso los de las zonas del mundo.
 # Música original de los minijuegos: se compone y se sintetiza acá una sola vez y queda en public/musica.
 # Cada tema es una vuelta exacta: el eco del final cae sobre el principio, así se repite sin que se note.
 import numpy as np, subprocess, sys, os
