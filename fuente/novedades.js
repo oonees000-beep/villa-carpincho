@@ -1,6 +1,9 @@
 // Lo nuevo de cada actualización, contado a los jugadores. Se muestra una sola vez al entrar y se puede volver a ver desde Configuración.
 // Cada entrega: [número que siempre sube, fecha, [[foto, título, texto], …]]. La más nueva va primero. La foto es 'casa:', 'mueble:', 'barrio:', 'juego:' o 'icono:' y cuál.
 export const ENTREGAS = [
+  [6, '1 de enero', [
+    ['icono:correr', 'El mundo va mucho más fluido', 'Se ve igual, pero tu celular trabaja bastante menos.'],
+    ['juego:ladrillos', 'Arreglo en los minijuegos', 'En algunos celulares desaparecían las figuras y el fondo. Ahora vuelven solos.']]],
   [5, '1 de enero', [
     ['barrio:1', 'Barrios más fáciles de recorrer', 'Cada paisaje tiene sus barrios, del 1 al 33. Elegí el número con las flechas y tocá Ir.'],
     ['bandera:', 'Banderas nuevas', 'Para tu barrio de amigos: 8 diseños, 10 colores y 12 escudos, hasta uno de carpincho.']]],

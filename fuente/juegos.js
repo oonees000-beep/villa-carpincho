@@ -1,5 +1,5 @@
 // Minijuegos en 2D: todo se dibuja a mano en un lienzo. Los carpinchos son figuritas del propio personaje, con la ropa puesta.
-import {cuadros} from './escena.js';
+import {cuadros, VUELVE} from './escena.js';
 import {arbolR, pinoR, matojoR, juncoR, nubeR, naranjaR, abejaR, hongoR, troncoR, boyaR, camaloteR, yacareR, colaR, cercaR, floresR, posteR, canastaR, panalR, relojR, cajonR, ramaR, pajaroR, alaR, tocon, maderaR, islaR, islaNubeR, vagonetaR, coheteR, mochila, escudoR} from './retratos.js';
 import {suena, musica, nivelMusica, conMusica, ponerMusica} from './sonidos.js';
 import {nitidez} from './ajustes.js';
@@ -18,7 +18,7 @@ const letra = (t, x, y, n, f = '#fff', al = 'center') => { g.font = `400 ${n}px 
 /* dibujos que se hacen una sola vez y después se copian */
 let hojas = new Map(); const hoja = (n, w, h, f, q = k * D) => { const c = n + '|' + q.toFixed(2); let e = hojas.get(c); if (!e) { e = document.createElement('canvas'); e.width = Math.ceil(w * q); e.height = Math.ceil(h * q); const o = g; g = e.getContext('2d'); g.scale(q, q); g.lineJoin = g.lineCap = 'round'; f(); g = o; e.w = w; e.h = h; hojas.set(c, e); } return e; };
 /* versiones cada vez más chicas de cada figura: se dibuja la que corresponde al tamaño y no queda ni borrosa ni con dientes */
-const MIPS = new WeakMap(); export const mip = (q, w) => { w *= k * D; if (q.width < w * 1.9) return q; let m = MIPS.get(q); if (!m) { m = [q]; for (let a = q; a.width > 40;) { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = Math.ceil(a.width / 2); c.height = Math.ceil(a.height / 2); x.imageSmoothingQuality = 'high'; x.drawImage(a, 0, 0, c.width, c.height); m.push(c); a = c; } MIPS.set(q, m); } let i = 0; while (i < m.length - 1 && m[i + 1].width >= w * .95) i++; return m[i]; };
+let MIPS = new WeakMap(); VUELVE.add(() => { hojas.clear(); MIPS = new WeakMap(); }); export const mip = (q, w) => { w *= k * D; if (q.width < w * 1.9) return q; let m = MIPS.get(q); if (!m) { m = [q]; for (let a = q; a.width > 40;) { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = Math.ceil(a.width / 2); c.height = Math.ceil(a.height / 2); x.imageSmoothingQuality = 'high'; x.drawImage(a, 0, 0, c.width, c.height); m.push(c); a = c; } MIPS.set(q, m); } let i = 0; while (i < m.length - 1 && m[i + 1].width >= w * .95) i++; return m[i]; };
 const pone = (e, x, y, s = 1, r = 0, sx = s, sy = s) => { if (r || sx !== sy) { g.save(); g.translate(x, y); if (r) g.rotate(r); g.scale(sx, sy); g.drawImage(e, -e.w / 2, -e.h / 2, e.w, e.h); g.restore(); } else g.drawImage(e, x - e.w * s / 2, y - e.h * s / 2, e.w * s, e.h * s); };
 /* figurita del carpincho: 3.6 unidades de alto; los pies quedan en (x, y) */
 const figura = (q, x, y, t, o = {}) => { const h = t * 3.6 / 3, w = h * 3.2 / 3.6, c = o.corta ? 3.3 / 3.6 : 1; g.save(); g.translate(x, y); if (o.r) g.rotate(o.r); g.scale((o.esp ? -1 : 1) * (o.sx || 1), o.sy || 1); q = mip(q, w); g.drawImage(q, 0, 0, q.width, q.height * c, -w / 2, -h * 3.3 / 3.6, w, h * c); g.restore(); };
