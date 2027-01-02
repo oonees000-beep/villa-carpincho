@@ -3,9 +3,11 @@ import { redis, guardado, sacarDe, libres } from './casas.js';
 import { esCodigo } from './amigos.js';
 import { filtrar } from './filtro.js';
 const H = 'villa:privados', B = new Map(), DE = 201, A = 999, TOPE = 25; let cargado = null;
-const cargar = () => cargado ??= (async () => { if (!guardado) return; const a = await redis('HGETALL', H); for (let i = 0; i < a.length; i += 2) try { const b = JSON.parse(a[i + 1]); if (b.o && Array.isArray(b.m)) B.set(+a[i], b); } catch { } })().catch(e => { cargado = null; throw e; });
+let leido = 0; const leer = async () => { if (!guardado) return; const a = await redis('HGETALL', H); B.clear(); for (let i = 0; i < a.length; i += 2) try { const b = JSON.parse(a[i + 1]); if (b.o && Array.isArray(b.m)) B.set(+a[i], b); } catch { } leido = Date.now(); };
+/* con varios servidores a la vez, otro pudo cambiar la lista: se vuelve a leer si pasó un ratito y siempre antes de cambiar algo */
+const cargar = (ms = 15000) => cargado && guardado && Date.now() - leido > ms ? cargado = leer().catch(() => { }) : cargado ??= leer().catch(e => { cargado = null; throw e; });
 const poner = async (n, b) => { B.set(n, b); if (guardado) await redis('HSET', H, n, JSON.stringify(b)); }, quitar = async n => { B.delete(n); if (guardado) await redis('HDEL', H, n); };
-let cola = Promise.resolve(); const enFila = f => { const r = cola.catch(() => { }).then(async () => { await cargar(); return f(); }); cola = r.catch(() => { }); return r; };
+let cola = Promise.resolve(); const enFila = f => { const r = cola.catch(() => { }).then(async () => { await cargar(0); return f(); }); cola = r.catch(() => { }); return r; };
 const ent = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
 export const esPrivado = n => ent(n, DE, A);
 /* [color 1, color 2, escudo, diseño]; las primeras no tenían diseño */ const bandera = b => Array.isArray(b) && (b.length === 3 || b.length === 4) && ent(b[0], 0, 9) && ent(b[1], 0, 9) && ent(b[2], 0, 11) && ent(b[3] ?? 0, 0, 7) ? [b[0], b[1], b[2], b[3] ?? 0] : [0, 1, 0, 0];
@@ -14,7 +16,7 @@ const mio = f => { for (const [n, b] of B) if (b.m.includes(f)) return [n, b]; r
 /* quién puede pasar: los que son del barrio y los invitados; si está abierto a visitas, todos */
 export const puede = (n, f) => { const b = B.get(n); return !!b && (!!b.v || !!f && (b.m.includes(f) || b.i.includes(f))); };
 export const miembro = (n, f) => !!f && !!B.get(n)?.m.includes(f);
-export const listo = cargar;
+export const listo = () => cargar();
 export const publico = n => { const b = B.get(n); return b ? { n, nom: b.nom, t: b.t, b: b.b } : null; };
 export const abierto = n => !!B.get(n)?.v;
 export const mirar = async f => { await cargar(); const q = mio(f), I = [...B].filter(([, b]) => b.i.includes(f)).slice(0, 10); return { mio: q && { ...publico(q[0]), v: q[1].v | 0, d: q[1].o === f ? 1 : 0, o: q[1].o, M: q[1].m, I: q[1].i }, inv: I.map(([n, b]) => ({ ...publico(n), o: b.o })) }; };

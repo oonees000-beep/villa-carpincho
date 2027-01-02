@@ -118,6 +118,7 @@ export const panel = ({ gente, enviar, marcar, novedad, charla, abajo }) => {
     else if (o.k === 'pozo') { await pozo.estado(true); if (o.nuevo) await pozo.bits(true); const m = JSON.stringify({ t: 'pz', e: pozo.publico() }); for (const j of gente.values()) enviar(j.ws, m); if (o.nuevo) for (const j of abajo()) enviar(j.ws, { t: 'pm', m: pozo.mapa() }); if (o.f) for (const j of de(o.f)) { pozo.olvidar(o.f); enviar(j.ws, { t: 'pz', e: pozo.publico(), yo: await pozo.ficha(o.f) }); } }
   };
   let hecha = Date.now(); const manda = async o => { o.de = YO; o.t = Date.now(); if (o.k === 'pozo' && o.f) await pozo.ya(o.f); await hacer(o); if (guardado) { await empuja(ORD, JSON.stringify(o), 40); await redis('HSET', 'villa:pozo', 'av', String(o.t) + YO); } };
+  /* lo que ya se hizo acá (una mudanza) y falta que se enteren los otros servidores */ const afuera = async o => { if (!guardado) return; o.de = YO; o.t = Date.now(); await empuja(ORD, JSON.stringify(o), 40); await redis('HSET', 'villa:pozo', 'av', String(o.t) + YO); };
   pozo.alAvisar(async () => { const n = hecha; hecha = Date.now(); for (const o of (await lista(ORD, 40)).reverse()) if (o.t > n - 40000 && o.de !== YO && !yaHice.has(o.t + o.de)) { yaHice.add(o.t + o.de); await hacer(o); } }); const yaHice = new Set();
 
   const anota = (a, f, n, x) => empuja(LOG, JSON.stringify({ t: Date.now(), a, f: f || '', n: n || '', x: x || '' }), 500);
@@ -202,5 +203,5 @@ export const panel = ({ gente, enviar, marcar, novedad, charla, abajo }) => {
       const yo = await quienEs(req); if (!yo) return fin(401, { e: 'sesion' }); if (!Object.hasOwn(HACE, o.a)) return fin(404, { e: 'No existe' }); await listo(); const r = await HACE[o.a](o, yo, res); fin(200, r || { ok: 1 });
     } catch (e) { if (e instanceof Mal) return fin(400, { e: e.message }); console.error('panel', o.a, e.message); fin(500, { e: 'No se pudo. Probá de nuevo.' }); }
   };
-  return { pedido, echar, dato: enLinea };
+  return { pedido, echar, afuera, dato: enLinea };
 };
