@@ -1,4 +1,5 @@
 // Todo lo que pasa entre vecinos: la tarjeta de cada casa (me gusta y libro de visitas), las fachadas, el barrio de amigos y la casa de la semana.
+import {BARRIO} from './precios.js';
 import {FACHADAS, PLANOS, fachada} from './hogar.js';
 import {ZONAB, hogarDe} from './barrio.js';
 import {BCOL, DIBUJOS, DISENOS, ESCUDOS, pintaBandera, flamea} from './banderas.js';
@@ -36,7 +37,7 @@ export const fachadas = sigue => abre('Tipo de casa', 'fach', b => { const S = o
   op.btn(b, 'Volver a mi casa', () => casa(S.casa.b, S.casa.l)).style.marginTop = '14px'; }, sigue);
 
 /* ---------- barrio de amigos ---------- */
-const PRECIO = 1000, PB = {mio: undefined, inv: []}; let nuevo = null;
+const PRECIO = BARRIO, PB = {mio: undefined, inv: []}; let nuevo = null;
 const sobre = t => ZONAB[t] ? ZONAB[t][0] : '';
 const mando = o => { if (!op.pide(o)) { op.toast('Sin conexión. Probá en un ratito.'); return false; } return true; };
 const bandera = (p, b, cls = 'ban') => { const c = op.el(p, 'canvas', null, cls); c.width = 288; c.height = 180; pintaBandera(c.getContext('2d'), 288, 180, b); return c; };

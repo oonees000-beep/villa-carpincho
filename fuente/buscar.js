@@ -3,6 +3,7 @@ import {HALL, HOYOS, hallazgo} from './regiones.js';
 import {suena} from './sonidos.js';
 import {shotFurn} from './escena.js';
 import * as MI from './misiones.js';
+import {sale} from './precios.js';
 import {LETRA, CABEN, deLetra, letraDe} from './pecera.js';
 const $ = i => document.getElementById(i), azar = (a, b) => a + Math.random() * (b - a), PREMIO = {arena: ['explora', 'faraon'], pez: ['piluso']};
 let op, A = null, P = null, tapa = 0, C = null; // A: lo que está haciendo ahora
@@ -29,7 +30,7 @@ const muestra = (pinta, t, n, raro) => { if (!C) { C = document.createElement('d
 const conFoto = k => c => c.getContext('2d').drawImage(foto(k), 0, 0, 280, 240);
 const guarda = k => { const h = HALL[k], B = bolsa(), L = album(), nuevo = !L[k]; B[k] = (B[k] || 0) + 1; L[k] = (L[k] || 0) + 1; op.save(); MI.bolsa(k); const raro = h[1] >= 28; suena(raro ? 'premio' : 'punto'); muestra(conFoto(k), h[0], (nuevo ? '¡Nuevo! ' : '') + `Vale ${h[1]} ${h[1] === 1 ? 'naranja' : 'naranjas'}`, raro); if (raro) for (const c of ['#ffc93c', '#ff7d5a', '#8fe07a']) op.motas.tira(op.me.x, .9, op.me.z, c, 9, 2, 3.4, .07); };
 /* cada tanto aparece ropa: primero la que solo se consigue así, después cualquiera que falte */
-const ropa = d => { const S = op.S, L = PREMIO[d].filter(k => !S.own.includes(k)), M = Object.keys(op.IT).filter(k => op.IT[k][0] !== 'disfraz' && !op.IT[k][3] && op.IT[k][2] <= 130 && !S.own.includes(k)), k = L.length && Math.random() < .5 ? L[Math.random() * L.length | 0] : M[Math.random() * M.length | 0] || L[0]; if (!k) return false; S.own.push(k); op.save(); suena('premio'); muestra(c => op.fotoRopa(k, c), op.IT[k][1], '¡Es ropa! Ya está en tu inventario', 1); for (const c of ['#ffc93c', '#ff9fc0']) op.motas.tira(op.me.x, .9, op.me.z, c, 12, 2, 3.4, .07); return true; };
+const ropa = d => { const S = op.S, L = PREMIO[d].filter(k => !S.own.includes(k)), M = Object.keys(op.IT).filter(k => op.IT[k][0] !== 'disfraz' && !op.IT[k][3] && op.IT[k][2] <= sale(130, 'ropa') && !S.own.includes(k)), k = L.length && Math.random() < .5 ? L[Math.random() * L.length | 0] : M[Math.random() * M.length | 0] || L[0]; if (!k) return false; S.own.push(k); op.save(); suena('premio'); muestra(c => op.fotoRopa(k, c), op.IT[k][1], '¡Es ropa! Ya está en tu inventario', 1); for (const c of ['#ffc93c', '#ff9fc0']) op.motas.tira(op.me.x, .9, op.me.z, c, 12, 2, 3.4, .07); return true; };
 const naranjas = n => { op.S.coins += n; op.save(); suena('moneda'); op.sube('+' + n); muestra(c => op.fotoNaranjas(c), `${n} ${n === 1 ? 'naranja' : 'naranjas'}`, 'Estaban enterradas'); };
 export const corta = () => { if (!A) return; const q = A.q; A = null; op.gesto(null); if (P) P.hidden = true; if (q === 'pesca') op.boya(false); };
 
