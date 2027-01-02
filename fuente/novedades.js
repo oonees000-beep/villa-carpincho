@@ -1,6 +1,10 @@
 // Lo nuevo de cada actualización, contado a los jugadores. Se muestra una sola vez al entrar y se puede volver a ver desde Configuración.
 // Cada entrega: [número que siempre sube, fecha, [[foto, título, texto], …]]. La más nueva va primero. La foto es 'casa:', 'mueble:', 'barrio:', 'juego:' o 'icono:' y cuál.
 export const ENTREGAS = [
+  [11, '2 de enero', [
+    ['juego:autos', 'Carreras nuevas de verdad', 'Pista más ancha, rampas para saltar, defensas en las curvas y paisajes con más vida.'],
+    ['icono:correr', 'Derrapá y salí con turbo', 'Mantené apretado en la curva hasta que salten chispas y soltá. Si vas pegado atrás de otro, agarrás rebufo.'],
+    ['icono:copa', 'Rivales que corren en serio', 'Ahora buscan los turbos, saltan y te pelean el puesto. ¿Le ganás a Turbo?']]],
   [10, '2 de enero', [
     ['casa:comun', 'Mudanzas arregladas', 'Si te mudabas, a veces volvías a tu terreno anterior. Ahora te quedás donde elegiste.']]],
   [9, '2 de enero', [
