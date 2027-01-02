@@ -10,6 +10,7 @@ import {EST, libreDe, pintarParkour, armarParkour, SOLIDOS, TABLA} from './parko
 import {PORTAL, POZO, armarPortal, armarPozo, pintarPozo} from './portal.js';
 import {FUENTE, RX, RZ, SALTO, SANGUCHERIA, BICHOS, CANTEROS, pintarPlaza, armarFuente, armarCanteros, armarSalto, armarSangucheria, armarBichos} from './plaza.js';
 import {OASIS, HELADO, ARENAS, FIJOS_R, PUERTAS_R, MONEDAS_R, pisoNorte, detallesNorte, armarRegiones} from './regiones.js';
+import {SEMANA, armarSemana} from './hogar.js';
 import {PISTA, FIJOS_P, armarPista} from './pista.js';
 import {OESTE, FIJOS_V, PUERTAS_V, MONEDAS_V, SENDAS_V, despejado, pisoPueblo, armarPueblo} from './pueblo.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -130,7 +131,7 @@ const FIJOS = [
 ];
 for (const [a, b] of [[CX0, PUERTA_CAMPO[0]], [PUERTA_CAMPO[1], CX1]]) FIJOS.push(bajo([(a + b) / 2, CZ0, (b - a) / 2, .08], .98)); FIJOS.push(...[[(CX0 + CX1) / 2, CZ1, (CX1 - CX0) / 2, .08], [CX0, (CZ0 + CZ1) / 2, .08, (CZ1 - CZ0) / 2], [CX1, (CZ0 + CZ1) / 2, .08, (CZ1 - CZ0) / 2]].map(q => bajo(q, .98)));
 for (const [x, z, a, b] of TABLAS.slice(0, 4)) FIJOS.push(bajo([x, z - b - .06, a + .1, .07], .97), bajo([x, z + b + .06, a + .1, .07], .97)); // barandas
-const CERROS = [[24.6, -20.6, 2.5], [31.6, -20, 2.1], [31.4, -9.4, 1.7]]; for (const [x, z, a] of CERROS) FIJOS.push([x, z, a * .86]);
+const CERROS = [[24.6, -20.6, 2.5], [31.6, -20, 2.1], [31.4, -9.4, 1.7]]; for (const [x, z, a] of CERROS) FIJOS.push([x, z, a * .86]); for (const q of [-.64, 0, .64]) FIJOS.push([SEMANA[0] + q, SEMANA[1] - q, .32]);
 for (let i = 0; i < 12; i++) { const a = i * .5236; if (i !== 3) FIJOS.push(bajo([-4 + Math.cos(a) * 3.1, -21 + Math.sin(a) * 2, .34], .38)); }
 
 const casaP = ([x, z], o) => ({x: x - .9, z: z + 2.2, l: [x, 3.95, z + 1.5], h: [x - 2, 0, z - 1.5, x + 2, 4.6, z + 2.2], u: [x - .95, z + 1.4], ...o}), [TX, TZ] = CE.torre, [NX, NZ] = CE.naranjas, [LX, LZ] = CE.laguna;
@@ -145,6 +146,7 @@ export const PUERTAS = [
   {x: -15.4, z: .7, l: [-14.1, .5, .3], h: [-18.4, 0, -3.2, -12.7, 3.1, -.2], t: 'Ir a los barrios', bg: '#8be0ff', barrios: 1, k: 'barrios'},
   {x: TX, z: TZ + 1.9, l: [TX, 4.15, TZ + 1.2], h: [TX - 1.3, 0, TZ - 1.4, TX + 1.3, 6.5, TZ + 1.4], t: 'Torre de pajaritos', game: 'torre', k: 'juegos'},
   {x: NX - .2, z: NZ + 1.1, l: [NX + .1, 3.7, NZ - 1], h: [NX - 2.5, 0, NZ - 3.8, NX + 2.7, 3.4, NZ + .5], t: 'Lluvia de naranjas', game: 'naranjas', k: 'juegos'},
+  {x: SEMANA[0] + .9, z: SEMANA[1] + .9, l: [SEMANA[0], 4.9, SEMANA[1]], h: [SEMANA[0] - 1.2, 0, SEMANA[1] - 1.2, SEMANA[0] + 1.2, 3.8, SEMANA[1] + 1.2], t: 'Casa de la semana', semana: 1, k: 'barrios'},
   {x: TABLA[0] + .9, z: TABLA[1] + .9, l: [TABLA[0], 5.2, TABLA[1]], h: [TABLA[0] - 1.3, 0, TABLA[1] - 1.3, TABLA[0] + 1.3, 4.2, TABLA[1] + 1.3], t: 'Mejores tiempos', tabla: 1, k: 'juegos'},
   {x: BICHOS[0], z: BICHOS[1] + 1.7, l: [BICHOS[0], 3.9, BICHOS[1]], h: [BICHOS[0] - 1.6, 0, BICHOS[1] - .8, BICHOS[0] + 1.6, 3.4, BICHOS[1] + .9], t: 'CapiBlast', game: 'bloques', k: 'juegos'},
   {x: LX - 4.5, z: LZ, l: [LX - 4.05, 3.05, LZ], h: [LX - 4.3, 0, LZ - 1.2, LX - .8, 2.9, LZ + 1.2], t: 'Carrera de nado', game: 'nado', k: 'juegos'},
@@ -221,7 +223,7 @@ BUILD.mundo = (s, o) => {
     for (const a of [-1.5, 1]) { k.cyl(.33, .33, .2, '#2b2b3a', [x + a, .46, z + 1], [Math.PI / 2, 0, 0], 20); k.cyl(.33, .33, .2, '#2b2b3a', [x + a, .46, z - .3], [Math.PI / 2, 0, 0], 20); k.cyl(.15, .15, .22, '#e9edf2', [x + a, .46, z + 1.01], [Math.PI / 2, 0, 0], 14); } for (const a of [-.1, .8]) k.sph(.09, '#ffe9a8', [x + 1.78, .85, z + a]);
   }), -15.4, -1.4, 2.8, 5);
   zonas(s, k => { for (const [x, z] of FAROLES) farol(k, x, z); for (const q of BANCOS) banco(k, ...q); });
-  { const f = armarFuente(s); s.fuente = f; tapa(f.o, ...FUENTE, 1.5, 4); } zonas(s, armarCanteros); armarSalto(s); tapa(armarBichos(s), ...BICHOS, 1.7, 4); tapa(armarSangucheria(s), ...SANGUCHERIA, 1.5, 4); s.portal = armarPortal(s); tapa(s.portal.o, ...PORTAL, 2, 5); armarPozo(s); armarParkour(s); s.yacares = armarYacares(s);
+  { const f = armarFuente(s); s.fuente = f; tapa(f.o, ...FUENTE, 1.5, 4); } zonas(s, armarCanteros); armarSalto(s); tapa(armarBichos(s), ...BICHOS, 1.7, 4); tapa(armarSangucheria(s), ...SANGUCHERIA, 1.5, 4); s.portal = armarPortal(s); tapa(s.portal.o, ...PORTAL, 2, 5); armarPozo(s); armarParkour(s); armarSemana(s); s.yacares = armarYacares(s);
   // pajaritos de la torre
   s.birds = [[TX - 1.2, TZ + 1.6, '#ffc93c'], [TX + 1.1, TZ + 1.6, '#6fc0ff'], [TX + 1.4, TZ + .9, '#ff8f9d']].map(([x, z, c]) => { const b = bird(c); b.position.set(x, 0, z); s.add(b); return b; });
   // naranjal

@@ -4,6 +4,8 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { redis, guardado } from './casas.js';
 import * as casas from './casas.js';
+import * as privados from './privados.js';
+import * as visitas from './visitas.js';
 import * as nombres from './nombres.js';
 import * as amigos from './amigos.js';
 import * as pozo from './pozo.js';
@@ -150,7 +152,7 @@ export const panel = ({ gente, enviar, marcar, novedad, charla, abajo }) => {
     async quitarAmigo({ f, a }) { const p = await ficha(f); await amigos.separar(f, a); await anota('Separó amigos', f, llamado(p.n)); },
     async sesiones({ f }) { const p = await ficha(f); if (!p.q) mal('No tiene cuenta'); await ct.cerrarTodas(p.q); await manda({ k: 'cta', q: p.q }); await anota('Cerró sus sesiones', f, llamado(p.n)); },
     async copia({ f }) { const p = await ficha(f); if (!p.q) mal('No tiene cuenta'); const a = await ct.abrir(p.q), o = JSON.parse(a.d); await anota('Bajó una copia', f, llamado(p.n)); return { S: o.S, n: llamado(p.n) }; },
-    async borrar({ f, todo: t }) { const p = await ficha(f), n = llamado(p.n), o = t ? await duenioDe(p) : null; if (p.q) { await ct.borrar(p.q); resumen.delete(p.q); await manda({ k: 'cta', q: p.q }); } else if (!t) mal('No tiene cuenta'); if (t) { await manda({ k: 'echa', f, m: 'Se borró tu carpincho.' }); await amigos.olvidar(f); await nombres.olvidar(f); await pozo.borrarFicha(f); await marcas.borrar(f); await vaciar(BZ(f)); if (o) { const k = await casas.liberar(o); if (k) await manda({ k: 'casa', o: '', L: [k] }); } } LJ = null; await anota(t ? 'Borró al jugador' : 'Borró la cuenta', f, n); },
+    async borrar({ f, todo: t }) { const p = await ficha(f), n = llamado(p.n), o = t ? await duenioDe(p) : null; if (p.q) { await ct.borrar(p.q); resumen.delete(p.q); await manda({ k: 'cta', q: p.q }); } else if (!t) mal('No tiene cuenta'); if (t) { await manda({ k: 'echa', f, m: 'Se borró tu carpincho.' }); await privados.olvidar(f).catch(() => { }); await visitas.olvidar(f).catch(() => { }); await amigos.olvidar(f); await nombres.olvidar(f); await pozo.borrarFicha(f); await marcas.borrar(f); await vaciar(BZ(f)); if (o) { const k = await casas.liberar(o); if (k) await manda({ k: 'casa', o: '', L: [k] }); } } LJ = null; await anota(t ? 'Borró al jugador' : 'Borró la cuenta', f, n); },
     async casas({ b }) { const J = await jugadores(), c = await casas.censo(); if (!ent(b, 1, casas.BARRIOS)) return { censo: c }; return { censo: c, L: (await casas.detalle(b)).map(x => { const p = J.find(j => j.h && j.h[0] === b && j.h[1] === x.l && String(j.n) === String(x.n)); return { ...x, n: llamado(x.n), f: p?.f || null, t: p?.t || 0 }; }) }; },
     async liberarCasa({ b, l }) { const c = await casas.duenio(b, l); if (!c) mal('Ese terreno ya está libre'); await casas.liberar(c.o); await manda({ k: 'casa', o: c.o, L: [[b, l]] }); LJ = null; await anota('Liberó un terreno', '', llamado(c.n), `Barrio ${b}, terreno ${l + 1}`); },
     async mudarCasa({ f, b, l }) { const p = await ficha(f), o = await duenioDe(p); if (!o) mal('No encuentro su casa. Probá cuando esté conectado.'); if (!ent(b, 1, casas.BARRIOS) || !ent(l, 0, casas.LOTES - 1)) mal('Ese terreno no existe'); const r = await casas.llevar(o, b, l); if (r.r !== 'listo') mal(r.r === 'ocupada' ? 'Ese terreno está ocupado' : 'Todavía no tiene casa'); await amigos.cambiarPerfil(f, { h: [b, l] }); await manda({ k: 'casa', o, L: [r.antes, [b, l]] }); LJ = null; await anota('Mudó su casa', f, llamado(p.n), `al Barrio ${b}, terreno ${l + 1}`); },
