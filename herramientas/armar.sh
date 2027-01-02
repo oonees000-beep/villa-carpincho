@@ -9,6 +9,12 @@ A='/tmp/armado/';shutil.copy(A+'juego.js','public/juego.js');nuevas=set(os.listd
 for f in nuevas:shutil.copy(A+'j/'+f,'public/j/'+f)
 # se guardan también las partes de la versión publicada, por si alguien la tiene abierta
 viejas=set(x.split('/')[-1] for x in subprocess.run(['git','ls-tree','--name-only','HEAD','public/j/'],capture_output=True,text=True).stdout.split())
+# y los minijuegos de las versiones del último mes: es lo único que se baja con el juego ya abierto, así nadie tiene que recargar por una actualización
+git=lambda *a:subprocess.run(['git',*a],capture_output=True)
+for f in sorted(set(x for x in git('log','--since=30.days','--diff-filter=A','--name-only','--format=','--','public/j/').stdout.decode().split() if '/minijuegos-' in x)):
+    n=f.split('/')[-1];viejas.add(n)
+    if not os.path.exists(f):
+        c=git('log','-1','--diff-filter=A','--format=%H','--',f).stdout.decode().strip();open(f,'wb').write(git('show',c+':'+f).stdout)
 for f in os.listdir('public/j'):
     if f not in nuevas|viejas:os.remove('public/j/'+f)
 M=json.load(open('/tmp/armado.json'))['outputs'];e=next(v for k,v in M.items() if k.endswith('/juego.js'));L=[];P=[i['path'] for i in e['imports'] if i['kind']=='import-statement']
