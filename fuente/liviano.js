@@ -1,0 +1,7 @@
+// Saca los triángulos que no se ven: a cada pieza de un personaje se le quitan los que, en pantalla, mueven el dibujo menos de medio punto.
+let S = null, P = null, fin = false;
+export const listoL = () => fin; export const aligera = () => P ??= import('meshoptimizer/simplifier').then(async ({MeshoptSimplifier: m}) => { if (m.supported) { await m.ready; S = m; } }).catch(e => { console.warn('liviano', e.message); }).then(() => { fin = true; });
+/* devuelve la lista nueva de triángulos, o null si no vale la pena. tinta: el contorno es de un solo color, así que alcanza con cuidar la silueta */
+export const menos = (g, tinta) => { if (!S || !g.index || g.index.count < 180) return null; const A = g.attributes, n = A.position.count, p = new Float32Array(n * 3), I = Uint32Array.from(g.index.array); for (let i = 0; i < n; i++) { p[i * 3] = A.position.getX(i); p[i * 3 + 1] = A.position.getY(i); p[i * 3 + 2] = A.position.getZ(i); }
+  let l; if (tinta || !A.normal || !A.color) [l] = S.simplify(I, p, 3, 0, .004, ['ErrorAbsolute']); else { const a = new Float32Array(n * 6), N = A.normal, C = A.color; for (let i = 0; i < n; i++) { a[i * 6] = N.getX(i); a[i * 6 + 1] = N.getY(i); a[i * 6 + 2] = N.getZ(i); a[i * 6 + 3] = C.getX(i); a[i * 6 + 4] = C.getY(i); a[i * 6 + 5] = C.getZ(i); } [l] = S.simplifyWithAttributes(I, p, 3, a, 6, [.25, .25, .25, .3, .3, .3], null, 0, .003, ['ErrorAbsolute']); }
+  return l.length < 3 || l.length > I.length * .92 ? null : n > 65535 ? l : Uint16Array.from(l); };

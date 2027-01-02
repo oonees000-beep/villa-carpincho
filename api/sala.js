@@ -167,6 +167,7 @@ wss.on('connection', (ws, req) => {
     if (o.pasar) { if (n - (j.ps || 0) < 5000) return enviar(ws, { t: 'paso', no: 1 }); j.ps = n; return void paso.guardar(o.pasar).then(c => enviar(ws, { t: 'paso', c })).catch(() => enviar(ws, { t: 'paso', no: 1 })); }
     if (typeof o.traer === 'string') return void paso.traer(o.traer, ip).then(q => enviar(ws, { t: 'paso', d: q === 'muchos' ? null : q, no: q === 'muchos' ? 2 : undefined })).catch(() => enviar(ws, { t: 'paso', no: 1 }));
     /* si tres personas distintas denuncian a alguien en diez minutos, no puede escribir por un rato */
+    if (o.flu) { if (j.p.f && n - (j.fl || 0) > 40000) { j.fl = n; admin.fluidez(o.flu); } return; }
     if (typeof o.den === 'string') { const b = gente.get(o.den); if (!b || b === j) return; if (n - (j.dt || 0) < 2000) return; j.dt = n; const antes = (b.den || []).some(q => q[0] === ip && n - q[1] < 6e5); b.den = (b.den || []).filter(q => n - q[1] < 6e5 && q[0] !== ip); b.den.push([ip, n]); if (!antes && b.p.f) admin.denuncia({ a: b.p.f, n: admin.llamado(b.p.n), de: j.p.f || '', dn: admin.llamado(j.p.n), s: b.p.s || 'mundo', d: b.dice || [] }).catch(() => { }); if (b.den.length >= 3) { b.mudo = n + 9e5; b.den = []; enviar(b.ws, { t: 'mudo', m: 15 }); } return; }
     if (typeof o.buz === 'string') { if (j.p.f) admin.recibido(j.p.f, o.buz).catch(() => { }); return; }
     if (typeof o.tr === 'string' && !admin.ajustes().cambios && o.tr !== 'recibi' && o.tr !== 'chau') return enviar(ws, { t: 'tr', q: 'cerrado' });
